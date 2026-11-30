@@ -166,6 +166,40 @@ class GlRendererTest {
     }
 
     @Test
+    void blurBehindShowsTheBlurWhereEachPixelOfTheRoundedRectWas() {
+        Recorder renderer = new Recorder();
+        renderer.blurTexture = 5;
+        renderer.blurMapping = new float[] {0.01f, 0.5f, -0.02f, 0.9f};
+        renderer.translate(10, 20);
+        renderer.blurBehind(0, 0, 30, 40, 6, 9);
+
+        // At scale factor 2 the rect covers framebuffer pixels 20-80 by 40-120, plus a pixel for the edge ramp.
+        assertArrayEquals(new int[] {19, 39, 81, 121}, renderer.blurBox);
+        assertEquals(6, renderer.blurSigma, EPSILON);
+        assertEquals(Arrays.asList("texture 5"), renderer.batches);
+        assertEquals(1, renderer.ended);
+        renderer.assertCounterClockwise();
+        for (int i = 0; i < renderer.vertices.size(); i++) {
+            float[] vertex = renderer.vertices.get(i);
+            float[] expected = {0.01f * vertex[0] + 0.5f, -0.02f * vertex[1] + 0.9f};
+            assertArrayEquals(expected, renderer.uvs.get(i), EPSILON);
+        }
+    }
+
+    @Test
+    void blurBehindStopsAtTheClipAndDrawsNothingWhereItCannotBlur() {
+        Recorder renderer = new Recorder();
+        renderer.pushClip(0, 0, 10, 10);
+        renderer.blurBehind(50, 50, 20, 20, 0, 4);
+        assertNull(renderer.blurBox);
+
+        renderer.blurBehind(5, 5, 20, 20, 0, 4);
+        assertArrayEquals(new int[] {9, 9, 20, 20}, renderer.blurBox);
+        assertTrue(renderer.vertices.isEmpty());
+        renderer.popClip();
+    }
+
+    @Test
     void finishFrameTurnsALeftoverClipOffAndThrows() {
         Recorder renderer = new Recorder();
         renderer.pushClip(0, 0, 10, 10);
@@ -177,9 +211,15 @@ class GlRendererTest {
     /** Records what reaches GL, at GUI scale 2. */
     private static final class Recorder extends GlRenderer {
         final List<float[]> vertices = new ArrayList<float[]>();
+        final List<float[]> uvs = new ArrayList<float[]>();
         final List<String> batches = new ArrayList<String>();
         final List<int[]> scissors = new ArrayList<int[]>();
         int ended;
+        /** What blurScreen returns, and what it was asked for; null while it was not called. */
+        int blurTexture;
+        float[] blurMapping = new float[4];
+        int[] blurBox;
+        float blurSigma;
 
         Recorder() {
             startFrame(2, 480);
@@ -203,6 +243,7 @@ class GlRendererTest {
         @Override
         protected void vertex(float x, float y, float u, float v, int argb) {
             vertices.add(new float[] {x, y});
+            uvs.add(new float[] {u, v});
         }
 
         @Override
@@ -218,6 +259,14 @@ class GlRendererTest {
         @Override
         protected void scissor(int[] clip) {
             scissors.add(clip);
+        }
+
+        @Override
+        protected int blurScreen(int[] box, int scaleFactor, float sigma, float[] mapping) {
+            blurBox = box.clone();
+            blurSigma = sigma;
+            System.arraycopy(blurMapping, 0, mapping, 0, 4);
+            return blurTexture;
         }
 
         /** Counter-clockwise on screen, where y points down, means a negative cross product. */

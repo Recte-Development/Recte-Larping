@@ -31,6 +31,7 @@ public final class GuiRenderer extends GlRenderer {
     private static final float ITEM_SIZE = 16;
     private static final int INVENTORY_SIZE = 256;
     private final FloatBuffer matrix = BufferUtils.createFloatBuffer(16);
+    private final FrameBlur blur = new FrameBlur();
     private final GlTexture statusIcons = new VanillaTexture(Minecraft.getMinecraft().getTextureManager(),
             new ResourceLocation("textures/gui/container/inventory.png"), INVENTORY_SIZE, INVENTORY_SIZE);
     private ByteBuffer vertices = BufferUtils.createByteBuffer(1 << 20);
@@ -171,6 +172,13 @@ public final class GuiRenderer extends GlRenderer {
         float v = (198 + index / 8 * 18) / (float) INVENTORY_SIZE;
         float side = 18f / INVENTORY_SIZE;
         return new float[] {u, v, u + side, v + side};
+    }
+
+    @Override
+    protected int blurScreen(int[] box, int scaleFactor, float sigma, float[] mapping) {
+        Minecraft minecraft = Minecraft.getMinecraft();
+        return blur.blur(box[0], box[1], box[2], box[3], minecraft.displayWidth, minecraft.displayHeight, scaleFactor,
+                sigma, mapping);
     }
 
     /** The font renderer would draw alpha under 4 opaque, as it reads such colors as having no alpha at all. */
