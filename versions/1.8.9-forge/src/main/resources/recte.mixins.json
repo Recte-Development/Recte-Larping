@@ -6,6 +6,11 @@
   "compatibilityLevel": "JAVA_8",
   "client": [
     "MinecraftMixin",
+    "module.player.LayerArmorBaseMixin",
+    "module.player.EntityLivingBaseMixin",
+    "module.player.ItemRendererMixin",
+    "module.player.EntityItemMixin",
+    "module.player.RenderEntityItemMixin",
     "module.world.BlockOverlayMixin",
     "module.world.FogPassMixin",
     "module.world.MotionBlurMixin",
