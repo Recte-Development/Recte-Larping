@@ -42,6 +42,11 @@ public final class Recte {
 
     /** Every client tick (20 per second), in menus and in game. */
     public static void onTick() {
+        for (Module module : MODULES.all()) {
+            if (module.isEnabled()) {
+                module.onTick();
+            }
+        }
     }
 
     /** Key press or release while no screen is open. Key is a {@link cc.recte.platform.Keys} code. */
@@ -58,10 +63,20 @@ public final class Recte {
 
     /** Mouse button press or release while no screen is open. Buttons: 0 left, 1 right, 2 middle. */
     public static void onMouseButton(int button, boolean pressed) {
+        for (Module module : MODULES.all()) {
+            if (module.isEnabled()) {
+                module.onMouseButton(button, pressed);
+            }
+        }
     }
 
     /** Every frame while the in-game HUD is drawn (not while it is hidden with F1). */
     public static void onHudRender(Renderer renderer, float partialTicks, int width, int height) {
+        for (Module module : MODULES.all()) {
+            if (module.isEnabled()) {
+                module.onHudRender(renderer, partialTicks, width, height);
+            }
+        }
     }
 
     /** A new main menu, shown in place of Minecraft's title screen. */

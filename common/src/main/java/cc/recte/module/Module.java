@@ -1,6 +1,7 @@
 package cc.recte.module;
 
 import cc.recte.platform.Keys;
+import cc.recte.platform.Renderer;
 import cc.recte.setting.KeySetting;
 import cc.recte.setting.Setting;
 
@@ -69,6 +70,18 @@ public abstract class Module {
     }
 
     protected void onDisable() {
+    }
+
+    /** Every client tick while enabled. */
+    public void onTick() {
+    }
+
+    /** Every HUD frame while enabled; see {@link cc.recte.Recte#onHudRender}. */
+    public void onHudRender(Renderer renderer, float partialTicks, int width, int height) {
+    }
+
+    /** In-game mouse button events while enabled; see {@link cc.recte.Recte#onMouseButton}. */
+    public void onMouseButton(int button, boolean pressed) {
     }
 
     protected final <S extends Setting<?>> S add(S setting) {
