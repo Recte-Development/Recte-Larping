@@ -46,6 +46,13 @@
     "module.world.MotionBlurMixin",
     "module.world.NoBlockRotationFallingBlockMixin",
     "module.world.NoBlockRotationRebuildMixin",
-    "module.world.NoBlockRotationSeedMixin"
+    "module.world.NoBlockRotationSeedMixin",
+    "module.world2.ParticleRemoverMixin",
+    "module.world2.TimeCommandMixin",
+    "module.world2.WeatherRenderMixin",
+    "module.world2.WorldColorLightmapMixin",
+    "module.world2.WorldColorPassMixin",
+    "module.world2.WorldTimeMixin",
+    "module.world2.WorldWeatherMixin"
   ]
 }
