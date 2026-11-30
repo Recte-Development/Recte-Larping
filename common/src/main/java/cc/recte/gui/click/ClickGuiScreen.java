@@ -15,6 +15,7 @@ import cc.recte.gui.widget.Toggle;
 import cc.recte.module.Category;
 import cc.recte.module.Module;
 import cc.recte.module.ModuleManager;
+import cc.recte.module.impl.overlay.HudEditorScreen;
 import cc.recte.platform.FontRole;
 import cc.recte.platform.Keys;
 import cc.recte.platform.Platform;
@@ -295,7 +296,9 @@ public final class ClickGuiScreen extends UiScreen {
     private void openHudEditor() {
         if (!platform.screens().isInWorld()) {
             warning = "Join a world to edit the HUD.";
+            return;
         }
+        HudEditorScreen.open();
     }
 
     private void startClosing() {

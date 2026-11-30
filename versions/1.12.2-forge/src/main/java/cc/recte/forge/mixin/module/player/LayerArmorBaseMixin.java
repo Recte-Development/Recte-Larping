@@ -13,8 +13,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(LayerArmorBase.class)
 public abstract class LayerArmorBaseMixin {
     @Inject(method = "doRenderLayer", at = @At("HEAD"), cancellable = true)
-    private void recte$hideArmour(EntityLivingBase entity, float limbSwing, float limbSwingAmount, float partialTicks,
-                                  float ageInTicks, float netHeadYaw, float headPitch, float scale, CallbackInfo ci) {
+    private void recte$player$hideArmour(EntityLivingBase entity, float limbSwing, float limbSwingAmount,
+                                         float partialTicks, float ageInTicks, float netHeadYaw, float headPitch,
+                                         float scale, CallbackInfo ci) {
         if (entity instanceof EntityPlayer && HideArmour.hides(entity == Minecraft.getMinecraft().player)) {
             ci.cancel();
         }

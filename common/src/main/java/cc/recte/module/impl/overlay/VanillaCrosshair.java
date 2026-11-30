@@ -11,8 +11,6 @@ import cc.recte.module.impl.CustomCrosshair;
  */
 public final class VanillaCrosshair {
     private static int reports;
-    private static float centerX;
-    private static float centerY;
     private static int guiScale = 1;
 
     private VanillaCrosshair() {
@@ -22,9 +20,7 @@ public final class VanillaCrosshair {
      * Called where vanilla is about to draw its crosshair sprite. Returns whether vanilla should still draw it, which
      * is false while {@link CustomCrosshair} replaces it.
      */
-    public static boolean report(float centerX, float centerY, int guiScale) {
-        VanillaCrosshair.centerX = centerX;
-        VanillaCrosshair.centerY = centerY;
+    public static boolean report(int guiScale) {
         VanillaCrosshair.guiScale = guiScale;
         reports++;
         // Vanilla runs this before Recte.init registers the modules too; its crosshair stays until then.
@@ -38,14 +34,6 @@ public final class VanillaCrosshair {
      */
     public static int reports() {
         return reports;
-    }
-
-    public static float centerX() {
-        return centerX;
-    }
-
-    public static float centerY() {
-        return centerY;
     }
 
     /** Screen pixels per GUI pixel. */

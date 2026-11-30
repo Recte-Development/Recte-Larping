@@ -1,12 +1,17 @@
 package cc.recte.module.impl.overlay;
 
-/** The vector crosshair shapes, by the label the Style setting stores. */
+/** The crosshair styles, in the reference's order, by the label the Style setting stores. */
 public enum CrosshairStyle {
+    STAR_OF_DAVID("Star of David"),
+    SIXTY_SEVEN("67"),
+    DRAW_YOUR_OWN("Draw Your Own"),
     CROSS("Cross"),
     DOT("Dot"),
     HEART("Heart"),
     STAR("Star"),
-    CROWN("Crown");
+    CROWN("Crown"),
+    /** A picture the user imports, drawn in its own colors. */
+    IMAGE("Tung Tung");
 
     private final String label;
 
@@ -16,6 +21,11 @@ public enum CrosshairStyle {
 
     public String label() {
         return label;
+    }
+
+    /** Line styles, whose width is the Thickness setting snapped to whole screen pixels. */
+    public boolean hasLineWidth() {
+        return this == STAR_OF_DAVID || this == CROSS;
     }
 
     public static String[] labels() {

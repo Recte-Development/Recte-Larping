@@ -20,7 +20,7 @@ loom {
             sourceSet sourceSets.main
             // Dev runs put common on the classpath as its own jar. Grouped with this mod, its assets are served
             // as the mod's, as they are from the production jar, which contains them.
-            dependency dependencies.create(project(":common"))
+            dependency dependencies.project(":common")
         }
     }
 }
@@ -31,6 +31,14 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
     implementation project(":common")
+
+    testImplementation platform("org.junit:junit-bom:5.10.3")
+    testImplementation "org.junit.jupiter:junit-jupiter"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+tasks.named("test") {
+    useJUnitPlatform()
 }
 
 processResources {

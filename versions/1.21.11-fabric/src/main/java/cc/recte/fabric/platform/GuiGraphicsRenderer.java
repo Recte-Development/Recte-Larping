@@ -113,6 +113,11 @@ public final class GuiGraphicsRenderer implements Renderer {
     }
 
     private void shape(float x, float y, float width, float height, float radius, float thickness, int argb) {
+        shape(QuadsState.Kind.ROUNDED, TextureSetup.noTexture(), x, y, width, height, radius, thickness, argb);
+    }
+
+    private void shape(QuadsState.Kind kind, TextureSetup textureSetup, float x, float y, float width, float height,
+                       float radius, float thickness, int argb) {
         Matrix3x2fc pose = graphics.pose();
         float scale = (float) Math.min(Math.hypot(pose.m00(), pose.m01()), Math.hypot(pose.m10(), pose.m11()));
         if (width <= 0 || height <= 0 || ARGB.alpha(argb) == 0 || scale == 0) {
@@ -127,7 +132,7 @@ public final class GuiGraphicsRenderer implements Renderer {
         int radiusSixteenths = sixteenths(Mth.clamp(radius, 0, Math.min(width, height) / 2));
         int thicknessSixteenths = sixteenths(thickness);
         RoundedPipeline.compile();
-        batch.use(QuadsState.Kind.ROUNDED, TextureSetup.noTexture());
+        batch.use(kind, textureSetup);
         for (int corner = 0; corner < 4; corner++) {
             // Corners in vanilla's order: top left, bottom left, bottom right, top right.
             float localX = corner < 2 ? -halfWidth : halfWidth;
@@ -303,6 +308,24 @@ public final class GuiGraphicsRenderer implements Renderer {
         pose.scale(size);
         graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, 0, 0, 1, 1);
         pose.popMatrix();
+    }
+
+    /**
+     * The shape draws a blurred copy of the frame that {@link RegionBlur} makes right before the shape's turn among
+     * the GUI's draws, so whatever is drawn below it is blurred, the world included.
+     */
+    @Override
+    public void blurBehind(float x, float y, float width, float height, float cornerRadius, float blurRadius) {
+        if (blurRadius <= 0) {
+            return;
+        }
+        TextureSetup backdrop = RegionBlur.backdrop();
+        batch.flush();
+        shape(QuadsState.Kind.BLURRED, backdrop, x, y, width, height, cornerRadius, 0, 0xFFFFFFFF);
+        ScreenRectangle area = batch.flush();
+        if (area != null) {
+            RegionBlur.request(backdrop, area, blurRadius);
+        }
     }
 
     @Override

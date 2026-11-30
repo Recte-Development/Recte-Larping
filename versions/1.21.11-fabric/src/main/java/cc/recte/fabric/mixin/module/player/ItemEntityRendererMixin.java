@@ -28,25 +28,25 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ItemEntityRenderer.class)
 public abstract class ItemEntityRendererMixin {
     @Unique
-    private static final RenderStateDataKey<DroppedItemMotion> MOTION_KEY =
+    private static final RenderStateDataKey<DroppedItemMotion> recte$player$MOTION_KEY =
             RenderStateDataKey.create(() -> "recte:dropped_item_motion");
 
     @Unique
-    private final Matrix4f recte$matrix = new Matrix4f();
+    private final Matrix4f recte$player$matrix = new Matrix4f();
 
     @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/item/ItemEntity;"
             + "Lnet/minecraft/client/renderer/entity/state/ItemEntityRenderState;F)V", at = @At("TAIL"))
-    private void recte$advanceMotion(ItemEntity entity, ItemEntityRenderState state, float partialTick,
-                                     CallbackInfo ci) {
+    private void recte$player$advanceMotion(ItemEntity entity, ItemEntityRenderState state, float partialTick,
+                                            CallbackInfo ci) {
         ItemPhysic physic = ItemPhysic.enabled();
         if (physic == null || state.item.isEmpty()) {
             return;
         }
         AABB bounds = state.item.getModelBoundingBox();
-        DroppedItemMotion motion = ((DroppedItem) entity).recte$motion();
+        DroppedItemMotion motion = ((DroppedItem) entity).recte$player$motion();
         motion.update(entity.getAge() + partialTick, entity.onGround(), entity.isInWater(), physic.facesCamera(),
                 (float) bounds.getZsize(), (float) bounds.getYsize(), entity.bobOffs);
-        state.setData(MOTION_KEY, motion);
+        state.setData(recte$player$MOTION_KEY, motion);
     }
 
     @WrapOperation(method = "submit(Lnet/minecraft/client/renderer/entity/state/ItemEntityRenderState;"
@@ -56,10 +56,10 @@ public abstract class ItemEntityRendererMixin {
                     + "Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;I"
                     + "Lnet/minecraft/client/renderer/entity/state/ItemClusterRenderState;"
                     + "Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/phys/AABB;)V"))
-    private void recte$submitWithMotion(PoseStack poseStack, SubmitNodeCollector collector, int light,
-                                        ItemClusterRenderState state, RandomSource random, AABB bounds,
-                                        Operation<Void> original) {
-        DroppedItemMotion motion = state.getData(MOTION_KEY);
+    private void recte$player$submitWithMotion(PoseStack poseStack, SubmitNodeCollector collector, int light,
+                                               ItemClusterRenderState state, RandomSource random, AABB bounds,
+                                               Operation<Void> original) {
+        DroppedItemMotion motion = state.getData(recte$player$MOTION_KEY);
         if (motion == null) {
             original.call(poseStack, collector, light, state, random, bounds);
             return;
@@ -71,7 +71,7 @@ public abstract class ItemEntityRendererMixin {
         Vec3 center = bounds.getCenter();
         for (int i = 0; i < state.count; i++) {
             poseStack.pushPose();
-            poseStack.mulPose(recte$matrix.set(motion.copy(i, camera.yRot(), camera.xRot()).buffer()));
+            poseStack.mulPose(recte$player$matrix.set(motion.copy(i, camera.yRot(), camera.xRot()).buffer()));
             poseStack.translate(-center.x, -center.y, -center.z);
             state.item.submit(poseStack, collector, light, OverlayTexture.NO_OVERLAY, state.outlineColor);
             poseStack.popPose();
