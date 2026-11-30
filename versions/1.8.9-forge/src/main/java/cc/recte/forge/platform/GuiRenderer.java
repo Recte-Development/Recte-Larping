@@ -6,6 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.client.renderer.entity.RenderItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.potion.Potion;
 import net.minecraft.util.ResourceLocation;
@@ -29,6 +30,10 @@ public final class GuiRenderer extends GlRenderer {
     private static final boolean LITTLE_ENDIAN = ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN;
     /** The side of an item's GUI icon at scale 1. */
     private static final float ITEM_SIZE = 16;
+    /**
+     * The depth renderItemAndEffectIntoGUI centers items at while RenderItem's zLevel is 0: 100, plus the 50 it adds.
+     */
+    private static final float ITEM_DEPTH = 150;
     private static final int INVENTORY_SIZE = 256;
     private final FloatBuffer matrix = BufferUtils.createFloatBuffer(16);
     private final FrameBlur blur = new FrameBlur();
@@ -107,19 +112,15 @@ public final class GuiRenderer extends GlRenderer {
             GL11.glTexCoordPointer(2, GL11.GL_FLOAT, stride, vertices);
             GL11.glEnableClientState(GL11.GL_TEXTURE_COORD_ARRAY);
         }
+        boolean depthTest = suspendDepthTest();
         GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, vertexCount);
+        resumeDepthTest(depthTest);
         GL11.glDisableClientState(GL11.GL_VERTEX_ARRAY);
         GL11.glDisableClientState(GL11.GL_COLOR_ARRAY);
         if (texture != 0) {
             GL11.glDisableClientState(GL11.GL_TEXTURE_COORD_ARRAY);
         }
-        GlStateManager.shadeModel(GL11.GL_FLAT);
-        GlStateManager.enableTexture2D();
-        GlStateManager.disableBlend();
-        GlStateManager.enableAlpha();
-        // The color array leaves GL's current color undefined, so GlStateManager's cache must not skip resetting it.
-        GlStateManager.resetColor();
-        GlStateManager.color(1, 1, 1, 1);
+        restoreState();
     }
 
     @Override
@@ -127,7 +128,12 @@ public final class GuiRenderer extends GlRenderer {
         GlStateManager.bindTexture(texture);
     }
 
-    /** The game's item renderer, with the count and durability bar the hotbar shows, scaled to fill the square. */
+    /**
+     * The game's item renderer, with the count and durability bar the hotbar shows, scaled to fill the square. Block
+     * models need depth testing to cover their far faces with their near ones, so the depth under the item is cleared
+     * before it, which keeps items drawn earlier from hiding it, and after it, which keeps it from hiding later
+     * drawing.
+     */
     @Override
     public void item(ItemView item, float x, float y, float size) {
         if (size <= 0) {
@@ -135,24 +141,34 @@ public final class GuiRenderer extends GlRenderer {
         }
         flush();
         Minecraft minecraft = Minecraft.getMinecraft();
+        RenderItem renderItem = minecraft.getRenderItem();
         ItemStack stack = ((ForgeItemView) item).stack;
         float scale = size / ITEM_SIZE;
-        GlStateManager.pushMatrix();
-        transformMatrix(matrix);
-        GlStateManager.multMatrix(matrix);
-        GlStateManager.translate(x, y, 0);
-        GlStateManager.scale(scale, scale, scale);
+        int[] bounds = screenBounds(x, y, size, size);
+        // GlStateManager keeps its depth state private, and the overlays below turn depth testing on regardless.
+        boolean depthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         GlStateManager.enableDepth();
+        clearDepth(bounds);
+        GlStateManager.pushMatrix();
+        transformMatrix(matrix, x, y, scale, ITEM_DEPTH);
+        GlStateManager.multMatrix(matrix);
+        // Lights set under the transform turn with the item, so a rotated block is shaded like a turned picture of it.
         RenderHelper.enableGUIStandardItemLighting();
-        minecraft.getRenderItem().renderItemAndEffectIntoGUI(stack, 0, 0);
-        minecraft.getRenderItem().renderItemOverlays(minecraft.fontRendererObj, stack, 0, 0);
-        RenderHelper.disableStandardItemLighting();
+        renderItem.renderItemAndEffectIntoGUI(stack, 0, 0);
         GlStateManager.popMatrix();
-        // Items are drawn in front of the GUI plane, and their depth would hide drawing that comes after them.
-        GlStateManager.clear(GL11.GL_DEPTH_BUFFER_BIT);
-        GlStateManager.enableAlpha();
-        GlStateManager.disableBlend();
-        GlStateManager.color(1, 1, 1, 1);
+        // The count and durability bar are flat and drawn without depth testing; around depth 0 no size moves them out
+        // of the GUI's depth range.
+        GlStateManager.pushMatrix();
+        transformMatrix(matrix, x, y, scale, 0);
+        GlStateManager.multMatrix(matrix);
+        renderItem.renderItemOverlays(minecraft.fontRendererObj, stack, 0, 0);
+        GlStateManager.popMatrix();
+        RenderHelper.disableStandardItemLighting();
+        clearDepth(bounds);
+        if (!depthTest) {
+            GlStateManager.disableDepth();
+        }
+        restoreState();
     }
 
     /** Potions that mods give no icon on the sheet draw nothing; vanilla's inventory leaves them to the mod too. */
@@ -189,13 +205,44 @@ public final class GuiRenderer extends GlRenderer {
         }
         flush();
         GlStateManager.pushMatrix();
-        transformMatrix(matrix);
+        transformMatrix(matrix, 0, 0, 1, 0);
         GlStateManager.multMatrix(matrix);
         GlStateManager.enableBlend();
         GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        boolean depthTest = suspendDepthTest();
         Minecraft.getMinecraft().fontRendererObj.drawString(text, x, y, argb, shadow);
+        resumeDepthTest(depthTest);
         GlStateManager.popMatrix();
+        restoreState();
+    }
+
+    /**
+     * Turns depth testing off and says whether it was on. Recte draws in painter's order, but vanilla keeps the depth
+     * of the items it drew, such as the hotbar's, which would hide what Recte draws over them. Raw GL leaves
+     * GlStateManager's depth cache as it was.
+     */
+    private static boolean suspendDepthTest() {
+        boolean depthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        if (depthTest) {
+            GL11.glDisable(GL11.GL_DEPTH_TEST);
+        }
+        return depthTest;
+    }
+
+    private static void resumeDepthTest(boolean depthTest) {
+        if (depthTest) {
+            GL11.glEnable(GL11.GL_DEPTH_TEST);
+        }
+    }
+
+    /** Leaves GL state as the class comment says batches do. */
+    private static void restoreState() {
+        GlStateManager.shadeModel(GL11.GL_FLAT);
+        GlStateManager.enableTexture2D();
         GlStateManager.disableBlend();
+        GlStateManager.enableAlpha();
+        // The color array leaves GL's current color undefined, so GlStateManager's cache must not skip resetting it.
+        GlStateManager.resetColor();
         GlStateManager.color(1, 1, 1, 1);
     }
 

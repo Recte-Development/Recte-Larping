@@ -131,16 +131,37 @@ abstract class GlRenderer implements Renderer {
     }
 
     /**
-     * Puts the current transform into the buffer as a column-major 4x4 matrix, ready for {@code glMultMatrix}, for
-     * drawing that goes through GL's matrix stack instead of this renderer's vertices.
+     * Puts the current transform, followed by a move to (x, y) and a uniform scale, into the buffer as a column-major
+     * 4x4 matrix for {@code glMultMatrix}, for drawing that goes through GL's matrix stack instead of this renderer's
+     * vertices. Depth scales as much as the drawing grows, around depth pivotZ, so 3D item models keep their
+     * proportions and lighting at the depth vanilla gives them.
      */
-    protected final void transformMatrix(FloatBuffer matrix) {
+    protected final void transformMatrix(FloatBuffer matrix, float x, float y, float scale, float pivotZ) {
+        float depthScale = (float) Math.sqrt(Math.abs(a * d - b * c)) * scale;
         matrix.clear();
-        matrix.put(a).put(b).put(0).put(0);
-        matrix.put(c).put(d).put(0).put(0);
-        matrix.put(0).put(0).put(1).put(0);
-        matrix.put(e).put(f).put(0).put(1);
+        matrix.put(a * scale).put(b * scale).put(0).put(0);
+        matrix.put(c * scale).put(d * scale).put(0).put(0);
+        matrix.put(0).put(0).put(depthScale).put(0);
+        matrix.put(a * x + c * y + e).put(b * x + d * y + f).put(pivotZ * (1 - depthScale)).put(1);
         matrix.flip();
+    }
+
+    /** The framebuffer pixels the rectangle covers under the current transform: left, top, right, bottom. */
+    protected final int[] screenBounds(float x, float y, float width, float height) {
+        float originX = a * x + c * y + e;
+        float originY = b * x + d * y + f;
+        return new int[] {
+                (int) Math.floor((originX + Math.min(0, a * width) + Math.min(0, c * height)) * scaleFactor),
+                (int) Math.floor((originY + Math.min(0, b * width) + Math.min(0, d * height)) * scaleFactor),
+                (int) Math.ceil((originX + Math.max(0, a * width) + Math.max(0, c * height)) * scaleFactor),
+                (int) Math.ceil((originY + Math.max(0, b * width) + Math.max(0, d * height)) * scaleFactor)};
+    }
+
+    /** Clears depth within the framebuffer pixels, then limits drawing to the current clip again. */
+    protected final void clearDepth(int[] bounds) {
+        scissor(bounds);
+        GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+        scissor(clips.peek());
     }
 
     @Override
@@ -251,23 +272,12 @@ abstract class GlRenderer implements Renderer {
             return;
         }
         flush();
-        float left = Float.MAX_VALUE;
-        float top = Float.MAX_VALUE;
-        float right = -Float.MAX_VALUE;
-        float bottom = -Float.MAX_VALUE;
-        for (int corner = 0; corner < 4; corner++) {
-            float cornerX = corner % 2 == 0 ? x : x + width;
-            float cornerY = corner < 2 ? y : y + height;
-            float screenX = a * cornerX + c * cornerY + e;
-            float screenY = b * cornerX + d * cornerY + f;
-            left = Math.min(left, screenX);
-            top = Math.min(top, screenY);
-            right = Math.max(right, screenX);
-            bottom = Math.max(bottom, screenY);
-        }
+        int[] box = screenBounds(x, y, width, height);
         // One pixel more on each side for the anti-aliased edge.
-        int[] box = {(int) Math.floor(left * scaleFactor) - 1, (int) Math.floor(top * scaleFactor) - 1,
-                (int) Math.ceil(right * scaleFactor) + 1, (int) Math.ceil(bottom * scaleFactor) + 1};
+        box[0]--;
+        box[1]--;
+        box[2]++;
+        box[3]++;
         int[] clip = clips.peek();
         if (clip != null) {
             box[0] = Math.max(box[0], clip[0]);

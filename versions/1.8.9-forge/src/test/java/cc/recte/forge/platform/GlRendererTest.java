@@ -44,22 +44,41 @@ class GlRendererTest {
     }
 
     @Test
-    void transformMatrixPutsLocalPointsWhereTheVerticesGo() {
+    void transformMatrixPutsLocalPointsWhereTheVerticesGoAndScalesDepthAlike() {
         Recorder renderer = new Recorder();
         renderer.translate(30, 40);
         renderer.rotate(0.7f);
-        renderer.scale(2, -3);
+        renderer.scale(3, -3);
         FloatBuffer matrix = FloatBuffer.allocate(16);
-        renderer.transformMatrix(matrix);
-        renderer.rect(5, 7, 1, 1, WHITE);
+        renderer.transformMatrix(matrix, 5, 7, 0.5f, 100);
+        renderer.rect(6, 8, 1, 1, WHITE);
         renderer.flush();
 
-        // Column-major, as glMultMatrix reads it. A rect's first vertex is its bottom-left corner, here (5, 8).
-        float x = matrix.get(0) * 5 + matrix.get(4) * 8 + matrix.get(12);
-        float y = matrix.get(1) * 5 + matrix.get(5) * 8 + matrix.get(13);
-        assertArrayEquals(new float[] {x, y}, renderer.vertices.get(0), EPSILON);
-        assertArrayEquals(new float[] {0, 0, 1, 0, 0, 1}, new float[] {matrix.get(2), matrix.get(3), matrix.get(10),
-                matrix.get(11), matrix.get(14), matrix.get(15)}, EPSILON);
+        // Column-major, as glMultMatrix reads it. The rect's first vertex is its bottom-left corner, (6, 9), which is
+        // (2, 4) in the matrix's space: (5, 7) plus half of that.
+        float[] corner = apply(matrix, 2, 4, 100);
+        assertArrayEquals(renderer.vertices.get(0), new float[] {corner[0], corner[1]}, EPSILON);
+        // Three times larger on screen, then half of that: depth also grows 1.5 times, around the pivot.
+        assertEquals(100, corner[2], EPSILON);
+        assertEquals(112, apply(matrix, 2, 4, 108)[2], EPSILON);
+        assertArrayEquals(new float[] {0, 0, 0, 1}, new float[] {matrix.get(3), matrix.get(7), matrix.get(11),
+                matrix.get(15)}, EPSILON);
+    }
+
+    @Test
+    void screenBoundsCoverTheTransformedRectangleInWholeFramebufferPixels() {
+        Recorder renderer = new Recorder();
+        renderer.translate(30, 40);
+        renderer.rotate(0.7f);
+        renderer.scale(2, -1);
+        int[] bounds = renderer.screenBounds(5, 7, 10, 4);
+        renderer.rect(5, 7, 10, 4, WHITE);
+        renderer.flush();
+
+        // The recorder draws at scale factor 2.
+        float[] drawn = renderer.bounds();
+        assertArrayEquals(new int[] {(int) Math.floor(drawn[0] * 2), (int) Math.floor(drawn[1] * 2),
+                (int) Math.ceil(drawn[2] * 2), (int) Math.ceil(drawn[3] * 2)}, bounds);
     }
 
     @Test
@@ -208,6 +227,15 @@ class GlRendererTest {
         assertNull(renderer.scissors.get(renderer.scissors.size() - 1));
     }
 
+    private static float[] apply(FloatBuffer matrix, float x, float y, float z) {
+        float[] point = new float[3];
+        for (int row = 0; row < 3; row++) {
+            point[row] = matrix.get(row) * x + matrix.get(4 + row) * y + matrix.get(8 + row) * z
+                    + matrix.get(12 + row);
+        }
+        return point;
+    }
+
     /** Records what reaches GL, at GUI scale 2. */
     private static final class Recorder extends GlRenderer {
         final List<float[]> vertices = new ArrayList<float[]>();
@@ -282,6 +310,11 @@ class GlRendererTest {
         }
 
         void assertBounds(float minX, float minY, float maxX, float maxY) {
+            assertArrayEquals(new float[] {minX, minY, maxX, maxY}, bounds(), EPSILON);
+        }
+
+        /** The smallest and largest x and y of the vertices. */
+        float[] bounds() {
             float[] bounds = {Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
             for (float[] vertex : vertices) {
                 bounds[0] = Math.min(bounds[0], vertex[0]);
@@ -289,7 +322,7 @@ class GlRendererTest {
                 bounds[2] = Math.max(bounds[2], vertex[0]);
                 bounds[3] = Math.max(bounds[3], vertex[1]);
             }
-            assertArrayEquals(new float[] {minX, minY, maxX, maxY}, bounds, EPSILON);
+            return bounds;
         }
 
         /** Every vertex sits on one of the corners, and every corner is used. */
