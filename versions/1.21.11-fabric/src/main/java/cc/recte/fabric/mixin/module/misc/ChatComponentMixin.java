@@ -217,7 +217,9 @@ public abstract class ChatComponentMixin {
     private void recte$paintBackgrounds(ChatComponent.ChatGraphicsAccess access, int guiHeight, int tick,
                                         boolean focused, CallbackInfo ci) {
         if (recte$frame != null && recte$graphics != null) {
-            recte$frame.paint(new GuiGraphicsRenderer(recte$graphics));
+            GuiGraphicsRenderer renderer = new GuiGraphicsRenderer(recte$graphics);
+            recte$frame.paint(renderer);
+            renderer.flush();
         }
     }
 
