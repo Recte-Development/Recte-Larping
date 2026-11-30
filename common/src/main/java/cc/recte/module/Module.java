@@ -16,12 +16,14 @@ public abstract class Module {
     private final Category category;
     private final List<Setting<?>> settings = new ArrayList<Setting<?>>();
     private final KeySetting keybind = new KeySetting("Keybind", "Toggles the module while no screen is open", Keys.NONE);
+    private final List<Runnable> listeners = new ArrayList<Runnable>();
     private boolean enabled;
 
     protected Module(String name, String description, Category category) {
         this.name = name;
         this.description = description;
         this.category = category;
+        keybind.onChange(this::notifyChanged);
     }
 
     /** Stable identifier, also the config key. */
@@ -60,10 +62,16 @@ public abstract class Module {
         } else {
             onDisable();
         }
+        notifyChanged();
     }
 
     public final void toggle() {
         setEnabled(!enabled);
+    }
+
+    /** Runs the listener after the module is enabled or disabled, or its keybind or one of its settings changes. */
+    public final void onChange(Runnable listener) {
+        listeners.add(listener);
     }
 
     protected void onEnable() {
@@ -86,6 +94,13 @@ public abstract class Module {
 
     protected final <S extends Setting<?>> S add(S setting) {
         settings.add(setting);
+        setting.onChange(this::notifyChanged);
         return setting;
+    }
+
+    private void notifyChanged() {
+        for (Runnable listener : listeners) {
+            listener.run();
+        }
     }
 }
