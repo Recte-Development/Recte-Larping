@@ -78,7 +78,7 @@ public enum ScreenShader {
         out[offset + 3] = (argb >>> 24) / 255f;
     }
 
-    private static String read(String path) {
+    static String read(String path) {
         try (InputStream in = ScreenShader.class.getResourceAsStream(path)) {
             if (in == null) {
                 throw new IllegalStateException("Missing shader " + path);

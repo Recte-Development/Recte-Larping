@@ -8,6 +8,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL20;
 
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -51,20 +52,25 @@ final class ScreenPrograms {
     }
 
     private static Program build(ScreenShader shader) {
-        int vertex = compile(shader, GL20.GL_VERTEX_SHADER, FullscreenQuad.LEGACY_VERTEX);
-        int fragment = compile(shader, GL20.GL_FRAGMENT_SHADER, shader.source(false));
-        Program program = null;
+        int id = link(shader.name(), FullscreenQuad.LEGACY_VERTEX, shader.source(false));
+        return id == 0 ? null : new Program(id, shader);
+    }
+
+    /** Compiles and links a program, or returns 0 after logging why it did not build. */
+    static int link(String label, String vertexSource, String fragmentSource) {
+        int vertex = compile(label, GL20.GL_VERTEX_SHADER, vertexSource);
+        int fragment = compile(label, GL20.GL_FRAGMENT_SHADER, fragmentSource);
+        int program = 0;
         if (vertex != 0 && fragment != 0) {
-            int id = GL20.glCreateProgram();
-            GL20.glAttachShader(id, vertex);
-            GL20.glAttachShader(id, fragment);
-            GL20.glLinkProgram(id);
-            if (GL20.glGetProgrami(id, GL20.GL_LINK_STATUS) == GL11.GL_TRUE) {
-                program = new Program(id, shader);
-            } else {
-                LogManager.getLogger(Recte.NAME).error("The {} shader did not link: {}", shader,
-                        GL20.glGetProgramInfoLog(id, 4096));
-                GL20.glDeleteProgram(id);
+            program = GL20.glCreateProgram();
+            GL20.glAttachShader(program, vertex);
+            GL20.glAttachShader(program, fragment);
+            GL20.glLinkProgram(program);
+            if (GL20.glGetProgrami(program, GL20.GL_LINK_STATUS) != GL11.GL_TRUE) {
+                LogManager.getLogger(Recte.NAME).error("The {} shader did not link: {}", label,
+                        GL20.glGetProgramInfoLog(program, 4096));
+                GL20.glDeleteProgram(program);
+                program = 0;
             }
         }
         GL20.glDeleteShader(vertex);
@@ -72,14 +78,14 @@ final class ScreenPrograms {
         return program;
     }
 
-    private static int compile(ScreenShader shader, int type, String source) {
+    private static int compile(String label, int type, String source) {
         int id = GL20.glCreateShader(type);
         GL20.glShaderSource(id, source);
         GL20.glCompileShader(id);
         if (GL20.glGetShaderi(id, GL20.GL_COMPILE_STATUS) == GL11.GL_TRUE) {
             return id;
         }
-        LogManager.getLogger(Recte.NAME).error("The {} shader did not compile: {}", shader,
+        LogManager.getLogger(Recte.NAME).error("The {} shader did not compile: {}", label,
                 GL20.glGetShaderInfoLog(id, 4096));
         GL20.glDeleteShader(id);
         return 0;
@@ -96,7 +102,7 @@ final class ScreenPrograms {
             for (int unit = 0; unit < samplers.size(); unit++) {
                 GL20.glUniform1i(GL20.glGetUniformLocation(id, samplers.get(unit)), unit);
             }
-            List<String> fields = shader.parameters() == null ? java.util.Collections.<String>emptyList()
+            List<String> fields = shader.parameters() == null ? Collections.<String>emptyList()
                     : shader.parameters().fields;
             parameterLocations = new int[fields.size()];
             for (int i = 0; i < parameterLocations.length; i++) {

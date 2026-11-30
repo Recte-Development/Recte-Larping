@@ -9,4 +9,10 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface ModelEnderCrystalAccessor {
     @Accessor("base")
     ModelRenderer recte$chams$base();
+
+    @Accessor("glass")
+    ModelRenderer recte$chams$glass();
+
+    @Accessor("cube")
+    ModelRenderer recte$chams$cube();
 }

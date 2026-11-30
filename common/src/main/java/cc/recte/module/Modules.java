@@ -7,6 +7,7 @@ import cc.recte.module.impl.Capes;
 import cc.recte.module.impl.CelestialWeather;
 import cc.recte.module.impl.ClickPulse;
 import cc.recte.module.impl.CrystalChams;
+import cc.recte.module.impl.CrystalView;
 import cc.recte.module.impl.CustomChat;
 import cc.recte.module.impl.CustomCrosshair;
 import cc.recte.module.impl.EchoHand;
@@ -63,6 +64,7 @@ public final class Modules {
         manager.register(new FlameHands());
         manager.register(new Capes());
         manager.register(new CrystalChams());
+        manager.register(new CrystalView());
         manager.register(new WalkStyle());
         Emotes emotes = new Emotes();
         manager.register(emotes);

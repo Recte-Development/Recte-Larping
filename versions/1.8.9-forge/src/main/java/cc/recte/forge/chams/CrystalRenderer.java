@@ -25,6 +25,9 @@ public final class CrystalRenderer {
     /** In place of the vanilla model's render call; {@code base} is the model's base part. */
     public static void drawVanilla(ModelBase model, ModelRenderer base, Entity crystal, float limbSwing, float spin,
                                    float bob, float headYaw, float headPitch, float scale) {
+        if (CrystalViewRenderer.hidesModel(crystal)) {
+            return;
+        }
         CrystalChams chams = CrystalChams.enabled();
         if (chams == null) {
             model.render(crystal, limbSwing, spin, bob, headYaw, headPitch, scale);
