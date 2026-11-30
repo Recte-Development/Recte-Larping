@@ -62,7 +62,8 @@ public interface Renderer {
     /**
      * Replaces the rounded rectangle with a blur of what was already drawn there this frame, as frosted glass behind
      * a panel; a rectangle covering the screen with no corner radius blurs the world behind a menu. Like
-     * {@link #rect}, it follows the current transform and clip. The blur radius is in GUI-scaled pixels.
+     * {@link #rect}, it follows the current transform and clip. The blur radius is in GUI-scaled pixels and spans three
+     * standard deviations of the Gaussian (sigma = blurRadius / 3).
      */
     default void blurBehind(float x, float y, float width, float height, float cornerRadius, float blurRadius) {
         throw new UnsupportedOperationException(getClass().getName() + " cannot blur yet");

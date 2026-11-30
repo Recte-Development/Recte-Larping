@@ -198,9 +198,16 @@ public final class Canvas implements Renderer {
         return "";
     }
 
-    /** Greedy word wrap; a word wider than the line is broken by code points. */
+    /** Greedy word wrap that keeps the text's line breaks; a word wider than the line is broken by code points. */
     public List<String> wrap(FontRole font, String text, float maxWidth) {
         List<String> lines = new ArrayList<String>();
+        for (String paragraph : text.split("\n")) {
+            wrapParagraph(font, paragraph, maxWidth, lines);
+        }
+        return lines;
+    }
+
+    private void wrapParagraph(FontRole font, String text, float maxWidth, List<String> lines) {
         StringBuilder line = new StringBuilder();
         for (String word : text.trim().split("\\s+")) {
             if (word.isEmpty()) {
@@ -229,6 +236,5 @@ public final class Canvas implements Renderer {
         if (line.length() > 0) {
             lines.add(line.toString());
         }
-        return lines;
     }
 }

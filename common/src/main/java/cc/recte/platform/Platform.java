@@ -31,7 +31,10 @@ public interface Platform {
         throw new UnsupportedOperationException(getClass().getName() + " has no sounds yet");
     }
 
-    /** Opens the folder in the system file manager. */
+    /**
+     * Opens the folder in the system file manager. A system with no file manager to open is logged rather than
+     * thrown, as the game's own folder buttons do.
+     */
     default void openFolder(Path folder) {
         throw new UnsupportedOperationException(getClass().getName() + " cannot open folders yet");
     }

@@ -10,6 +10,7 @@ import cc.recte.module.impl.effect.HitSoundOutput;
 import cc.recte.module.impl.effect.Mesh;
 import cc.recte.module.impl.effect.PlayerState;
 import cc.recte.platform.Services;
+import cc.recte.platform.Sounds;
 import cc.recte.setting.ActionSetting;
 import cc.recte.setting.BooleanSetting;
 import cc.recte.setting.ModeSetting;
@@ -253,8 +254,8 @@ public final class HitSounds extends EffectModule {
     private void voice(String name, float loudness, float pitchValue) {
         try {
             if (BUNDLED.contains(name)) {
-                Recte.platform().sounds().play("hit." + name.toLowerCase(Locale.ROOT).replace(' ', '_'), loudness,
-                        pitchValue);
+                Recte.platform().sounds().play("hit." + name.toLowerCase(Locale.ROOT).replace(' ', '_'),
+                        Sounds.Channel.PLAYERS, loudness, pitchValue);
                 return;
             }
             Path file = importedFile(name);

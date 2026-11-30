@@ -12,6 +12,7 @@ import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL14;
 
 import java.awt.image.BufferedImage;
+import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -56,6 +57,12 @@ abstract class GlRenderer implements Renderer {
     private float pixel = 1;
     /** {@link #NO_BATCH}, {@link #COLORED}, or the texture of the open textured batch. */
     private int batch = NO_BATCH;
+    /**
+     * While {@link #blurBehind} draws its rounded rectangle: the texture its triangles show at their screen position,
+     * u = screenMapping[0] x + screenMapping[1] and v = screenMapping[2] y + screenMapping[3].
+     */
+    private int screenTexture;
+    private final float[] screenMapping = new float[4];
 
     /** Starts a batch of colored triangles. */
     protected abstract void beginColored();
@@ -110,12 +117,30 @@ abstract class GlRenderer implements Renderer {
         }
     }
 
-    /** Draws the open batch, if any. */
-    protected final void flush() {
+    /** Draws the batched geometry now, so the caller's own draws land after it. */
+    public final void flush() {
         if (batch != NO_BATCH) {
             batch = NO_BATCH;
             endBatch();
         }
+    }
+
+    /** Draws {@link FontRole#MINECRAFT} text; only renderers on the client thread have the game's font. */
+    protected void gameText(String text, float x, float y, int argb, boolean shadow) {
+        throw new UnsupportedOperationException(getClass().getSimpleName() + " cannot draw the game's font");
+    }
+
+    /**
+     * Puts the current transform into the buffer as a column-major 4x4 matrix, ready for {@code glMultMatrix}, for
+     * drawing that goes through GL's matrix stack instead of this renderer's vertices.
+     */
+    protected final void transformMatrix(FloatBuffer matrix) {
+        matrix.clear();
+        matrix.put(a).put(b).put(0).put(0);
+        matrix.put(c).put(d).put(0).put(0);
+        matrix.put(0).put(0).put(1).put(0);
+        matrix.put(e).put(f).put(0).put(1);
+        matrix.flip();
     }
 
     @Override
@@ -195,6 +220,10 @@ abstract class GlRenderer implements Renderer {
         if (text.isEmpty() || argb >>> 24 == 0) {
             return;
         }
+        if (font.isVanilla()) {
+            gameText(text, x, y, argb, shadow);
+            return;
+        }
         FontAtlas atlas = FontAtlas.of(font);
         // Look every glyph up before reading page versions, so the pages already hold them when uploaded.
         for (int i = 0; i < text.length(); ) {
@@ -213,6 +242,60 @@ abstract class GlRenderer implements Renderer {
             glyphs(atlas, text, x + 1, y + 1, (argb & 0xFCFCFC) >> 2 | argb & 0xFF000000);
         }
         glyphs(atlas, text, x, y, argb);
+    }
+
+    /** The blur radius reaches three standard deviations of the Gaussian. */
+    @Override
+    public void blurBehind(float x, float y, float width, float height, float cornerRadius, float blurRadius) {
+        if (width <= 0 || height <= 0 || blurRadius <= 0) {
+            return;
+        }
+        flush();
+        float left = Float.MAX_VALUE;
+        float top = Float.MAX_VALUE;
+        float right = -Float.MAX_VALUE;
+        float bottom = -Float.MAX_VALUE;
+        for (int corner = 0; corner < 4; corner++) {
+            float cornerX = corner % 2 == 0 ? x : x + width;
+            float cornerY = corner < 2 ? y : y + height;
+            float screenX = a * cornerX + c * cornerY + e;
+            float screenY = b * cornerX + d * cornerY + f;
+            left = Math.min(left, screenX);
+            top = Math.min(top, screenY);
+            right = Math.max(right, screenX);
+            bottom = Math.max(bottom, screenY);
+        }
+        // One pixel more on each side for the anti-aliased edge.
+        int[] box = {(int) Math.floor(left * scaleFactor) - 1, (int) Math.floor(top * scaleFactor) - 1,
+                (int) Math.ceil(right * scaleFactor) + 1, (int) Math.ceil(bottom * scaleFactor) + 1};
+        int[] clip = clips.peek();
+        if (clip != null) {
+            box[0] = Math.max(box[0], clip[0]);
+            box[1] = Math.max(box[1], clip[1]);
+            box[2] = Math.min(box[2], clip[2]);
+            box[3] = Math.min(box[3], clip[3]);
+        }
+        if (box[2] <= box[0] || box[3] <= box[1]) {
+            return;
+        }
+        int texture = blurScreen(box, scaleFactor, blurRadius * scaleFactor / 3, screenMapping);
+        if (texture == 0) {
+            return;
+        }
+        screenTexture = texture;
+        roundedRect(x, y, width, height, cornerRadius, 0xFFFFFFFF);
+        screenTexture = 0;
+        // The next blur draws into the same texture, so this one is drawn before that happens.
+        flush();
+    }
+
+    /**
+     * Blurs what the framebuffer shows in the box ({left, top, right, bottom} in framebuffer pixels from the top
+     * left) and returns the texture holding the result, with how it lays out screen GUI pixels in {@code mapping}:
+     * u = mapping[0] x + mapping[1], v = mapping[2] y + mapping[3]. 0 when the GPU cannot blur.
+     */
+    protected int blurScreen(int[] box, int scaleFactor, float sigma, float[] mapping) {
+        throw new UnsupportedOperationException(getClass().getSimpleName() + " cannot blur");
     }
 
     @Override
@@ -340,13 +423,22 @@ abstract class GlRenderer implements Renderer {
     /** A triangle in local coordinates, counter-clockwise on screen when the transform does not mirror. */
     private void triangle(float x0, float y0, int argb0, float x1, float y1, int argb1, float x2, float y2,
                           int argb2) {
-        vertex(a * x0 + c * y0 + e, b * x0 + d * y0 + f, argb0);
+        screenVertex(a * x0 + c * y0 + e, b * x0 + d * y0 + f, argb0);
         if (a * d - b * c < 0) {
-            vertex(a * x2 + c * y2 + e, b * x2 + d * y2 + f, argb2);
-            vertex(a * x1 + c * y1 + e, b * x1 + d * y1 + f, argb1);
+            screenVertex(a * x2 + c * y2 + e, b * x2 + d * y2 + f, argb2);
+            screenVertex(a * x1 + c * y1 + e, b * x1 + d * y1 + f, argb1);
         } else {
-            vertex(a * x1 + c * y1 + e, b * x1 + d * y1 + f, argb1);
-            vertex(a * x2 + c * y2 + e, b * x2 + d * y2 + f, argb2);
+            screenVertex(a * x1 + c * y1 + e, b * x1 + d * y1 + f, argb1);
+            screenVertex(a * x2 + c * y2 + e, b * x2 + d * y2 + f, argb2);
+        }
+    }
+
+    /** A vertex at a screen position, showing {@link #screenTexture} there while one is set. */
+    private void screenVertex(float x, float y, int argb) {
+        if (screenTexture == 0) {
+            vertex(x, y, argb);
+        } else {
+            vertex(x, y, screenMapping[0] * x + screenMapping[1], screenMapping[2] * y + screenMapping[3], argb);
         }
     }
 
@@ -450,7 +542,11 @@ abstract class GlRenderer implements Renderer {
             ringColors[ring] = Math.round((argb >>> 24) * ringAlphas[ring]) << 24 | argb & 0xFFFFFF;
         }
 
-        colored();
+        if (screenTexture == 0) {
+            colored();
+        } else {
+            textured(screenTexture);
+        }
         if (fill) {
             float centerX = (x + x1) / 2;
             float centerY = (y + y1) / 2;
