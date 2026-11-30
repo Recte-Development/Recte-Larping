@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "MinecraftMixin",
+    "module.world.BlockOverlayMixin",
     "module.world.FogClearSkyMixin",
     "module.world.FogPassMixin",
     "module.world.NoBlockRotationRebuildMixin",
