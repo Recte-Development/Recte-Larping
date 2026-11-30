@@ -7,6 +7,7 @@ import cc.recte.platform.Input;
 import cc.recte.platform.Keys;
 import cc.recte.platform.Platform;
 import cc.recte.platform.ScreenBridge;
+import cc.recte.platform.Sounds;
 import cc.recte.platform.Textures;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
@@ -26,6 +27,7 @@ public final class ForgePlatform implements Platform {
     private final ForgeInput input = new ForgeInput();
     private final GuiRenderer renderer = new GuiRenderer();
     private final ForgeScreens screens;
+    private final ForgeSounds sounds;
     private final Minecraft minecraft;
     private final KeyBinding clickGui;
 
@@ -39,6 +41,7 @@ public final class ForgePlatform implements Platform {
         }
         textures = new ForgeTextures(minecraft.getTextureManager());
         screens = new ForgeScreens(minecraft, renderer);
+        sounds = new ForgeSounds(minecraft);
     }
 
     /** The renderer for screens and the HUD, valid on the client thread. */
@@ -89,5 +92,10 @@ public final class ForgePlatform implements Platform {
     @Override
     public int clickGuiKey() {
         return Keys.fromLwjgl2(clickGui.getKeyCode());
+    }
+
+    @Override
+    public Sounds sounds() {
+        return sounds;
     }
 }
