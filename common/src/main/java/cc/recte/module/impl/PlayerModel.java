@@ -41,6 +41,9 @@ public final class PlayerModel extends Module {
 
     public PlayerModel() {
         super("Player Model", "Shows a character model instead of your player", Category.COSMETICS);
+        character.inSection("Character");
+        scale.inSection("Character");
+        showTiming.inSection("Diagnostics");
     }
 
     @Override

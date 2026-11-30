@@ -14,6 +14,7 @@ import cc.recte.setting.BooleanSetting;
 import cc.recte.setting.ColorSetting;
 import cc.recte.setting.ModeSetting;
 import cc.recte.setting.NumberSetting;
+import cc.recte.setting.Setting;
 import cc.recte.theme.Theme;
 
 import java.util.ArrayDeque;
@@ -78,6 +79,16 @@ public final class Pets extends Module {
         styles.put(PetStyle.JELLYFISH, new StyleSettings(PetStyle.JELLYFISH, 70, "Glass", "Energy", "Crystal"));
         styles.put(PetStyle.RUNE_ORB, new StyleSettings(PetStyle.RUNE_ORB, 70, "Glass", "Crystal", "Obsidian"));
         styles.put(PetStyle.GHOST, new StyleSettings(PetStyle.GHOST, 50, "Wisp", "Silk", "Glass"));
+        for (Setting<?> companion : new Setting<?>[] {pet, realism, realisticPet,
+                realisticSize, size}) {
+            companion.inSection("Companion");
+        }
+        for (Setting<?> follow : new Setting<?>[] {position, sparkleTrail,
+                inFirstPerson, speechBubbles}) {
+            follow.inSection("Follow");
+        }
+        colorMode.inSection("Finish");
+        customColor.inSection("Finish");
         pet.visibleWhen(() -> !realism.isOn());
         realisticPet.visibleWhen(realism::isOn);
         realisticSize.visibleWhen(realism::isOn);
@@ -327,6 +338,11 @@ public final class Pets extends Module {
             glow = add(new NumberSetting(name + " glow", "Magic glow strength in percent", glowDefault, 0, 100, 5))
                     .suffix("%");
             glowColour = add(new ColorSetting(name + " glow colour", "Companion glow color", FOLLOW_THEME));
+            finish.inSection("Finish");
+            naturalColours.inSection("Finish");
+            colour.inSection("Finish");
+            glow.inSection("Glow");
+            glowColour.inSection("Glow");
             finish.visibleWhen(() -> pet.is(name) && !realism.isOn());
             naturalColours.visibleWhen(finish::isVisible);
             colour.visibleWhen(() -> finish.isVisible() && !naturalColours.isOn());

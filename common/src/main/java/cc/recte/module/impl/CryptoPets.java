@@ -8,6 +8,7 @@ import cc.recte.module.impl.cosmetic.CryptoCoin;
 import cc.recte.module.impl.cosmetic.PetMeshes;
 import cc.recte.setting.BooleanSetting;
 import cc.recte.setting.NumberSetting;
+import cc.recte.setting.Setting;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -35,8 +36,13 @@ public final class CryptoPets extends Module {
 
     public CryptoPets() {
         super("Crypto Pets", "Crypto coins that spin around you", Category.COSMETICS);
+        for (Setting<?> ring : new Setting<?>[] {count, size, radius, orbitSpeed, sparkleTrail, inFirstPerson}) {
+            ring.inSection("Ring");
+        }
         for (CryptoCoin coin : CryptoCoin.values()) {
-            included.put(coin, add(new BooleanSetting(coin.label(), "Include " + coin.label() + " coins", true)));
+            BooleanSetting toggle = add(new BooleanSetting(coin.label(), "Include " + coin.label() + " coins", true));
+            toggle.inSection("Coins");
+            included.put(coin, toggle);
         }
     }
 
