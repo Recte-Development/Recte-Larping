@@ -10,12 +10,16 @@ import cc.recte.module.impl.effect.Mesh;
 /**
  * The body falls and turns to petals. A shockwave lays petals across the ground, a pillar of light rises, petals
  * swirl into a sphere that bursts, a second wave blows the ground petals away, and the petals settle into a
- * spiral seal that fades.
+ * yin-yang seal that fades.
  */
 public final class Sakura extends Finisher {
     public static final int PRIMARY = 0xFFFFA6C6;
     public static final int SECONDARY = 0xFFFFF2F7;
     private static final int DEEP_PINK = 0xFFE07A9C;
+    /** The seal's dark half, drawn faint so the ground shows through. */
+    private static final int SEAL_DARK = 0xFF2A1820;
+    /** Radius of the dot in each lobe of the seal, in seal units. */
+    private static final double DOT_RADIUS = 0.14;
     private static final int GROUND_PETALS = 220;
     private static final int RISING_PETALS = 100;
     private static final int RING_PETALS = 180;
@@ -336,10 +340,15 @@ public final class Sakura extends Finisher {
         }
     }
 
-    /** A spiral of petals that grows out from the center, turns slowly and drifts away. */
+    /**
+     * The yin-yang seal: a disc of petals in a light and a dark half, each with a dot of the other, inside a rim of
+     * light petals and a scatter of colored ones. It grows out from the center, turns slowly and drifts away.
+     */
     private void sealPetals(Paint p, float t, float groundY, float sealRadius) {
         float scale = Math.max(0.6f, sealRadius / 2.9f);
         float turn = yaw + 0.3f * (t - 5f);
+        float cos = (float) Math.cos(turn);
+        float sin = (float) Math.sin(turn);
         int pale = Colors.lerp(secondary, Colors.WHITE, 0.7f);
         int count = SEAL_PETALS + RIM_PETALS + OUTER_PETALS;
         for (int k = 0; k < count; k++) {
@@ -349,24 +358,28 @@ public final class Sakura extends Finisher {
             float size;
             float lift = 0f;
             float tilt = 0f;
-            int color = pale;
+            float delay = random(n + 6);
+            float spin = TWO_PI * random(n + 7);
+            // 0 light seal, 1 dark seal, 2 rim, 3 scattered: each kind lies a little above the one before.
+            int kind;
             if (k < SEAL_PETALS) {
                 r = 0.965f * (float) Math.sqrt((k + 0.5f) / SEAL_PETALS);
                 angle = k * GOLDEN_ANGLE;
-                size = 0.2f + 0.05f * random(n);
+                size = k == 0 ? 0.2f : 0.2f + 0.05f * random(n);
+                kind = isLight(r * Math.cos(angle), r * Math.sin(angle)) ? 0 : 1;
             } else if (k < SEAL_PETALS + RIM_PETALS) {
                 r = 0.975f + 0.065f * random(n);
-                angle = TWO_PI * (k - SEAL_PETALS) / RIM_PETALS;
-                size = 0.17f + 0.03f * random(n);
+                angle = TWO_PI * (k - SEAL_PETALS + 0.3f * random(n + 1)) / RIM_PETALS;
+                size = 0.17f + 0.03f * random(n + 2);
+                kind = 2;
             } else {
-                r = 1.05f + 0.45f * random(n);
+                r = 1.05f + 0.45f * (float) Math.sqrt(random(n));
                 angle = TWO_PI * random(n + 1);
                 size = 0.2f + 0.1f * random(n + 2);
-                lift = 0.22f * random(n + 3);
+                lift = 0.22f * square(random(n + 3));
                 tilt = 0.6f * random(n + 4);
-                color = Colors.lerp(primary, secondary, 0.5f * random(n + 5));
+                kind = 3;
             }
-            float delay = random(n + 6);
             float appear = smooth((t - 5f - 0.5f * Math.min(r, 1.2f) - 0.08f * delay) / 0.35f);
             if (appear <= 0f) {
                 continue;
@@ -375,16 +388,46 @@ public final class Sakura extends Finisher {
             if (leave >= 1f) {
                 continue;
             }
-            float worldRadius = r * sealRadius * (1f + 0.25f * leave);
-            double x = originX + Math.cos(angle + turn) * worldRadius;
-            double z = originZ + Math.sin(angle + turn) * worldRadius;
+            float across = r * sealRadius * (float) Math.cos(angle);
+            float along = r * sealRadius * (float) Math.sin(angle);
+            // Leaving petals drift half a block outward, however far out they started.
+            float push = 1f + 0.5f * leave / Math.max(0.3f, r * sealRadius);
+            double x = originX + (across * cos - along * sin) * push;
+            double z = originZ + (across * sin + along * cos) * push;
             float h = ground.at(x, z);
-            double y = (Float.isNaN(h) ? groundY : h) + 0.035 + lift + 0.35 * leave
-                    + (k >= SEAL_PETALS + RIM_PETALS ? 0.025 * Math.sin(3 * t + k) : 0);
+            double y = (Float.isNaN(h) ? groundY : h) + 0.035 + 0.004 * kind + 0.0006 * (k % 7) + lift * appear
+                    + 0.35 * leave + (kind == 3 ? 0.025 * Math.sin(2 * t + 4 * spin) * appear : 0);
+            float alpha = (1f - leave) * appear;
+            int color;
+            if (kind == 1) {
+                color = Colors.scaleAlpha(SEAL_DARK, 0.28f * alpha);
+            } else if (kind == 3) {
+                color = Colors.scaleAlpha(Colors.lerp(primary, secondary, 0.5f * delay), alpha);
+            } else {
+                color = Colors.scaleAlpha(pale, alpha);
+            }
             float petalSize = size * scale * (float) Math.sqrt(appear);
-            petal(p, x, y, z, angle + turn + HALF_PI, tilt, 0.5f * petalSize, 0.37f * petalSize,
-                    Colors.scaleAlpha(color, 1f - leave));
+            petal(p, x, y, z, spin + turn, tilt + 0.8f * leave, petalSize, 0.74f * petalSize, color);
         }
+    }
+
+    /**
+     * Where the seal is light, in its own units: the half with positive x and the lobe of radius 0.5 around
+     * (0, -0.5) are light, the rest dark, and each lobe holds a dot of the other shade.
+     */
+    private static boolean isLight(double x, double y) {
+        double upper = x * x + (y - 0.5) * (y - 0.5);
+        double lower = x * x + (y + 0.5) * (y + 0.5);
+        if (upper <= DOT_RADIUS * DOT_RADIUS) {
+            return true;
+        }
+        if (lower <= DOT_RADIUS * DOT_RADIUS) {
+            return false;
+        }
+        if (upper <= 0.25) {
+            return false;
+        }
+        return lower <= 0.25 || x > 0;
     }
 
     /**
