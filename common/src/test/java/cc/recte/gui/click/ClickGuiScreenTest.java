@@ -15,6 +15,8 @@ import cc.recte.platform.ScreenBridge;
 import cc.recte.platform.Texture;
 import cc.recte.platform.Textures;
 import cc.recte.platform.VanillaScreen;
+import cc.recte.setting.ActionSetting;
+import cc.recte.setting.TextSetting;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -78,10 +80,34 @@ class ClickGuiScreenTest {
         assertEquals(1, closes);
     }
 
-    private ClickGuiScreen open() throws InterruptedException {
-        ModuleManager modules = new ModuleManager();
-        modules.register(new Module("Fog", "Thins the fog", Category.VISUALS) {
+    @Test
+    void aModulePageShowsTextAndActionSettingsButNotHiddenOnes() throws InterruptedException {
+        ClickGuiScreen screen = open(new Module("Fog", "Thins the fog", Category.VISUALS) {
+            {
+                add(new TextSetting("Label", "", "Shown text", 32));
+                add(new TextSetting("Drawing", "", "Hidden text", 64)).visibleWhen(() -> false);
+                add(new ActionSetting("Refresh images", "", () -> {
+                }));
+            }
         });
+        type(screen, "fo");
+        renderFor(screen, 20);
+        screen.mouseClicked((396 + 100) * 0.8f, (186 + 14) * 0.8f, 0);
+        renderFor(screen, SETTLE_MILLIS);
+
+        assertTrue(drawnText.contains("Shown text"));
+        assertTrue(drawnText.contains("Refresh images"));
+        assertFalse(drawnText.contains("Hidden text"));
+    }
+
+    private ClickGuiScreen open() throws InterruptedException {
+        return open(new Module("Fog", "Thins the fog", Category.VISUALS) {
+        });
+    }
+
+    private ClickGuiScreen open(Module module) throws InterruptedException {
+        ModuleManager modules = new ModuleManager();
+        modules.register(module);
         Config config = new Config(configDir.resolve("config.json"), modules, () -> 0L);
         ClickGuiScreen screen = new ClickGuiScreen(platform(), config, modules);
         screen.resize(960, 540);
