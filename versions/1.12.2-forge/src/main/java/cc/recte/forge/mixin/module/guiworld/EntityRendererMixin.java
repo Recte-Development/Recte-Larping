@@ -49,10 +49,11 @@ import java.nio.FloatBuffer;
 public abstract class EntityRendererMixin {
     @Shadow
     private Minecraft mc;
+    // Static, as Mixin 0.7 drops all but the last instance field initialiser of a mixin.
     @Unique
-    private final FloatBuffer recte$guiworld$beforeCamera = BufferUtils.createFloatBuffer(16);
+    private static final FloatBuffer recte$guiworld$beforeCamera = BufferUtils.createFloatBuffer(16);
     @Unique
-    private final FloatBuffer recte$guiworld$matrix = BufferUtils.createFloatBuffer(16);
+    private static final FloatBuffer recte$guiworld$matrix = BufferUtils.createFloatBuffer(16);
     @Unique
     private boolean recte$guiworld$worldFov;
     @Unique
