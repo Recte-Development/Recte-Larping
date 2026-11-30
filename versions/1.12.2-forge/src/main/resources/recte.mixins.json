@@ -6,6 +6,8 @@
   "compatibilityLevel": "JAVA_8",
   "client": [
     "MinecraftMixin",
+    "SplashProgressMixin",
+    "SplashThreadMixin",
     "module.misc.EntityRendererMixin",
     "module.misc.GuiNewChatMixin",
     "module.misc.MapItemRendererInstanceMixin",

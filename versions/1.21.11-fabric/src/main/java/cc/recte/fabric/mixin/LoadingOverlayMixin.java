@@ -1,0 +1,86 @@
+package cc.recte.fabric.mixin;
+
+import cc.recte.Recte;
+import cc.recte.fabric.platform.GuiGraphicsRenderer;
+import cc.recte.platform.Platform;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.LoadingOverlay;
+import net.minecraft.server.packs.resources.ReloadInstance;
+import net.minecraft.util.Mth;
+import net.minecraft.util.Util;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/**
+ * Draws the Recte loading screen instead of the Mojang logo, progress bar and background, on vanilla's timing:
+ * reloads fade in over the current screen for half a second; once loading has finished the screen stays a second,
+ * then fades out over the next screen for a second.
+ */
+@Mixin(LoadingOverlay.class)
+public abstract class LoadingOverlayMixin {
+    @Shadow
+    @Final
+    private Minecraft minecraft;
+    @Shadow
+    @Final
+    private ReloadInstance reload;
+    @Shadow
+    @Final
+    private boolean fadeIn;
+    @Shadow
+    private float currentProgress;
+    @Shadow
+    private long fadeOutStart;
+    @Shadow
+    private long fadeInStart;
+
+    @Inject(method = "render", at = @At("HEAD"), cancellable = true)
+    private void recte$render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+        ci.cancel();
+        long now = Util.getMillis();
+        if (fadeIn && fadeInStart == -1L) {
+            fadeInStart = now;
+        }
+        float fadeOutSeconds = fadeOutStart > -1L ? (now - fadeOutStart) / 1000.0F : -1.0F;
+        float fadeInProgress = fadeInStart > -1L ? (now - fadeInStart) / 500.0F : -1.0F;
+        float alpha;
+        if (fadeOutSeconds >= 1.0F) {
+            recte$renderScreenBelow(graphics, 0, 0, partialTick);
+            alpha = 1.0F - Mth.clamp(fadeOutSeconds - 1.0F, 0.0F, 1.0F);
+        } else if (fadeIn) {
+            if (fadeInProgress < 1.0F) {
+                recte$renderScreenBelow(graphics, mouseX, mouseY, partialTick);
+            } else {
+                minecraft.gui.renderDeferredSubtitles();
+            }
+            alpha = Mth.clamp(fadeInProgress, 0.0F, 1.0F);
+        } else {
+            alpha = 1.0F;
+        }
+        graphics.nextStratum();
+
+        currentProgress = Mth.clamp(currentProgress * 0.95F + reload.getActualProgress() * 0.05F, 0.0F, 1.0F);
+        Platform platform = Recte.platform();
+        Recte.renderLoadingScreen(new GuiGraphicsRenderer(graphics, alpha), platform.fonts(),
+                platform.textures().get("textures/logo.png"), graphics.guiWidth(), graphics.guiHeight(),
+                currentProgress);
+        if (fadeOutSeconds >= 2.0F) {
+            minecraft.setOverlay(null);
+        }
+    }
+
+    @Unique
+    private void recte$renderScreenBelow(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        if (minecraft.screen != null) {
+            minecraft.screen.renderWithTooltipAndSubtitles(graphics, mouseX, mouseY, partialTick);
+        } else {
+            minecraft.gui.renderDeferredSubtitles();
+        }
+    }
+}
