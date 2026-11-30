@@ -8,23 +8,35 @@ import cc.recte.gui.widget.Toggle;
 import cc.recte.gui.widget.Widget;
 import cc.recte.module.Module;
 import cc.recte.platform.FontRole;
+import cc.recte.platform.Texture;
 import cc.recte.theme.Colors;
 import cc.recte.theme.Theme;
 
 /**
- * A module in the list: its name, an optional second line, and its switch. The switch toggles the module; a
- * click anywhere else selects it for the inspector. Cards lift under the pointer, glow while the module is on
- * and ripple from a click, as in the reference's default card style.
+ * A module in the list: its name, an optional second line, its favorite star and its switch. The switch toggles
+ * the module and the star stars it; a click anywhere else selects it for the inspector. Cards lift under the
+ * pointer, glow while the module is on and ripple from a click, as in the reference's default card style.
  */
 final class ModuleCard extends Widget {
     private static final float RADIUS = 10f;
     private static final long RIPPLE_NANOS = 650_000_000L;
+    private static final float STAR_BOX = 22f;
+    private static final float STAR_ICON = 11f;
 
     final Module module;
+    private final Favorites favorites;
+    private final Texture star;
+    private final Texture starFilled;
     private final Runnable onSelect;
+    private final Runnable onStar;
     private final Animation hover = new Animation(0.0);
     private final Animation enabled;
     private final Animation selection = new Animation(0.0);
+    private final Animation starHover = new Animation(0.0);
+    private final Animation starFill;
+    private final Animation starPress = new Animation(0.0);
+    /** Whether the pointer was on the star last frame, for the help line. */
+    private boolean starHovered;
     /** Shown under the name while searching: the module's tab. */
     String subtitle = "";
     boolean selected;
@@ -32,10 +44,28 @@ final class ModuleCard extends Widget {
     private float rippleY;
     private long rippleStart = System.nanoTime() - RIPPLE_NANOS;
 
-    ModuleCard(Module module, Runnable onSelect) {
+    ModuleCard(Module module, Favorites favorites, Texture star, Texture starFilled, Runnable onSelect,
+               Runnable onStar) {
         this.module = module;
+        this.favorites = favorites;
+        this.star = star;
+        this.starFilled = starFilled;
         this.onSelect = onSelect;
+        this.onStar = onStar;
         enabled = new Animation(module.isEnabled() ? 1.0 : 0.0);
+        starFill = new Animation(favorites.contains(module) ? 1.0 : 0.0);
+    }
+
+    private float starX() {
+        return x + width - 62f;
+    }
+
+    private float starY() {
+        return y + (height - STAR_BOX) / 2f;
+    }
+
+    private boolean inStar(float pointX, float pointY) {
+        return pointX >= starX() && pointX < starX() + STAR_BOX && pointY >= starY() && pointY < starY() + STAR_BOX;
     }
 
     private float switchX() {
@@ -80,7 +110,7 @@ final class ModuleCard extends Widget {
                     Colors.withAlpha(Theme.ACCENT, 0.18 * chosen));
         }
 
-        float textWidth = Math.max(1f, width - 54f);
+        float textWidth = Math.max(1f, width - 84f);
         String name = canvas.ellipsize(FontRole.UI_MODULE, module.name(), textWidth);
         int nameColor = Colors.lerp(Colors.lerp(Theme.TEXT_SECONDARY, Theme.TEXT, 0.75 + 0.25 * hovered), Theme.TEXT, on);
         float nameHeight = canvas.lineHeight(FontRole.UI_MODULE);
@@ -93,8 +123,28 @@ final class ModuleCard extends Widget {
             canvas.text(FontRole.UI_BODY, canvas.ellipsize(FontRole.UI_BODY, subtitle, textWidth), x + 12f,
                     blockTop + nameHeight, Theme.TEXT_SECONDARY);
         }
+        renderStar(canvas, mouseX, mouseY + lift);
         Toggle.paintSwitch(canvas, switchX(), switchY(), on);
         canvas.popTransform();
+    }
+
+    /** The reference's star: an outline that brightens under the pointer, filled with the accent while starred. */
+    private void renderStar(Canvas canvas, float mouseX, float mouseY) {
+        starHovered = inStar(mouseX, mouseY);
+        double hovered = starHover.animateTo(starHovered ? 1.0 : 0.0, Theme.HOVER_MS);
+        double pressed = starPress.animateTo(0.0, Theme.PRESS_MS);
+        double filled = starFill.animateTo(favorites.contains(module) ? 1.0 : 0.0, Theme.HOVER_MS);
+        if (hovered > 0.001 || pressed > 0.001) {
+            canvas.roundedRect(starX(), starY(), STAR_BOX, STAR_BOX, Theme.RADIUS_CONTROL,
+                    Colors.withAlpha(Theme.TEXT, 0.07 * hovered + 0.07 * pressed));
+        }
+        float iconX = starX() + (STAR_BOX - STAR_ICON) / 2f;
+        float iconY = starY() + (STAR_BOX - STAR_ICON) / 2f;
+        canvas.texture(star, iconX, iconY, STAR_ICON, STAR_ICON,
+                Colors.lerp(Theme.TEXT_SECONDARY, Theme.TEXT, 0.5 * hovered));
+        if (filled > 0.001) {
+            canvas.texture(starFilled, iconX, iconY, STAR_ICON, STAR_ICON, Colors.multiplyAlpha(Theme.ACCENT, filled));
+        }
     }
 
     /** A circle spreading from the click point, clipped to the card, fading as it grows. */
@@ -115,6 +165,12 @@ final class ModuleCard extends Widget {
         if (!contains(mouseX, mouseY) || button > 1) {
             return false;
         }
+        if (button == 0 && inStar(mouseX, mouseY)) {
+            starPress.snap(1.0);
+            favorites.toggle(module);
+            onStar.run();
+            return true;
+        }
         rippleX = mouseX;
         rippleY = mouseY;
         rippleStart = System.nanoTime();
@@ -128,6 +184,9 @@ final class ModuleCard extends Widget {
 
     @Override
     public String help() {
+        if (starHovered) {
+            return favorites.contains(module) ? "Remove from favorites" : "Add to favorites";
+        }
         return module.description();
     }
 }

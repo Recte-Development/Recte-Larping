@@ -27,6 +27,8 @@ public final class Theme {
     public static final int TEXT_SECONDARY = 0xFF8E8E98;
     public static final int TEXT_MUTED = 0xFF62626B;
     public static final int SHADOW = 0x73000000;
+    /** Warnings and destructive actions, such as "Join a world to edit the HUD." and Delete. */
+    public static final int DANGER = 0xFFFF9EAD;
     /** Dark ink for marks on light controls, such as the knob of a switch that is on. */
     public static final int INK_DARK = 0xFF19191C;
 
