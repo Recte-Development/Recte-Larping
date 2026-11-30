@@ -15,6 +15,7 @@ import cc.recte.module.impl.HeadlessKorblox;
 import cc.recte.module.impl.HideArmour;
 import cc.recte.module.impl.Hud;
 import cc.recte.module.impl.IdleEmote;
+import cc.recte.module.impl.IslandLyrics;
 import cc.recte.module.impl.ItemPhysic;
 import cc.recte.module.impl.JumpFx;
 import cc.recte.module.impl.KillFx;
@@ -38,6 +39,7 @@ public final class Modules {
 
     public static void registerAll(ModuleManager manager) {
         manager.register(new CustomChat());
+        manager.register(new IslandLyrics());
         manager.register(new MenuBackground());
         manager.register(new BlockOverlay());
         manager.register(new CustomCrosshair());
