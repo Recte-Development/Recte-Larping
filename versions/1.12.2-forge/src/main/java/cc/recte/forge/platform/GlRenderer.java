@@ -196,6 +196,10 @@ abstract class GlRenderer implements Renderer {
         if (text.isEmpty() || argb >>> 24 == 0) {
             return;
         }
+        if (font.isVanilla()) {
+            gameText(text, x, y, argb, shadow);
+            return;
+        }
         FontAtlas atlas = FontAtlas.of(font);
         // Look every glyph up before reading page versions, so the pages already hold them when uploaded.
         for (int i = 0; i < text.length(); ) {
@@ -272,6 +276,11 @@ abstract class GlRenderer implements Renderer {
     public void popTransform() {
         float[] saved = transforms.pop();
         setTransform(saved[0], saved[1], saved[2], saved[3], saved[4], saved[5]);
+    }
+
+    /** Draws {@link FontRole#MINECRAFT} text; only renderers on the client thread have the game's font. */
+    protected void gameText(String text, float x, float y, int argb, boolean shadow) {
+        throw new UnsupportedOperationException(getClass().getSimpleName() + " cannot draw the game's font");
     }
 
     /**

@@ -49,6 +49,25 @@ public final class GuiRenderer extends GlRenderer {
         finishFrame();
     }
 
+    /** The font renderer would draw alpha under 4 opaque, as it reads such colors as having no alpha at all. */
+    @Override
+    protected void gameText(String text, float x, float y, int argb, boolean shadow) {
+        if (argb >>> 24 < 4) {
+            return;
+        }
+        flush();
+        GlStateManager.pushMatrix();
+        transformMatrix(matrix, 0, 0, 1, 0);
+        GlStateManager.multMatrix(matrix);
+        GlStateManager.enableBlend();
+        GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA,
+                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
+                GlStateManager.DestFactor.ZERO);
+        Minecraft.getMinecraft().fontRenderer.drawString(text, x, y, argb, shadow);
+        GlStateManager.popMatrix();
+        restoreState();
+    }
+
     /**
      * Draws as vanilla's hotbar does, through GL's matrix stack. Block models need depth testing to cover their far
      * faces with their near ones; their depth is cleared afterwards, so drawing over the item later is not hidden.
