@@ -30,7 +30,7 @@ class CustomChatTest {
     @Test
     void spamRangeLimitsHowFarBackARepeatMayBe() {
         CustomChat chat = new CustomChat();
-        ModuleSettings.set(chat, "Spam Range", 2.0);
+        SettingValues.set(chat, "Spam Range", 2.0);
 
         assertEquals(1, chat.findRepeat(NEWEST_FIRST, "b", Object::toString));
         assertEquals(-1, chat.findRepeat(NEWEST_FIRST, "a", Object::toString));
@@ -41,7 +41,7 @@ class CustomChatTest {
         CustomChat chat = new CustomChat();
         assertEquals(-1, chat.findRepeat(Arrays.asList(" ", "c"), " ", Object::toString));
 
-        ModuleSettings.set(chat, "Anti Spam", false);
+        SettingValues.set(chat, "Anti Spam", false);
         assertEquals(-1, chat.findRepeat(NEWEST_FIRST, "c", Object::toString));
     }
 
@@ -82,8 +82,8 @@ class CustomChatTest {
         ChatEntry entry = new ChatEntry("hi", 1, 1700000000000L);
         assertNull(chat.timestamp(entry));
 
-        ModuleSettings.set(chat, "Timestamps", true);
-        ModuleSettings.set(chat, "Time Format", "h:mm a");
+        SettingValues.set(chat, "Timestamps", true);
+        SettingValues.set(chat, "Time Format", "h:mm a");
 
         String expected = DateTimeFormatter.ofPattern("h:mm a", Locale.ROOT).withZone(ZoneId.systemDefault())
                 .format(Instant.ofEpochMilli(1700000000000L));
@@ -97,21 +97,21 @@ class CustomChatTest {
         CustomChat chat = new CustomChat();
         assertEquals(320, chat.width(320));
 
-        ModuleSettings.set(chat, "Width", 300.0);
-        ModuleSettings.set(chat, "Text Size", 12.0);
+        SettingValues.set(chat, "Width", 300.0);
+        SettingValues.set(chat, "Text Size", 12.0);
         assertEquals(225, chat.width(320));
 
-        ModuleSettings.set(chat, "Width", 10.0);
+        SettingValues.set(chat, "Width", 10.0);
         assertEquals(40, chat.width(320));
     }
 
     @Test
     void theVanillaRendererKeepsTheVanillaLayout() {
         CustomChat chat = new CustomChat();
-        ModuleSettings.set(chat, "Width", 300.0);
-        ModuleSettings.set(chat, "Text Size", 12.0);
-        ModuleSettings.set(chat, "X Offset", 20.0);
-        ModuleSettings.set(chat, "Renderer", "Vanilla");
+        SettingValues.set(chat, "Width", 300.0);
+        SettingValues.set(chat, "Text Size", 12.0);
+        SettingValues.set(chat, "X Offset", 20.0);
+        SettingValues.set(chat, "Renderer", "Vanilla");
 
         assertEquals(320, chat.width(320));
         assertEquals(1f, chat.textScale());
@@ -142,10 +142,10 @@ class CustomChatTest {
         assertEquals(-5f, chat.entrySlide(0.875f), 1.0E-6f);
         assertEquals(0.5f, chat.entryOpacity(0.5f));
 
-        ModuleSettings.set(chat, "Animation", "Fade");
+        SettingValues.set(chat, "Animation", "Fade");
         assertEquals(0f, chat.entrySlide(0));
 
-        ModuleSettings.set(chat, "Animation", "None");
+        SettingValues.set(chat, "Animation", "None");
         assertEquals(1f, chat.entryProgress(0));
         assertEquals(1f, chat.entryOpacity(0));
     }
@@ -155,7 +155,7 @@ class CustomChatTest {
         CustomChat chat = new CustomChat();
         assertEquals(1000, chat.historyLimit(100));
 
-        ModuleSettings.set(chat, "Longer History", false);
+        SettingValues.set(chat, "Longer History", false);
         assertEquals(100, chat.historyLimit(100));
     }
 
@@ -163,15 +163,15 @@ class CustomChatTest {
     void theLayoutGoesStaleWhenTheModuleTogglesOrWrappingChangesWhileOn() {
         CustomChat chat = new CustomChat();
         int version = CustomChat.layoutVersion();
-        ModuleSettings.set(chat, "Timestamps", true);
+        SettingValues.set(chat, "Timestamps", true);
         assertEquals(version, CustomChat.layoutVersion());
 
         chat.setEnabled(true);
         assertNotEquals(version, CustomChat.layoutVersion());
         version = CustomChat.layoutVersion();
-        ModuleSettings.set(chat, "Background Opacity", 0.8);
+        SettingValues.set(chat, "Background Opacity", 0.8);
         assertEquals(version, CustomChat.layoutVersion());
-        ModuleSettings.set(chat, "Time Format", "HH:mm:ss");
+        SettingValues.set(chat, "Time Format", "HH:mm:ss");
         assertNotEquals(version, CustomChat.layoutVersion());
 
         version = CustomChat.layoutVersion();

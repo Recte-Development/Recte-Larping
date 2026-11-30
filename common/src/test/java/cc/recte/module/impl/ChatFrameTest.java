@@ -20,8 +20,8 @@ class ChatFrameTest {
     @Test
     void aPanelCoversEveryLineWithRoundedCornersAndAnOptionalBorder() {
         CustomChat chat = new CustomChat();
-        ModuleSettings.set(chat, "Animation", "None");
-        ModuleSettings.set(chat, "Border", true);
+        SettingValues.set(chat, "Animation", "None");
+        SettingValues.set(chat, "Border", true);
         List<String> calls = new ArrayList<String>();
         ChatFrame frame = chat.frame(1, 2);
 
@@ -37,7 +37,7 @@ class ChatFrameTest {
     @Test
     void bubblesWrapEachMessageAndItsText() {
         CustomChat chat = new CustomChat();
-        ModuleSettings.set(chat, "Background", "Bubbles");
+        SettingValues.set(chat, "Background", "Bubbles");
         List<String> calls = new ArrayList<String>();
         ChatFrame frame = chat.frame(1, 1);
 
@@ -53,7 +53,7 @@ class ChatFrameTest {
     @Test
     void linesSlideInWithTheirEntryAnimation() {
         CustomChat chat = new CustomChat();
-        ModuleSettings.set(chat, "Background", "Lines");
+        SettingValues.set(chat, "Background", "Lines");
         List<String> calls = new ArrayList<String>();
         ChatFrame frame = chat.frame(1, 1);
 
@@ -69,8 +69,8 @@ class ChatFrameTest {
     @Test
     void theVanillaRendererColorsEachLineAndItsAccentStrip() {
         CustomChat chat = new CustomChat();
-        ModuleSettings.set(chat, "Renderer", "Vanilla");
-        ModuleSettings.set(chat, "Accent Bar", true);
+        SettingValues.set(chat, "Renderer", "Vanilla");
+        SettingValues.set(chat, "Accent Bar", true);
         List<String> calls = new ArrayList<String>();
         ChatFrame frame = chat.frame(1, 1);
 
@@ -83,14 +83,14 @@ class ChatFrameTest {
     @Test
     void noBackgroundDrawsNothingUnlessThereIsAnAccentBar() {
         CustomChat chat = new CustomChat();
-        ModuleSettings.set(chat, "Background", "None");
+        SettingValues.set(chat, "Background", "None");
         List<String> calls = new ArrayList<String>();
         ChatFrame frame = chat.frame(1, 1);
         frame.line(-4, 0, 200, 9, 50, 1, SETTLED, true);
         frame.paint(record(calls));
         assertTrue(calls.isEmpty());
 
-        ModuleSettings.set(chat, "Accent Bar", true);
+        SettingValues.set(chat, "Accent Bar", true);
         frame = chat.frame(1, 1);
         frame.line(-4, 0, 200, 9, 50, 1, SETTLED, true);
         frame.paint(record(calls));
