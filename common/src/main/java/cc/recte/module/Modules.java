@@ -24,10 +24,14 @@ import cc.recte.module.impl.MenuBackground;
 import cc.recte.module.impl.MotionBlur;
 import cc.recte.module.impl.NoBlockRotation;
 import cc.recte.module.impl.PlayerTrail;
+import cc.recte.module.impl.RealisticWater;
 import cc.recte.module.impl.SmoothCamera;
+import cc.recte.module.impl.SnowGround;
 import cc.recte.module.impl.SwingAnimation;
 import cc.recte.module.impl.ViewModel;
 import cc.recte.module.impl.WalkStyle;
+import cc.recte.module.impl.WavingFoliage;
+import cc.recte.module.impl.WetGround;
 import cc.recte.module.impl.Wings;
 
 /** Every module, in each tab's order in the reference client's click GUI. */
@@ -66,5 +70,9 @@ public final class Modules {
         manager.register(new LineGlyphs());
         manager.register(new NoBlockRotation());
         manager.register(new MotionBlur());
+        manager.register(new RealisticWater());
+        manager.register(new WavingFoliage());
+        manager.register(new WetGround());
+        manager.register(new SnowGround());
     }
 }
