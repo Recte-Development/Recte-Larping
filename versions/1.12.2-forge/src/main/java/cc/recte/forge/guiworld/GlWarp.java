@@ -18,25 +18,49 @@ import java.nio.FloatBuffer;
 public final class GlWarp implements PanelRenderer.Clipper {
     /** Where the GUI's modelview puts its plane: Minecraft translates GUI drawing 2000 units into the screen. */
     private static final float GUI_DEPTH = -2000f;
+    /**
+     * Clip depth per GUI unit off that plane, close to the flat projection's 1/1000. A power of two, so the plane
+     * itself lands on a depth of exactly 0 wherever the homography puts it.
+     */
+    private static final float DEPTH_SCALE = 1f / 1024f;
     private static final FloatBuffer MATRIX = BufferUtils.createFloatBuffer(16);
     private static final DoubleBuffer PLANE = BufferUtils.createDoubleBuffer(4);
     private static final int PLANES = 4;
 
     /**
-     * Multiplies the homography onto the GUI projection, until {@link #pop}. Eye-space z is moved by the depth so
-     * that, after the divide, everything drawn at the GUI's plane keeps the depth it would have had flat.
+     * Applies the homography after the GUI projection, until {@link #pop}. Depth leaves the homography out: GUI
+     * draws its layers at one depth, each passing the depth test over the last, which needs that depth to come out
+     * identical everywhere, and rounding through a tilted homography makes it differ. Drawing nearer or farther than
+     * the plane, as items do, keeps its order, at its distance over the homography's depth.
      */
     public static void push(Homography warp) {
         MATRIX.clear();
-        MATRIX.put((float) warp.m00()).put((float) warp.m10()).put(GUI_DEPTH * (float) warp.m20()).put((float) warp.m20());
-        MATRIX.put((float) warp.m01()).put((float) warp.m11()).put(GUI_DEPTH * (float) warp.m21()).put((float) warp.m21());
-        MATRIX.put(0).put(0).put(1).put(0);
-        MATRIX.put((float) warp.m02()).put((float) warp.m12()).put(GUI_DEPTH * (float) (warp.m22() - 1.0))
-                .put((float) warp.m22());
-        MATRIX.flip();
+        GL11.glGetFloat(GL11.GL_PROJECTION_MATRIX, MATRIX);
+        // Column-major, as GL keeps matrices: the homography acts on x, y and the 1, and passes eye-space z through.
+        double[] homography = {
+                warp.m00(), warp.m10(), 0, warp.m20(),
+                warp.m01(), warp.m11(), 0, warp.m21(),
+                0, 0, 1, 0,
+                warp.m02(), warp.m12(), 0, warp.m22()};
+        float[] combined = new float[16];
+        for (int column = 0; column < 4; column++) {
+            for (int row = 0; row < 4; row++) {
+                double sum = 0;
+                for (int k = 0; k < 4; k++) {
+                    sum += MATRIX.get(k * 4 + row) * homography[column * 4 + k];
+                }
+                combined[column * 4 + row] = (float) sum;
+            }
+        }
+        combined[2] = 0;
+        combined[6] = 0;
+        combined[10] = -DEPTH_SCALE;
+        combined[14] = DEPTH_SCALE * GUI_DEPTH;
+        MATRIX.clear();
+        MATRIX.put(combined).flip();
         GlStateManager.matrixMode(GL11.GL_PROJECTION);
         GlStateManager.pushMatrix();
-        GL11.glMultMatrix(MATRIX);
+        GL11.glLoadMatrix(MATRIX);
         GlStateManager.matrixMode(GL11.GL_MODELVIEW);
     }
 
