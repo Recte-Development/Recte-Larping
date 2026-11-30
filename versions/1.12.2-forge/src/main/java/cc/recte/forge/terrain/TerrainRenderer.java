@@ -201,14 +201,16 @@ public final class TerrainRenderer {
                 || !TerrainMaterials.available(TerrainMaterials.Material.WET)) {
             return;
         }
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT
+                | GL11.GL_TEXTURE_BIT);
         try {
             capture();
-            GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT
-                    | GL11.GL_TEXTURE_BIT);
             drawScreenPass(wetReflection);
-            GL11.glPopAttrib();
         } catch (RuntimeException e) {
             TerrainMaterials.fail("wet reflection", e);
+        } finally {
+            GL20.glUseProgram(0);
+            GL11.glPopAttrib();
         }
     }
 
