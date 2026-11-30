@@ -5,7 +5,9 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "MinecraftMixin",
-    "module.player.HumanoidArmorLayerMixin"
+    "module.player.HumanoidArmorLayerMixin",
+    "module.player.ItemInHandRendererMixin",
+    "module.player.LivingEntityMixin"
   ],
   "injectors": {
     "defaultRequire": 1
