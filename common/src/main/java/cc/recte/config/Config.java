@@ -128,8 +128,8 @@ public final class Config {
         } catch (IOException e) {
             throw new UncheckedIOException("Could not move unparsable " + file + " to " + corrupt, e);
         }
-        LOGGER.error("Could not parse {}: {}. Moved it to {} and started from defaults.", file, error.getMessage(),
-                corrupt);
+        LOGGER.error("Could not parse {}, moved it to {} and started from defaults: {}", file, corrupt,
+                error.getMessage());
     }
 
     private void apply(JsonObject root) {
