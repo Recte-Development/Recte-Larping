@@ -41,8 +41,8 @@ public abstract class RenderEntityItemMixin extends Render<EntityItem> {
      * method places the item for that loop, and doRender's state setup and the shadow around it stay vanilla.
      */
     @Inject(method = "transformModelCount", at = @At("HEAD"), cancellable = true)
-    private void recte$drawWithPhysics(EntityItem entity, double x, double y, double z, float partialTicks,
-                                       IBakedModel model, CallbackInfoReturnable<Integer> cir) {
+    private void recte$player$drawWithPhysics(EntityItem entity, double x, double y, double z, float partialTicks,
+                                              IBakedModel model, CallbackInfoReturnable<Integer> cir) {
         ItemPhysic physic = ItemPhysic.enabled();
         ItemStack stack = entity.getItem();
         if (physic == null || stack.isEmpty()) {
@@ -51,9 +51,9 @@ public abstract class RenderEntityItemMixin extends Render<EntityItem> {
         boolean blockModel = model.isGui3d();
         // The model's ground transform as translation, rotation and scale; null when it changes nothing.
         Matrix4f ground = model.handlePerspective(TransformType.GROUND).getRight();
-        float depth = ground == null ? 1 : recte$axisLength(ground.m02, ground.m12, ground.m22);
-        float height = ground == null ? 1 : recte$axisLength(ground.m01, ground.m11, ground.m21);
-        DroppedItemMotion motion = ((DroppedItem) entity).recte$motion();
+        float depth = ground == null ? 1 : recte$player$axisLength(ground.m02, ground.m12, ground.m22);
+        float height = ground == null ? 1 : recte$player$axisLength(ground.m01, ground.m11, ground.m21);
+        DroppedItemMotion motion = ((DroppedItem) entity).recte$player$motion();
         motion.update(entity.getAge() + partialTicks, entity.onGround, entity.isInWater(), physic.facesCamera(),
                 blockModel ? depth : depth / 16, height, entity.hoverStart);
         // In the front third-person view the camera faces the player, so its pitch is the player's reversed.
@@ -84,7 +84,7 @@ public abstract class RenderEntityItemMixin extends Render<EntityItem> {
     }
 
     @Unique
-    private static float recte$axisLength(float x, float y, float z) {
+    private static float recte$player$axisLength(float x, float y, float z) {
         return (float) Math.sqrt(x * x + y * y + z * z);
     }
 }

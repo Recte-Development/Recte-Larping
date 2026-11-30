@@ -18,21 +18,21 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class EmoteAvatarRendererMixin {
     @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V",
             at = @At("TAIL"))
-    private void recte$extractAnimation(Avatar avatar, AvatarRenderState state, float partialTick, CallbackInfo ci) {
+    private void recte$anim$extractAnimation(Avatar avatar, AvatarRenderState state, float partialTick, CallbackInfo ci) {
         AvatarAnimation.extract(avatar, state, partialTick);
     }
 
     @Inject(method = "setupRotations(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;FF)V",
             at = @At("RETURN"))
-    private void recte$moveWholeBody(AvatarRenderState state, PoseStack poseStack, float bodyRot, float scale,
+    private void recte$anim$moveWholeBody(AvatarRenderState state, PoseStack poseStack, float bodyRot, float scale,
                                      CallbackInfo ci) {
         AvatarAnimation.moveWholeBody(state, poseStack);
     }
 
     /** The first-person arm is drawn from the shared model as it is, which the last third-person pose may have bent. */
     @Inject(method = "renderHand", at = @At("HEAD"))
-    private void recte$straightenArm(PoseStack poseStack, SubmitNodeCollector collector, int light, Identifier skin,
+    private void recte$anim$straightenArm(PoseStack poseStack, SubmitNodeCollector collector, int light, Identifier skin,
                                      ModelPart arm, boolean sleeve, CallbackInfo ci) {
-        ((RiggedModel) ((AvatarRenderer<?>) (Object) this).getModel()).recte$straighten();
+        ((RiggedModel) ((AvatarRenderer<?>) (Object) this).getModel()).recte$anim$straighten();
     }
 }

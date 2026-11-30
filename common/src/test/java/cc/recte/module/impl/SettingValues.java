@@ -23,6 +23,10 @@ final class SettingValues {
         ((ModeSetting) find(module, name)).set(value);
     }
 
+    static double number(Module module, String name) {
+        return ((NumberSetting) find(module, name)).get();
+    }
+
     private static Setting<?> find(Module module, String name) {
         for (Setting<?> setting : module.settings()) {
             if (setting.name().equals(name)) {

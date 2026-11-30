@@ -1,1 +1,12 @@
-{}
+{
+  "gui.open": {"category": "master", "sounds": [{"name": "recte:gui/open-gui"}]},
+  "gui.close": {"category": "master", "sounds": [{"name": "recte:gui/close-gui"}]},
+  "gui.click": {"category": "master", "sounds": [{"name": "recte:gui/buttonclick"}]},
+  "gui.slider": {"category": "master", "sounds": [{"name": "recte:gui/slider"}]},
+  "gui.typing": {"category": "master", "sounds": [{"name": "recte:gui/searchtyping"}]},
+  "gui.category": {"category": "master", "sounds": [{"name": "recte:gui/switchcategory"}]},
+  "gui.off": {"category": "master", "sounds": [{"name": "recte:gui/switch-left"}]},
+  "gui.on": {"category": "master", "sounds": [{"name": "recte:gui/switch-right"}]},
+  "gui.settings_open": {"category": "master", "sounds": [{"name": "recte:gui/settings-open"}]},
+  "gui.settings_close": {"category": "master", "sounds": [{"name": "recte:gui/settings-close"}]}
+}

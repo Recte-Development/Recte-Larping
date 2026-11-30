@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ModelPlayer.class)
 public abstract class ModelPlayerMixin {
     @Inject(method = "postRenderArm(FLnet/minecraft/util/EnumHandSide;)V", at = @At("RETURN"))
-    private void recte$holdInBentHand(float scale, EnumHandSide side, CallbackInfo ci) {
-        ((AnimatedModel) (Object) this).recte$animation().followForearm(side);
+    private void recte$anim$holdInBentHand(float scale, EnumHandSide side, CallbackInfo ci) {
+        ((AnimatedModel) (Object) this).recte$anim$animation().followForearm(side);
     }
 }

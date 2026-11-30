@@ -155,7 +155,11 @@ public final class ColorPicker extends SettingWidget<ColorSetting> {
                 break;
         }
         editedArgb = Colors.hsb(hue, saturation, brightness) & 0xFFFFFF | alpha << 24;
+        int before = setting.argb();
         setting.set(editedArgb);
+        if (setting.argb() != before) {
+            GuiSounds.play(GuiSounds.Sound.SLIDER);
+        }
     }
 
     @Override
@@ -174,6 +178,7 @@ public final class ColorPicker extends SettingWidget<ColorSetting> {
             }
             if (!(button == 0 && inBox(mouseX, mouseY))) {
                 open = false;
+                GuiSounds.play(GuiSounds.Sound.SETTINGS_CLOSE);
                 return true;
             }
         }
@@ -184,6 +189,7 @@ public final class ColorPicker extends SettingWidget<ColorSetting> {
         if (open) {
             loadHsb();
         }
+        GuiSounds.play(open ? GuiSounds.Sound.SETTINGS_OPEN : GuiSounds.Sound.SETTINGS_CLOSE);
         return true;
     }
 
@@ -207,6 +213,7 @@ public final class ColorPicker extends SettingWidget<ColorSetting> {
     public boolean keyPressed(int key) {
         if (open && key == Keys.ESCAPE) {
             closePopup();
+            GuiSounds.play(GuiSounds.Sound.SETTINGS_CLOSE);
             return true;
         }
         return false;

@@ -15,26 +15,26 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ModelBiped.class)
 public abstract class ModelBipedMixin implements AnimatedModel {
     @Unique
-    private ModelAnimation recte$animation;
+    private ModelAnimation recte$anim$animation;
 
     @Override
-    public ModelAnimation recte$animation() {
-        if (recte$animation == null) {
-            recte$animation = new ModelAnimation((ModelBiped) (Object) this);
+    public ModelAnimation recte$anim$animation() {
+        if (recte$anim$animation == null) {
+            recte$anim$animation = new ModelAnimation((ModelBiped) (Object) this);
         }
-        return recte$animation;
+        return recte$anim$animation;
     }
 
     @Inject(method = "setRotationAngles(FFFFFFLnet/minecraft/entity/Entity;)V", at = @At("HEAD"))
-    private void recte$restore(float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw,
+    private void recte$anim$restore(float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw,
                                float headPitch, float scale, Entity entity, CallbackInfo ci) {
-        if (recte$animation != null) {
-            recte$animation.restore();
+        if (recte$anim$animation != null) {
+            recte$anim$animation.restore();
         }
     }
 
     @Inject(method = "setRotationAngles(FFFFFFLnet/minecraft/entity/Entity;)V", at = @At("TAIL"))
-    private void recte$animate(float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw,
+    private void recte$anim$animate(float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw,
                                float headPitch, float scale, Entity entity, CallbackInfo ci) {
         PlayerAnimation.pose((ModelBiped) (Object) this, entity, limbSwing, limbSwingAmount);
     }

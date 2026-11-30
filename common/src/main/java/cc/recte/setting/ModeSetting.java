@@ -11,6 +11,7 @@ import java.util.Map;
 public final class ModeSetting extends Setting<String> {
     private final Map<String, String> labels = new HashMap<String, String>();
     private final Map<String, String> aliases = new HashMap<String, String>();
+    private final Map<String, String> icons = new HashMap<String, String>();
     private List<String> options;
 
     public ModeSetting(String name, String description, String defaultValue, String... options) {
@@ -48,6 +49,17 @@ public final class ModeSetting extends Setting<String> {
     public ModeSetting labelOption(String option, String label) {
         labels.put(option, label);
         return this;
+    }
+
+    /** Shows a texture next to the option in the GUI's option list, as the reference's emote slots do. */
+    public ModeSetting iconOption(String option, String texturePath) {
+        icons.put(option, texturePath);
+        return this;
+    }
+
+    /** The texture path given to {@link #iconOption} for the option, or null when it has none. */
+    public String optionIcon(String option) {
+        return icons.get(option);
     }
 
     /** Reads an old option name, as saved before the option was renamed, as the option it became. */

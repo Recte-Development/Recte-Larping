@@ -4,26 +4,32 @@ import cc.recte.Recte;
 import cc.recte.config.Config;
 import cc.recte.gui.UiScreen;
 import cc.recte.gui.anim.Animation;
+import cc.recte.gui.anim.Easing;
 import cc.recte.gui.menu.MenuBackdrop;
 import cc.recte.gui.profile.CosmeticPreset;
 import cc.recte.gui.profile.Profiles;
 import cc.recte.gui.render.Canvas;
 import cc.recte.gui.render.Shapes;
+import cc.recte.gui.widget.GuiSounds;
 import cc.recte.gui.widget.ScrollContainer;
 import cc.recte.gui.widget.TextField;
 import cc.recte.gui.widget.Toggle;
 import cc.recte.module.Category;
 import cc.recte.module.Module;
 import cc.recte.module.ModuleManager;
+import cc.recte.module.impl.overlay.HudEditorScreen;
 import cc.recte.platform.FontRole;
 import cc.recte.platform.Keys;
 import cc.recte.platform.Platform;
 import cc.recte.platform.Renderer;
 import cc.recte.platform.Texture;
 import cc.recte.theme.Colors;
+import cc.recte.theme.InterfacePreferences;
 import cc.recte.theme.Theme;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -47,6 +53,9 @@ public final class ClickGuiScreen extends UiScreen {
     private static final String ICONS = "textures/gui/icons/";
     private static final String PRESET_HELP =
             "Purple cosmetic preset. Off restores your previous choices; your theme stays saved.";
+    private static final Logger LOGGER = LogManager.getLogger(ClickGuiScreen.class);
+    /** The reference's blur strength per level 1 to 4, before its extra pass from level 3. */
+    private static final float[] BLUR_KERNEL = {0.6f, 1.0f, 1.4f, 1.8f};
 
     private final Platform platform;
     private final Config config;
@@ -62,6 +71,8 @@ public final class ClickGuiScreen extends UiScreen {
     private final CosmeticPreset preset;
     private final Profiles profiles;
     private final ConfigsPage configsPage;
+    private final InterfacePreferences preferences;
+    private final SettingsPage settingsPage;
     private final Texture starIcon;
     private final Texture starFilledIcon;
     private final Animation openness = new Animation(0.0);
@@ -85,7 +96,9 @@ public final class ClickGuiScreen extends UiScreen {
     // The open effect of the last frame, for mapping input between frames.
     private float pivotX;
     private float pivotY;
-    private float openScale = 1f;
+    private Entrance entrance = Entrance.of("Fade", 1.0);
+    /** Set once the platform turns out to have no blur yet, so it is not asked again this session. */
+    private boolean blurUnsupported;
     /** The list scroll to restore once the first frame has sized the list; negative when there is none. */
     private float savedScroll = -1f;
     /** Set when a key ended a widget's capture, such as a keybind taking it: that key's character must not leak. */
@@ -101,7 +114,10 @@ public final class ClickGuiScreen extends UiScreen {
         this.modules = modules;
         search = new TextField(platform.input(), platform.fonts(), "Search modules...", true, 256);
         search.setOnChange(query -> showCards());
-        inspector = new Inspector(platform.input(), platform.fonts(), this::deselect);
+        inspector = new Inspector(platform.input(), platform.fonts(), this::closeInspector);
+        preferences = new InterfacePreferences(config);
+        Theme.apply(preferences, System.currentTimeMillis());
+        settingsPage = new SettingsPage(preferences, platform.input(), platform.fonts());
         favorites = new Favorites(config);
         preset = new CosmeticPreset(config, modules);
         profiles = new Profiles(platform.configDir().resolve("profiles"), config, modules, preset);
@@ -119,6 +135,8 @@ public final class ClickGuiScreen extends UiScreen {
         destinations.add(new NavItem("Editor", icon("panels-top-left"), this::openHudEditor, () -> false));
         destinations.add(new NavItem("Configs", icon("folder"), () -> openPage(configsPage),
                 () -> page == configsPage));
+        destinations.add(new NavItem("Settings", icon("settings"), () -> openPage(settingsPage),
+                () -> page == settingsPage));
         JsonObject state = config.gui();
         JsonElement savedTab = state.get(STATE_TAB);
         favoritesOpen = savedTab != null && savedTab.isJsonPrimitive()
@@ -147,27 +165,35 @@ public final class ClickGuiScreen extends UiScreen {
         float guiScale = platform.guiScale();
         float framebufferWidth = width * guiScale;
         float framebufferHeight = height * guiScale;
-        float unit = unitPixels(framebufferWidth, framebufferHeight);
+        float unit = unitPixels(framebufferWidth, framebufferHeight, preferences.scale.floatValue());
         scale = unit / guiScale;
         unitsWide = (int) Math.ceil(framebufferWidth / unit);
         unitsHigh = (int) Math.ceil(framebufferHeight / unit);
         if (!opened) {
             opened = true;
             openness.animateTo(1.0, Theme.OPEN_MS);
+            GuiSounds.use(platform, preferences.sounds::isOn);
+            GuiSounds.play(GuiSounds.Sound.OPEN);
         }
     }
 
     /**
      * Framebuffer pixels per unit, whatever the GUI scale: 80% of what GUI scale 2 gives (GUI scale 1 on windows
-     * under 640 by 480). Windows a little too narrow for the inspector panel get exactly enough units for it.
+     * under 640 by 480). Windows a little too narrow for the inspector panel get exactly enough units for it. The
+     * ClickUI scale multiplies that; above 100% it stops where the screen is 640 by 360 units, as the reference
+     * limits it by the window size.
      */
-    static float unitPixels(float framebufferWidth, float framebufferHeight) {
+    static float unitPixels(float framebufferWidth, float framebufferHeight, float sizeScale) {
         float unit = (framebufferWidth >= 640f && framebufferHeight >= 480f ? 2f : 1f) * UNIT_SCALE;
         float wideUnit = framebufferWidth / ClickGuiLayout.WIDE_MIN_WIDTH;
         if (Math.ceil(framebufferWidth / unit) < ClickGuiLayout.WIDE_MIN_WIDTH && wideUnit >= 1.5f && wideUnit < unit) {
-            return wideUnit;
+            unit = wideUnit;
         }
-        return unit;
+        float scaled = unit * sizeScale;
+        if (sizeScale > 1f) {
+            scaled = Math.min(scaled, Math.max(unit, Math.min(framebufferWidth / 640f, framebufferHeight / 360f)));
+        }
+        return scaled;
     }
 
     private Texture icon(String name) {
@@ -244,6 +270,7 @@ public final class ClickGuiScreen extends UiScreen {
             inspector.closePopup();
             inspector.show(module);
             selected = module;
+            GuiSounds.play(GuiSounds.Sound.SETTINGS_OPEN);
         }
     }
 
@@ -253,10 +280,19 @@ public final class ClickGuiScreen extends UiScreen {
         selected = null;
     }
 
+    /** Closing the module page on purpose, by its cross or Escape, as against leaving it for another tab. */
+    private void closeInspector() {
+        if (selected != null) {
+            GuiSounds.play(GuiSounds.Sound.SETTINGS_CLOSE);
+        }
+        deselect();
+    }
+
     private void openTab(Category category, boolean favoritesTab) {
         if (page == null && category == tab && favoritesTab == favoritesOpen && search.text().isEmpty()) {
             return;
         }
+        GuiSounds.play(GuiSounds.Sound.CATEGORY);
         leavePage();
         tab = category;
         favoritesOpen = favoritesTab;
@@ -271,6 +307,7 @@ public final class ClickGuiScreen extends UiScreen {
         if (page == next) {
             return;
         }
+        GuiSounds.play(GuiSounds.Sound.CATEGORY);
         leavePage();
         search.blur();
         deselect();
@@ -295,10 +332,15 @@ public final class ClickGuiScreen extends UiScreen {
     private void openHudEditor() {
         if (!platform.screens().isInWorld()) {
             warning = "Join a world to edit the HUD.";
+            return;
         }
+        HudEditorScreen.open();
     }
 
     private void startClosing() {
+        if (!closing) {
+            GuiSounds.play(GuiSounds.Sound.CLOSE);
+        }
         closing = true;
         search.blur();
         inspector.blur();
@@ -307,31 +349,51 @@ public final class ClickGuiScreen extends UiScreen {
 
     @Override
     public void render(Renderer renderer, float mouseX, float mouseY, float partialTicks) {
+        Theme.apply(preferences, System.currentTimeMillis());
         double open = openness.animateTo(closing ? 0.0 : 1.0, Theme.OPEN_MS);
         if (closing && openness.isDone()) {
             platform.screens().close();
             return;
         }
         Canvas canvas = new Canvas(renderer, platform.fonts());
-        if (!platform.screens().isInWorld()) {
+        boolean inWorld = platform.screens().isInWorld();
+        if (inWorld) {
+            renderWorldBackdrop(canvas, open);
+        } else {
             MenuBackdrop.render(canvas, width, height, false);
         }
         double inspectorShown = inspectorProgress.animateTo(selected != null ? 1.0 : 0.0, Theme.INSPECTOR_MS);
         layout = ClickGuiLayout.calculate(unitsWide, unitsHigh, inspectorShown);
         pivotX = layout.left + layout.width / 2f;
         pivotY = layout.top + layout.height / 2f;
-        openScale = (float) (0.5 + 0.5 * open);
+        entrance = Entrance.of(preferences.open.get(), open);
         float unitMouseX = toUnitsX(mouseX);
         float unitMouseY = toUnitsY(mouseY);
 
         canvas.pushTransform();
         canvas.scale(scale, scale);
-        canvas.translate(pivotX, pivotY);
-        canvas.scale(openScale, openScale);
+        canvas.translate(pivotX, pivotY + entrance.dropY);
+        canvas.scale(entrance.scaleX, entrance.scaleY);
         canvas.translate(-pivotX, -pivotY);
         canvas.pushOpacity(open);
         if (closing) {
             unitMouseX = unitMouseY = -1f;
+        }
+        if (inWorld && preferences.blurArea.is("Window")) {
+            blur(canvas, layout.left, layout.top, layout.width, layout.height, Theme.RADIUS_WINDOW);
+            blur(canvas, layout.sidebarX(), layout.top, ClickGuiLayout.SIDEBAR_WIDTH, layout.height,
+                    Theme.RADIUS_WINDOW);
+            if (layout.wide && inspectorShown > 0.001) {
+                blur(canvas, layout.inspectorX, layout.top, ClickGuiLayout.INSPECTOR_WIDTH, layout.height,
+                        Theme.RADIUS_WINDOW);
+            }
+        }
+        if (Theme.accentGlow) {
+            // The reference's breathing halo: its alpha swings by 0.05 at 1.6 radians a second.
+            double breathing = 0.5 + 0.5 * Math.sin(1.6 * System.nanoTime() / 1e9);
+            int glow = Colors.withAlpha(Theme.accent(), (0.12 + 0.05 * breathing) * Theme.ACCENT_SATURATION);
+            Shapes.glow(canvas, layout.left, layout.top, layout.width, layout.height, Theme.RADIUS_WINDOW, 14f, glow,
+                    glow);
         }
         Shapes.panel(canvas, layout.left, layout.top, layout.width, layout.height);
         if (page == null) {
@@ -351,16 +413,98 @@ public final class ClickGuiScreen extends UiScreen {
         }
         renderFooter(canvas, unitMouseX, unitMouseY);
         renderSidebar(canvas, unitMouseX, unitMouseY);
+        if (entrance.flash > 0.001) {
+            canvas.roundedRect(layout.left, layout.top, layout.width, layout.height, Theme.RADIUS_WINDOW,
+                    Colors.withAlpha(0xFFFFFFFF, entrance.flash));
+        }
         canvas.popOpacity();
         canvas.popTransform();
     }
 
+    /** In a world: the world blurred when the blur covers everything, then the chosen backdrop over it. */
+    private void renderWorldBackdrop(Canvas canvas, double open) {
+        if (preferences.blurArea.is("Everywhere")) {
+            blur(canvas, 0f, 0f, width, height, 0f);
+        }
+        if (preferences.backdrop.is("None")) {
+            return;
+        }
+        int dim = Colors.withAlpha(0xFF000000, preferences.dim.get());
+        if (preferences.backdrop.is("Dim")) {
+            canvas.rect(0f, 0f, width, height, Colors.multiplyAlpha(dim, open));
+            return;
+        }
+        int bottom = Colors.lerp(dim, Colors.withAlpha(Theme.accent(), 0.5), 0.35);
+        canvas.verticalGradient(0f, 0f, width, height, Colors.multiplyAlpha(dim, open),
+                Colors.multiplyAlpha(bottom, open));
+    }
+
+    private void blur(Canvas canvas, float x, float y, float regionWidth, float regionHeight, float cornerRadius) {
+        int level = preferences.blur.intValue();
+        if (level <= 0 || blurUnsupported) {
+            return;
+        }
+        try {
+            canvas.blurBehind(x, y, regionWidth, regionHeight, cornerRadius, blurRadius(level));
+        } catch (UnsupportedOperationException e) {
+            // Versions whose adapter cannot blur yet throw this; asking again every frame would only repeat it.
+            blurUnsupported = true;
+            LOGGER.info("World blur is off for this session: {}", e.getMessage());
+        }
+    }
+
+    /** GUI pixels for a blur level of 1 to 4; levels 3 and 4 add the reference's extra pass, about 1.4 times wider. */
+    static float blurRadius(int level) {
+        float radius = 4f * BLUR_KERNEL[Math.min(level, BLUR_KERNEL.length) - 1];
+        return level >= 3 ? radius * 1.41f : radius;
+    }
+
     private float toUnitsX(float guiX) {
-        return (guiX / scale - pivotX) / openScale + pivotX;
+        return (guiX / scale - pivotX) / entrance.scaleX + pivotX;
     }
 
     private float toUnitsY(float guiY) {
-        return (guiY / scale - pivotY) / openScale + pivotY;
+        return (guiY / scale - pivotY - entrance.dropY) / entrance.scaleY + pivotY;
+    }
+
+    /**
+     * How the window stands while it opens, and backwards while it closes, at {@code progress} 0 to 1: a scale about
+     * its middle, a drop, and for CRT a white flash, as the reference's open animations.
+     */
+    static final class Entrance {
+        final float scaleX;
+        final float scaleY;
+        final float dropY;
+        final double flash;
+
+        private Entrance(float scaleX, float scaleY, float dropY, double flash) {
+            this.scaleX = scaleX;
+            this.scaleY = scaleY;
+            this.dropY = dropY;
+            this.flash = flash;
+        }
+
+        static Entrance of(String style, double progress) {
+            float p = (float) Math.max(0.0, Math.min(1.0, progress));
+            if ("Slide".equals(style)) {
+                return new Entrance(1f, 1f, Math.round(8f * (1f - p)), 0.0);
+            }
+            if ("Pop".equals(style)) {
+                float scale = 0.9f + 0.1f * (float) Easing.BACK_OUT.apply(p);
+                return new Entrance(scale, scale, 13f * (1f - p), 0.0);
+            }
+            if ("Zoom".equals(style)) {
+                float scale = 0.55f + 0.45f * p;
+                return new Entrance(scale, scale, 0f, 0.0);
+            }
+            if ("CRT".equals(style)) {
+                float across = (float) Easing.CUBIC_OUT.apply(Math.min(1f, p / 0.4f));
+                float down = (float) Easing.CUBIC_OUT.apply(Math.max(0f, Math.min(1f, (p - 0.35f) / 0.65f)));
+                return new Entrance(Math.max(0.003f, across), 0.01f + 0.99f * down, 0f, (1.0 - down) * 0.85);
+            }
+            float scale = 0.5f + 0.5f * p;
+            return new Entrance(scale, scale, 0f, 0.0);
+        }
     }
 
     private void renderList(Canvas canvas, float mouseX, float mouseY, boolean covered) {
@@ -635,7 +779,7 @@ public final class ClickGuiScreen extends UiScreen {
                 search.blur();
                 showCards();
             } else if (selected != null) {
-                deselect();
+                closeInspector();
             } else {
                 startClosing();
             }

@@ -26,17 +26,17 @@ public abstract class EntityRendererMixin {
     @Final
     private Minecraft mc;
     @Unique
-    private boolean recte$smoothing;
+    private boolean recte$misc$smoothing;
     @Unique
-    private double recte$eyeX;
+    private double recte$misc$eyeX;
     @Unique
-    private double recte$eyeY;
+    private double recte$misc$eyeY;
     @Unique
-    private double recte$eyeZ;
+    private double recte$misc$eyeZ;
 
     @Inject(method = "orientCamera", at = @At("HEAD"))
-    private void recte$followEye(float partialTicks, CallbackInfo ci) {
-        recte$smoothing = false;
+    private void recte$misc$followEye(float partialTicks, CallbackInfo ci) {
+        recte$misc$smoothing = false;
         SmoothCamera camera = SmoothCamera.active();
         if (camera == null) {
             return;
@@ -52,34 +52,34 @@ public abstract class EntityRendererMixin {
         double z = entity.prevPosZ + (entity.posZ - entity.prevPosZ) * partialTicks;
         int view = mc.gameSettings.thirdPersonView;
         if (camera.follow(mc.world, entity, view, view == 0, x, y, z)) {
-            recte$smoothing = true;
-            recte$eyeX = x;
-            recte$eyeY = y;
-            recte$eyeZ = z;
+            recte$misc$smoothing = true;
+            recte$misc$eyeX = x;
+            recte$misc$eyeY = y;
+            recte$misc$eyeZ = z;
         }
     }
 
     @ModifyVariable(method = "orientCamera", at = @At(value = "STORE", ordinal = 0), index = 4)
-    private double recte$pivotX(double eyeX) {
-        return recte$smoothing ? SmoothCamera.active().x() : eyeX;
+    private double recte$misc$pivotX(double eyeX) {
+        return recte$misc$smoothing ? SmoothCamera.active().x() : eyeX;
     }
 
     @ModifyVariable(method = "orientCamera", at = @At(value = "STORE", ordinal = 0), index = 6)
-    private double recte$pivotY(double eyeY) {
-        return recte$smoothing ? SmoothCamera.active().y() : eyeY;
+    private double recte$misc$pivotY(double eyeY) {
+        return recte$misc$smoothing ? SmoothCamera.active().y() : eyeY;
     }
 
     @ModifyVariable(method = "orientCamera", at = @At(value = "STORE", ordinal = 0), index = 8)
-    private double recte$pivotZ(double eyeZ) {
-        return recte$smoothing ? SmoothCamera.active().z() : eyeZ;
+    private double recte$misc$pivotZ(double eyeZ) {
+        return recte$misc$smoothing ? SmoothCamera.active().z() : eyeZ;
     }
 
     @Inject(method = "orientCamera", at = @At("TAIL"))
-    private void recte$moveToPivot(float partialTicks, CallbackInfo ci) {
-        if (recte$smoothing) {
+    private void recte$misc$moveToPivot(float partialTicks, CallbackInfo ci) {
+        if (recte$misc$smoothing) {
             SmoothCamera camera = SmoothCamera.active();
-            GlStateManager.translate((float) (recte$eyeX - camera.x()), (float) (recte$eyeY - camera.y()),
-                    (float) (recte$eyeZ - camera.z()));
+            GlStateManager.translate((float) (recte$misc$eyeX - camera.x()), (float) (recte$misc$eyeY - camera.y()),
+                    (float) (recte$misc$eyeZ - camera.z()));
         }
     }
 }

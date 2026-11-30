@@ -2,11 +2,14 @@ package cc.recte.module.impl;
 
 import cc.recte.Recte;
 import cc.recte.event.KeyEvent;
+import cc.recte.gui.widget.KeybindButton;
 import cc.recte.module.Category;
 import cc.recte.module.Module;
+import cc.recte.module.impl.anim.EmoteAnimation;
 import cc.recte.module.impl.anim.EmoteCatalog;
 import cc.recte.module.impl.anim.EmoteHost;
 import cc.recte.module.impl.anim.EmotePlayer;
+import cc.recte.module.impl.anim.EmoteProp;
 import cc.recte.module.impl.anim.EmoteSample;
 import cc.recte.module.impl.anim.EmoteWheel;
 import cc.recte.platform.Keys;
@@ -26,6 +29,8 @@ public final class Emotes extends Module {
     /** Slots in setting order, as the wheel places them. */
     private static final String[] SLOT_PLACES = {
             "Top", "Right", "Bottom", "Left", "Top right", "Bottom right", "Bottom left", "Top left"};
+    private static final String[] SLOT_DEFAULTS = {"Maybach Bounce", "Money Spread", "Crypto Mining", "Floss",
+            "Take the L", "AK Spray", "Sad", EmoteCatalog.EMPTY};
 
     private final KeySetting wheelKey = add(new KeySetting("Wheel Key",
             "Hold to open the emote wheel, release over an emote to play it", Keys.byName("B")));
@@ -41,14 +46,14 @@ public final class Emotes extends Module {
     public Emotes() {
         super("Emotes", "Hold a key to pick an emote from a wheel, like in Fortnite", Category.COSMETICS);
         for (int slot = 0; slot < slots.length; slot++) {
-            // The reference fills every slot; of its emotes Recte ships Floss, in the reference's slot 4.
             slots[slot] = add(new ModeSetting("Slot " + (slot + 1), SLOT_PLACES[slot] + " emote on the wheel",
-                    slot == 3 ? "Floss" : EmoteCatalog.EMPTY, EmoteCatalog.slotOptions()));
+                    SLOT_DEFAULTS[slot], EmoteCatalog.slotOptions()));
         }
         thirdPerson = add(new BooleanSetting("Third Person",
                 "Switch to third person while an emote plays, then switch back", true));
         musicVolume = add(new NumberSetting("Music Volume", "Loudness of your emote songs from the emote music "
-                + "resource pack; 0% is silent. Players and Master sliders also apply", 0.3, 0.0, 1.0, 0.05));
+                + "resource pack; 0% is silent. Players and Master sliders also apply", 0.3, 0.0, 1.0, 0.05)
+                .displayAsPercent());
     }
 
     void attachIdle(IdleEmote idle) {
@@ -66,6 +71,36 @@ public final class Emotes extends Module {
         if (!keepsIdleEmote()) {
             player.end("module disabled", host);
         }
+    }
+
+    @Override
+    public String status() {
+        if (player.isPlaying()) {
+            return player.name();
+        }
+        String problem = labelUnavailable(slots);
+        if (problem != null) {
+            return problem;
+        }
+        return wheelKey.key() == Keys.NONE ? "Wheel key unbound" : "Hold " + KeybindButton.keyName(wheelKey.key());
+    }
+
+    /**
+     * Labels the settings' emotes that cannot play, such as an import the user has not made yet, and says what the
+     * first chosen one needs, or null when all can play.
+     */
+    static String labelUnavailable(ModeSetting... settings) {
+        String first = null;
+        for (EmoteCatalog.Emote emote : EmoteCatalog.emotes()) {
+            String problem = emote.problem();
+            for (ModeSetting setting : settings) {
+                setting.labelOption(emote.name(), problem == null ? emote.name() : emote.name() + " (unavailable)");
+                if (first == null && problem != null && setting.is(emote.name())) {
+                    first = emote.name() + " " + problem;
+                }
+            }
+        }
+        return first;
     }
 
     /** An idle emote outlives this module while Idle Emote is on. */
@@ -102,6 +137,16 @@ public final class Emotes extends Module {
         player.sample(partialTicks, out);
     }
 
+    /** The prop the emote brings, or null; only while {@link #weight} is above 0. */
+    public EmoteProp prop() {
+        return player.prop();
+    }
+
+    /** How far the emote is through its loop, which times prop effects; only while {@link #weight} is above 0. */
+    public float cycle(float partialTicks) {
+        return player.cycle(partialTicks);
+    }
+
     /** The body keeps facing where the player looked when the emote started, in degrees. */
     public float startYaw() {
         return player.startYaw();
@@ -120,6 +165,12 @@ public final class Emotes extends Module {
         return slots[slot].get();
     }
 
+    /** Why the slot's emote cannot play, or null when it can or the slot is empty. */
+    public String slotProblem(int slot) {
+        EmoteCatalog.Emote emote = EmoteCatalog.byName(slots[slot].get());
+        return emote == null ? null : emote.problem();
+    }
+
     /** Playing an emote that is not blending out. */
     public boolean isPlaying() {
         return player.isPlaying();
@@ -132,8 +183,12 @@ public final class Emotes extends Module {
 
     public void play(int slot) {
         EmoteCatalog.Emote emote = EmoteCatalog.byName(slots[slot].get());
-        if (emote != null && isEnabled() && host != null && host.player() != null) {
-            player.play(emote, host, thirdPerson.isOn(), () -> musicVolume.get());
+        if (emote == null || !isEnabled() || host == null || host.player() == null) {
+            return;
+        }
+        EmoteAnimation animation = emote.animation();
+        if (animation != null) {
+            player.play(emote, animation, host, thirdPerson.isOn(), () -> musicVolume.get());
         }
     }
 
@@ -145,8 +200,24 @@ public final class Emotes extends Module {
         wheelOpen = false;
     }
 
-    boolean isEmoting() {
+    /** Playing or blending out. */
+    public boolean isEmoting() {
         return player.isEmoting();
+    }
+
+    /** See {@link EmotePlayer#age}. */
+    public float age(float partialTicks) {
+        return player.age(partialTicks);
+    }
+
+    /** See {@link EmotePlayer#stopAge}. */
+    public float stopAge(float partialTicks) {
+        return player.stopAge(partialTicks);
+    }
+
+    /** See {@link EmotePlayer#fade}. */
+    public float fade(float partialTicks) {
+        return player.fade(partialTicks);
     }
 
     boolean isPlayingIdle() {
@@ -154,7 +225,11 @@ public final class Emotes extends Module {
     }
 
     boolean startIdle(EmoteCatalog.Emote emote, EmoteHost host) {
-        return !player.isEmoting() && player.startIdle(emote, host);
+        if (player.isEmoting()) {
+            return false;
+        }
+        EmoteAnimation animation = emote.animation();
+        return animation != null && player.startIdle(emote, animation, host);
     }
 
     /** Blends an idle emote out while either module still ticks it, else ends it. */

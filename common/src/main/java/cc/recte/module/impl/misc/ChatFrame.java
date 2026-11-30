@@ -60,7 +60,7 @@ public final class ChatFrame {
                 strip(x0 + slide, top, x1 + slide, bottom, opacity * alpha, Theme.WINDOW);
             }
             if (accentBar) {
-                strip(x0 + slide, top, x0 + slide + 1, bottom, 220 / 255f * alpha, Theme.ACCENT);
+                strip(x0 + slide, top, x0 + slide + 1, bottom, 220 / 255f * alpha, Theme.accent());
             }
             return;
         }
@@ -105,7 +105,7 @@ public final class ChatFrame {
             renderer.roundedRect(panelLeft, top, width, height, radius,
                     Colors.withAlpha(Theme.WINDOW, opacity * panelFade));
             if (chat.border()) {
-                int rim = Colors.withAlpha(Colors.lerp(Theme.BORDER, Theme.ACCENT, 0.15), 0.8 * panelFade);
+                int rim = Colors.withAlpha(Colors.lerp(Theme.BORDER, Theme.accent(), 0.15), 0.8 * panelFade);
                 renderer.roundedOutline(panelLeft, top, width, height, radius, 1 / pixelsPerUnit, rim);
             }
         } else if (!background.equals("Panel")) {
@@ -124,7 +124,7 @@ public final class ChatFrame {
             }
             if (accentBar && height > 2) {
                 renderer.roundedRect(x + unitsPerGuiPixel, message.top + 1, 1.5f * unitsPerGuiPixel, height - 2,
-                        0.75f * unitsPerGuiPixel, Colors.withAlpha(Theme.ACCENT, 0.9 * message.alpha));
+                        0.75f * unitsPerGuiPixel, Colors.withAlpha(Theme.accent(), 0.9 * message.alpha));
             }
         }
     }

@@ -1,8 +1,8 @@
 package cc.recte.module.impl;
 
-import cc.recte.module.impl.overlay.Accent;
 import cc.recte.module.impl.world.SelectionShape;
 import cc.recte.setting.Setting;
+import cc.recte.theme.Theme;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -76,7 +76,7 @@ class BlockOverlayTest {
 
         overlay.emitFill((x, y, z, argb) -> colors.add(argb));
 
-        assertEquals(Math.round(0xFF * 0.15) << 24 | Accent.PRIMARY & 0xFFFFFF, (int) colors.get(0));
+        assertEquals(Math.round(0xFF * 0.15) << 24 | Theme.accent() & 0xFFFFFF, (int) colors.get(0));
     }
 
     @Test

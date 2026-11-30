@@ -11,8 +11,10 @@ import java.util.List;
 import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CustomChatTest {
     private static final List<String> NEWEST_FIRST = Arrays.asList("c", "b", "a", "z", "y", "x");
@@ -120,6 +122,19 @@ class CustomChatTest {
     }
 
     @Test
+    void theRestyledChatIsInInterUnlessTheFontIsMinecraft() {
+        CustomChat chat = new CustomChat();
+        assertTrue(chat.drawsInter());
+
+        SettingValues.set(chat, "Font", "Minecraft");
+        assertFalse(chat.drawsInter());
+
+        SettingValues.set(chat, "Font", "Inter");
+        SettingValues.set(chat, "Renderer", "Vanilla");
+        assertFalse(chat.drawsInter());
+    }
+
+    @Test
     void lineHeightReplacesTheLineSpacingOption() {
         CustomChat chat = new CustomChat();
         double spacing = chat.lineSpacing(0);
@@ -172,6 +187,9 @@ class CustomChatTest {
         SettingValues.set(chat, "Background Opacity", 0.8);
         assertEquals(version, CustomChat.layoutVersion());
         SettingValues.set(chat, "Time Format", "HH:mm:ss");
+        assertNotEquals(version, CustomChat.layoutVersion());
+        version = CustomChat.layoutVersion();
+        SettingValues.set(chat, "Font", "Minecraft");
         assertNotEquals(version, CustomChat.layoutVersion());
 
         version = CustomChat.layoutVersion();

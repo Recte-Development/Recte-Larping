@@ -71,7 +71,11 @@ public final class Slider extends SettingWidget<NumberSetting> {
         float labelWidth = isTall() ? boxX() - x - 12f : width / 2f - 12f;
         double hover = renderRow(canvas, mouseX, mouseY, labelWidth, dragging || editor.isFocused());
         if (dragging) {
+            double before = setting.get();
             setting.set(valueAt(setting, (mouseX - trackX()) / trackWidth()));
+            if (setting.get() != before) {
+                GuiSounds.play(GuiSounds.Sound.SLIDER);
+            }
             shown.snap(fractionOf(setting));
         }
         double fraction = shown.animateTo(fractionOf(setting), Theme.SLIDER_MS);
@@ -90,31 +94,55 @@ public final class Slider extends SettingWidget<NumberSetting> {
                 Colors.lerp(Theme.TEXT_SECONDARY, Theme.TEXT, hover));
     }
 
-    /** The reference's pill slider: a track that thickens with {@code emphasis} and a filled part ending in a knob. */
+    /**
+     * The reference's slider in the chosen style: a track, a filled part and a knob. Pill thickens with
+     * {@code emphasis} and ends in a white knob; Minimal is a thin solid line with a ringed dark knob; Classic is a
+     * fixed track with a ringed white knob.
+     */
     private static void paintTrack(Canvas canvas, float trackX, float centerY, float trackWidth, double fraction,
                                    double emphasis, boolean dragging) {
-        float height = 6f + (float) emphasis;
+        Theme.SliderStyle style = Theme.sliderStyle;
+        int accent = Colors.readable(Theme.accentAt(trackX), Theme.CARD, Theme.TEXT);
+        float height = style == Theme.SliderStyle.MINIMAL ? 2.5f + (float) emphasis
+                : style == Theme.SliderStyle.CLASSIC ? 4f : 6f + (float) emphasis;
         float radius = height / 2f;
         float top = centerY - radius;
-        canvas.roundedRect(trackX, top, trackWidth, height, radius, Colors.withAlpha(Theme.TEXT, 0.1));
-        canvas.roundedOutline(trackX, top, trackWidth, height, radius, 1f, Colors.withAlpha(Theme.BORDER, 0.5));
+        double trackAlpha = style == Theme.SliderStyle.MINIMAL ? 0.16 : style == Theme.SliderStyle.CLASSIC ? 0.14 : 0.1;
+        canvas.roundedRect(trackX, top, trackWidth, height, radius, Colors.withAlpha(Theme.TEXT, trackAlpha));
+        if (style == Theme.SliderStyle.PILL) {
+            canvas.roundedOutline(trackX, top, trackWidth, height, radius, 1f, Colors.withAlpha(Theme.BORDER, 0.5));
+        }
 
         float fillWidth = Math.max(height, Math.min(trackWidth, trackWidth * (float) fraction + radius));
-        if (emphasis > 0.01) {
-            int glow = Colors.withAlpha(Theme.ACCENT, 0.35 * emphasis);
+        if (style != Theme.SliderStyle.MINIMAL && emphasis > 0.01) {
+            int glow = Colors.withAlpha(accent, (style == Theme.SliderStyle.CLASSIC ? 0.4 : 0.35) * emphasis);
             Shapes.glow(canvas, trackX, top, fillWidth, height, radius, 5f, glow, glow);
         }
-        Shapes.roundedGradient(canvas, trackX, top, fillWidth, height, radius,
-                Colors.lerp(Theme.ACCENT, Theme.ACCENT_SECONDARY, 0.6), Theme.ACCENT);
-        canvas.verticalGradient(trackX + radius, top, fillWidth - 2f * radius, height / 2f, 0x38FFFFFF, 0x00FFFFFF);
+        if (style == Theme.SliderStyle.MINIMAL) {
+            canvas.roundedRect(trackX, top, fillWidth, height, radius, accent);
+        } else {
+            Shapes.roundedGradient(canvas, trackX, top, fillWidth, height, radius,
+                    Colors.lerp(accent, Theme.ACCENT_SECONDARY, 0.6), accent);
+        }
+        if (style == Theme.SliderStyle.PILL) {
+            canvas.verticalGradient(trackX + radius, top, fillWidth - 2f * radius, height / 2f, 0x38FFFFFF,
+                    0x00FFFFFF);
+        }
 
-        float knob = height - 2.5f;
         float knobCenterX = trackX + fillWidth - radius;
+        if (style != Theme.SliderStyle.PILL) {
+            boolean minimal = style == Theme.SliderStyle.MINIMAL;
+            float knobRadius = ((minimal ? 6f : 7f) + 2f * (float) emphasis) / 2f;
+            canvas.circle(knobCenterX, centerY, knobRadius, accent);
+            canvas.circle(knobCenterX, centerY, knobRadius - (minimal ? 1.25f : 1f), minimal ? Theme.CARD : 0xFFFFFFFF);
+            return;
+        }
+        float knob = height - 2.5f;
         float knobX = knobCenterX - knob / 2f;
         float knobY = centerY - knob / 2f;
         Shapes.glow(canvas, knobX, knobY, knob, knob, knob / 2f, 1.5f, 0x46000000, 0x52000000);
         if (dragging) {
-            int glow = Colors.withAlpha(Theme.ACCENT, 0.45);
+            int glow = Colors.withAlpha(accent, 0.45);
             Shapes.glow(canvas, knobX, knobY, knob, knob, knob / 2f, 5f, glow, glow);
         }
         canvas.circle(knobCenterX, centerY, knob / 2f, 0xFFFFFFFF);

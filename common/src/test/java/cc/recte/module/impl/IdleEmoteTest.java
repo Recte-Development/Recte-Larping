@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class IdleEmoteTest {
     private final FakeEmoteHost host = new FakeEmoteHost();
     private final Emotes emotes = new Emotes();
-    private final IdleEmote idle = new IdleEmote(emotes);
+    private final IdleEmote idle = new IdleEmote(emotes, new Yart(emotes));
 
     @BeforeEach
     void enableIdleEmoteWithTheShortestDelay() {

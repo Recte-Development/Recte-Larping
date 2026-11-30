@@ -190,8 +190,11 @@ public final class Config {
         return member != null && member.isJsonObject() ? member.getAsJsonObject() : new JsonObject();
     }
 
-    /** Skips missing values and values of the wrong type, so the setting keeps its current value. */
-    private static void decode(Setting<?> setting, JsonElement json) {
+    /**
+     * Sets a setting from its value in this file's format. Skips missing values and values of the wrong type, so the
+     * setting keeps its current value.
+     */
+    public static void decode(Setting<?> setting, JsonElement json) {
         if (json == null || !json.isJsonPrimitive()) {
             return;
         }
@@ -265,7 +268,8 @@ public final class Config {
         return root;
     }
 
-    private static JsonPrimitive encode(Setting<?> setting) {
+    /** A setting's value in this file's format: colors as "#AARRGGBB", keys by name. */
+    public static JsonPrimitive encode(Setting<?> setting) {
         if (setting instanceof BooleanSetting) {
             return new JsonPrimitive(((BooleanSetting) setting).isOn());
         }

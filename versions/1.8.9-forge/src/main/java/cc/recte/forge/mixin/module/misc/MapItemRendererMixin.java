@@ -24,7 +24,7 @@ public abstract class MapItemRendererMixin {
     private Map<String, ?> loadedMaps;
 
     @Inject(method = "clearLoadedMaps", at = @At("HEAD"))
-    private void recte$deleteMapArt(CallbackInfo ci) {
+    private void recte$misc$deleteMapArt(CallbackInfo ci) {
         for (String mapName : loadedMaps.keySet()) {
             textureManager.deleteTexture(new ResourceLocation(Recte.MOD_ID, "mapart/" + mapName));
         }

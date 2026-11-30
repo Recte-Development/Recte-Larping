@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ModeSettingTest {
@@ -66,6 +67,14 @@ class ModeSettingTest {
     void rejectsAnAliasForAnUnknownOption() {
         ModeSetting setting = new ModeSetting("Style", "", "Dot", "Dot", "67");
         assertThrows(IllegalArgumentException.class, () -> setting.aliasOption("6-7", "Six Seven"));
+    }
+
+    @Test
+    void optionsHaveTheirIconOrNone() {
+        ModeSetting setting = new ModeSetting("Slot 1", "", "Floss", "Floss", "Empty")
+                .iconOption("Floss", "textures/gui/emotes/floss.png");
+        assertEquals("textures/gui/emotes/floss.png", setting.optionIcon("Floss"));
+        assertNull(setting.optionIcon("Empty"));
     }
 
     @Test

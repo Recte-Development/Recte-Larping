@@ -1,0 +1,25 @@
+Emote props
+
+ak47/
+  A voxel conversion of "PSX Style AK-47 Model" by Plewr (https://plewr.itch.io/psx-style-ak-47-model),
+  released under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). Only its silhouette and its
+  steel and wood materials were used; the palette is original to the reference client's developer.
+
+maybach/
+  Original geometry and texture made from published Mercedes-Maybach GLS 600 dimensions; no third-party model,
+  photo or texture. Mercedes-Benz and Maybach are trademarks of Mercedes-Benz Group AG; no endorsement is implied.
+
+crypto_rock/, diamond_pickaxe/, yart/, vape/
+  Original geometry and palettes; no third-party model, photo or texture.
+
+coins/
+  Original geometry and generated textures. The marks are drawn after the coins' logos (the Bitcoin logo was
+  released to the public domain in 2010); the names and logos are trademarks of their owners, and no endorsement
+  is implied.
+
+cash_fans/albedo.png
+  Adapted from public-domain artwork of the US Bureau of Engraving and Printing, a work of the US government,
+  presented as a SPECIMEN. Reduced to a quarter of its size the way the reference client reduces it when it loads.
+
+Everything here except ak47/ and the banknote artwork is the reference client developer's original work, included
+with the developer's permission. Including a trademark does not grant any right to it.

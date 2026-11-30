@@ -386,7 +386,7 @@ final class ConfigsPage implements Page {
             canvas.text(FontRole.UI_MODULE, canvas.ellipsize(FontRole.UI_MODULE, name, width - 20f), x + 10f, y + 6f,
                     Theme.TEXT);
             canvas.text(FontRole.UI_HELP, active ? "Active" : "Saved", x + 10f, y + 19f,
-                    active ? Theme.ACCENT : Theme.TEXT_SECONDARY);
+                    active ? Theme.accent() : Theme.TEXT_SECONDARY);
             for (Button pill : pills) {
                 pill.render(canvas, mouseX, mouseY);
             }

@@ -9,5 +9,5 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface ModelBoxAccessor {
     /** The six faces, in vanilla's order: +x, -x, -y, +y, -z, +z. */
     @Accessor("quadList")
-    TexturedQuad[] recte$quads();
+    TexturedQuad[] recte$anim$quads();
 }

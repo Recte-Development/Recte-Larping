@@ -10,8 +10,8 @@ import java.util.Map;
 @Mixin(ModelPart.class)
 public interface ModelPartAccessor {
     @Accessor("cubes")
-    List<ModelPart.Cube> recte$cubes();
+    List<ModelPart.Cube> recte$anim$cubes();
 
     @Accessor("children")
-    Map<String, ModelPart> recte$children();
+    Map<String, ModelPart> recte$anim$children();
 }

@@ -5,6 +5,7 @@ import cc.recte.module.Category;
 import cc.recte.module.Module;
 import cc.recte.module.impl.misc.MapArtImage;
 import cc.recte.module.impl.misc.MapArtPicture;
+import cc.recte.setting.ActionSetting;
 import cc.recte.setting.BooleanSetting;
 import cc.recte.setting.ModeSetting;
 import org.apache.logging.log4j.LogManager;
@@ -54,12 +55,15 @@ public final class MapArt extends Module {
     private volatile Map<Integer, Source> sources = Collections.emptyMap();
     private ExecutorService worker;
     private int ticksUntilScan;
-    // Read and written by the worker thread only.
-    private String lastScanProblem;
+    private String openProblem;
+    // Set by the folder scans on the worker thread.
+    private volatile String scanProblem;
 
     public MapArt() {
         super("Map Art", "Put your own image on any map by its ID: config/recte/mapart/<id>.png. Only you can see it",
                 Category.VISUALS);
+        add(new ActionSetting("Open map art folder", "Opens config/recte/mapart in your file manager",
+                this::openFolder));
         // The reference client calls the module Maparts.
         addSearchAliases("Maparts");
         dither.visibleWhen(() -> style.is("Map Colors"));
@@ -78,6 +82,24 @@ public final class MapArt extends Module {
     }
 
     @Override
+    public String status() {
+        if (openProblem != null) {
+            return openProblem;
+        }
+        if (scanProblem != null) {
+            return scanProblem;
+        }
+        if (Recte.platform().player() == null) {
+            return "Join a world to show maparts";
+        }
+        int shown = sources.size();
+        if (shown == 0) {
+            return "No maparts shown here";
+        }
+        return shown + (shown == 1 ? " mapart shown" : " maparts shown");
+    }
+
+    @Override
     protected void onDisable() {
         if (worker != null) {
             worker.shutdownNow();
@@ -87,6 +109,7 @@ public final class MapArt extends Module {
         slots.clear();
         results.clear();
         sources = Collections.emptyMap();
+        scanProblem = null;
     }
 
     @Override
@@ -96,8 +119,25 @@ public final class MapArt extends Module {
         }
         ticksUntilScan = SCAN_INTERVAL_TICKS;
         if (scanning.compareAndSet(false, true)) {
-            Path folder = Recte.platform().configDir().resolve("mapart");
+            Path folder = folder();
             worker().execute(() -> scan(folder));
+        }
+    }
+
+    private static Path folder() {
+        return Recte.platform().configDir().resolve("mapart");
+    }
+
+    private void openFolder() {
+        Path folder = folder();
+        try {
+            Files.createDirectories(folder);
+            Recte.platform().openFolder(folder);
+            openProblem = null;
+        } catch (IOException | RuntimeException e) {
+            // RuntimeException too: desktops without a file manager throw unchecked.
+            openProblem = "Could not open the map art folder";
+            LOGGER.warn("Could not open the map art folder {}", folder, e);
         }
     }
 
@@ -173,12 +213,12 @@ public final class MapArt extends Module {
                 files.close();
             }
             sources = found;
-            lastScanProblem = null;
+            scanProblem = null;
         } catch (IOException e) {
-            if (!e.toString().equals(lastScanProblem)) {
-                lastScanProblem = e.toString();
-                LOGGER.warn("Could not read the map art folder {}: {}", folder, lastScanProblem);
+            if (scanProblem == null) {
+                LOGGER.warn("Could not read the map art folder {}", folder, e);
             }
+            scanProblem = "Could not read the map art folder";
         } finally {
             scanning.set(false);
         }
