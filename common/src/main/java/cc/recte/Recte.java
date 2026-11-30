@@ -1,5 +1,6 @@
 package cc.recte;
 
+import cc.recte.config.Config;
 import cc.recte.event.EventBus;
 import cc.recte.event.HudRenderEvent;
 import cc.recte.event.KeyEvent;
@@ -14,6 +15,8 @@ import cc.recte.platform.Platform;
 import cc.recte.platform.Renderer;
 import cc.recte.platform.Texture;
 
+import java.util.concurrent.TimeUnit;
+
 /**
  * Entry points platforms call. Everything runs on Minecraft's client (render) thread unless noted.
  */
@@ -24,6 +27,7 @@ public final class Recte {
     private static final ModuleManager MODULES = new ModuleManager();
     private static final EventBus EVENTS = new EventBus();
     private static Platform platform;
+    private static Config config;
 
     private Recte() {
     }
@@ -32,6 +36,10 @@ public final class Recte {
     public static void init(Platform platform) {
         Recte.platform = platform;
         Modules.registerAll(MODULES);
+        // nanoTime rather than the wall clock, so a clock change cannot hold back a save.
+        config = new Config(platform.configDir().resolve("config.json"), MODULES,
+                () -> TimeUnit.NANOSECONDS.toMillis(System.nanoTime()));
+        config.load();
     }
 
     public static Platform platform() {
@@ -43,6 +51,14 @@ public final class Recte {
 
     public static ModuleManager modules() {
         return MODULES;
+    }
+
+    /** Saved module and click GUI state, loaded by {@link #init}. */
+    public static Config config() {
+        if (config == null) {
+            throw new IllegalStateException("Recte.init has not run");
+        }
+        return config;
     }
 
     /** Tick, HUD render and key events, posted by the hooks below. */
@@ -58,6 +74,7 @@ public final class Recte {
             }
         }
         EVENTS.post(new TickEvent());
+        config().onTick();
     }
 
     /** Key press or release while no screen is open. Key is a {@link cc.recte.platform.Keys} code. */
@@ -115,5 +132,6 @@ public final class Recte {
 
     /** The game is closing. */
     public static void shutdown() {
+        config().save();
     }
 }
