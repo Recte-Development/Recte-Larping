@@ -47,7 +47,7 @@ public final class ModeSelector extends SettingWidget<ModeSetting> {
         float boxX = controlX();
         float boxWidth = controlWidth();
         Shapes.field(canvas, boxX, y + 2f, boxWidth, 20f, open ? 1.0 : hover * 0.3);
-        canvas.text(FONT, canvas.ellipsize(FONT, setting.get(), boxWidth - 28f), boxX + 6f,
+        canvas.text(FONT, canvas.ellipsize(FONT, setting.optionLabel(setting.get()), boxWidth - 28f), boxX + 6f,
                 centeredTextY(canvas, y + 2f, 20f), Theme.TEXT);
         Icons.chevron(canvas, x + width - 16f, y + 9f, 6f, open, Theme.TEXT_SECONDARY);
     }
@@ -83,7 +83,7 @@ public final class ModeSelector extends SettingWidget<ModeSetting> {
                 canvas.roundedRect(popupX + 2f, itemY + 1f, popupWidth - 4f, ITEM_HEIGHT - 2f, Theme.RADIUS_CONTROL,
                         Colors.withAlpha(Theme.TEXT, 0.08));
             }
-            canvas.text(FONT, canvas.ellipsize(FONT, options.get(i), popupWidth - 16f), popupX + 8f,
+            canvas.text(FONT, canvas.ellipsize(FONT, setting.optionLabel(options.get(i)), popupWidth - 16f), popupX + 8f,
                     centeredTextY(canvas, itemY, ITEM_HEIGHT),
                     hovered || selected ? Theme.TEXT : Colors.lerp(Theme.TEXT_SECONDARY, Theme.TEXT, 0.5));
         }

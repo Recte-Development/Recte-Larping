@@ -14,16 +14,20 @@ import java.util.Locale;
 
 /**
  * A number setting: drag or click the track, or click the value box and type a value (Enter or a click elsewhere
- * keeps it, Escape or an unreadable value restores the old one). Values snap to the setting's step.
+ * keeps it, Escape or an unreadable value restores the old one). Values snap to the setting's step. A setting
+ * with a unit gets the reference's taller row: the value box beside the name and the track across the row below.
  */
 public final class Slider extends SettingWidget<NumberSetting> {
     private static final float BOX_WIDTH = 44f;
+    private static final float TALL_HEIGHT = 38f;
 
     private final TextField editor;
     private final Animation shown;
     private boolean dragging;
     /** The text the editor opened with; committed unchanged it keeps the value, which it may show rounded. */
     private String shownValue = "";
+    /** Measured each frame, for clicks between frames. */
+    private float boxWidth = BOX_WIDTH;
 
     public Slider(NumberSetting setting, Input input, Fonts fonts) {
         super(setting);
@@ -32,38 +36,57 @@ public final class Slider extends SettingWidget<NumberSetting> {
         editor.setOnEnter(this::commit);
     }
 
+    private boolean isTall() {
+        return !setting.suffix().isEmpty();
+    }
+
+    @Override
+    public float rowHeight() {
+        return isTall() ? TALL_HEIGHT : Theme.ROW_HEIGHT;
+    }
+
     private float trackX() {
-        return controlX();
+        return isTall() ? x + 6f : controlX();
     }
 
     private float trackWidth() {
-        return Math.max(1f, controlWidth() - BOX_WIDTH - 14f);
+        return Math.max(1f, isTall() ? width - 12f : controlWidth() - boxWidth - 14f);
+    }
+
+    private float trackCenterY() {
+        return isTall() ? y + 31f : y + height / 2f;
     }
 
     private float boxX() {
-        return x + width - 4f - BOX_WIDTH;
+        return x + width - 4f - boxWidth;
     }
 
     @Override
     public void render(Canvas canvas, float mouseX, float mouseY) {
-        double hover = renderRow(canvas, mouseX, mouseY, width / 2f - 12f, dragging || editor.isFocused());
+        if (isTall()) {
+            float widest = Math.max(canvas.width(FONT, display(setting, setting.min())),
+                    canvas.width(FONT, display(setting, setting.max())));
+            boxWidth = Math.max(BOX_WIDTH, Math.min(96f, widest + 10f));
+        }
+        float labelWidth = isTall() ? boxX() - x - 12f : width / 2f - 12f;
+        double hover = renderRow(canvas, mouseX, mouseY, labelWidth, dragging || editor.isFocused());
         if (dragging) {
             setting.set(valueAt(setting, (mouseX - trackX()) / trackWidth()));
             shown.snap(fractionOf(setting));
         }
         double fraction = shown.animateTo(fractionOf(setting), Theme.SLIDER_MS);
-        paintTrack(canvas, trackX(), y + height / 2f, trackWidth(), fraction, Math.max(hover, dragging ? 1.0 : 0.0),
+        paintTrack(canvas, trackX(), trackCenterY(), trackWidth(), fraction, Math.max(hover, dragging ? 1.0 : 0.0),
                 dragging);
 
         float boxY = y + 3f;
         if (editor.isFocused()) {
-            editor.setBounds(boxX(), boxY, BOX_WIDTH, 20f);
+            editor.setBounds(boxX(), boxY, boxWidth, 20f);
             editor.render(canvas, mouseX, mouseY);
             return;
         }
-        Shapes.field(canvas, boxX(), boxY, BOX_WIDTH, 20f, hover * 0.3);
-        String value = canvas.ellipsize(FONT, format(setting.get(), setting.step()), BOX_WIDTH - 10f);
-        canvas.text(FONT, value, boxX() + BOX_WIDTH - 6f - canvas.width(FONT, value), centeredTextY(canvas, boxY, 20f),
+        Shapes.field(canvas, boxX(), boxY, boxWidth, 20f, hover * 0.3);
+        String value = canvas.ellipsize(FONT, display(setting, setting.get()), boxWidth - 10f);
+        canvas.text(FONT, value, boxX() + boxWidth - 6f - canvas.width(FONT, value), centeredTextY(canvas, boxY, 20f),
                 Colors.lerp(Theme.TEXT_SECONDARY, Theme.TEXT, hover));
     }
 
@@ -108,14 +131,16 @@ public final class Slider extends SettingWidget<NumberSetting> {
         if (button != 0 || !contains(mouseX, mouseY)) {
             return false;
         }
-        if (mouseX >= boxX()) {
-            shownValue = format(setting.get(), setting.step());
+        boolean onFirstLine = !isTall() || mouseY < y + Theme.ROW_HEIGHT;
+        if (onFirstLine && mouseX >= boxX()) {
+            shownValue = editable(setting);
             editor.setText(shownValue);
             editor.focus();
             editor.selectAll();
             return true;
         }
-        if (mouseX >= trackX() - 4f && mouseX <= trackX() + trackWidth() + 4f) {
+        boolean onTrackLine = !isTall() || !onFirstLine;
+        if (onTrackLine && mouseX >= trackX() - 4f && mouseX <= trackX() + trackWidth() + 4f) {
             dragging = true;
             return true;
         }
@@ -161,7 +186,7 @@ public final class Slider extends SettingWidget<NumberSetting> {
     }
 
     private void commit() {
-        Double typed = parse(editor.text());
+        Double typed = parse(setting, editor.text());
         if (typed != null && !editor.text().equals(shownValue)) {
             setting.set(typed);
         }
@@ -178,6 +203,20 @@ public final class Slider extends SettingWidget<NumberSetting> {
         return setting.min() + clamped * (setting.max() - setting.min());
     }
 
+    /** A value as the row shows it: as a percentage of 1, or with the setting's unit. */
+    static String display(NumberSetting setting, double value) {
+        if (setting.isPercent()) {
+            return format(value * 100.0, setting.step() * 100.0) + "%";
+        }
+        return format(value, setting.step()) + setting.suffix();
+    }
+
+    /** The current value as the value box opens for typing: the number alone, without the unit or percent sign. */
+    static String editable(NumberSetting setting) {
+        return setting.isPercent() ? format(setting.get() * 100.0, setting.step() * 100.0)
+                : format(setting.get(), setting.step());
+    }
+
     /** The value with as many decimals as the step has, up to three. */
     static String format(double value, double step) {
         int decimals = 0;
@@ -187,11 +226,22 @@ public final class Slider extends SettingWidget<NumberSetting> {
         return String.format(Locale.ROOT, "%." + decimals + "f", value);
     }
 
-    /** A typed number, with either a point or a comma as the decimal mark; null if it is not a finite number. */
-    static Double parse(String text) {
+    /**
+     * A typed value, with either a point or a comma as the decimal mark and the unit or percent sign allowed after
+     * it; null if it is not a finite number.
+     */
+    static Double parse(NumberSetting setting, String text) {
+        String number = text.trim();
+        String unit = (setting.isPercent() ? "%" : setting.suffix()).trim();
+        if (!unit.isEmpty() && number.endsWith(unit)) {
+            number = number.substring(0, number.length() - unit.length()).trim();
+        }
         try {
-            double value = Double.parseDouble(text.trim().replace(',', '.'));
-            return Double.isNaN(value) || Double.isInfinite(value) ? null : value;
+            double value = Double.parseDouble(number.replace(',', '.'));
+            if (Double.isNaN(value) || Double.isInfinite(value)) {
+                return null;
+            }
+            return setting.isPercent() ? value / 100.0 : value;
         } catch (NumberFormatException e) {
             return null;
         }
