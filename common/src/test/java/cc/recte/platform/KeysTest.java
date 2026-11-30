@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.util.Arrays;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -13,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class KeysTest {
     private static final int GLFW_KEY_LAST = 348;
     private static final String UNNAMED = Keys.name(Keys.NONE);
+    private static final Set<Integer> GLFW_ONLY = new TreeSet<Integer>(Arrays.asList(161, 162, 309, 310, 311, 312, 313, 314));
 
     @Test
     void everyNamedKeyRoundTripsThroughItsNameAndItsLwjgl2Code() {
@@ -20,9 +22,13 @@ class KeysTest {
         for (int key = 0; key <= GLFW_KEY_LAST; key++) {
             String name = Keys.name(key);
             if (!name.equals(UNNAMED)) {
-                named.add(key);
                 assertEquals(key, Keys.byName(name), name);
-                assertEquals(key, Keys.fromLwjgl2(Keys.toLwjgl2(key)), name);
+                if (GLFW_ONLY.contains(key)) {
+                    assertEquals(0, Keys.toLwjgl2(key), name);
+                } else {
+                    named.add(key);
+                    assertEquals(key, Keys.fromLwjgl2(Keys.toLwjgl2(key)), name);
+                }
             }
         }
 
@@ -80,6 +86,14 @@ class KeysTest {
         assertEquals("NONE", Keys.name(Keys.NONE));
         assertEquals("NONE", Keys.name(9999));
         assertEquals(Keys.NONE, Keys.byName("NONE"));
-        assertEquals(Keys.NONE, Keys.byName("F25"));
+        assertEquals(Keys.NONE, Keys.byName("F26"));
+    }
+
+    @ParameterizedTest(name = "{0}: GLFW {1}")
+    @CsvSource({"WORLD_1, 161", "WORLD_2, 162", "F20, 309", "F25, 314"})
+    void keysLwjgl2CannotReportStillHaveNames(String name, int glfw) {
+        assertEquals(glfw, Keys.byName(name));
+        assertEquals(name, Keys.name(glfw));
+        assertEquals(0, Keys.toLwjgl2(glfw));
     }
 }
