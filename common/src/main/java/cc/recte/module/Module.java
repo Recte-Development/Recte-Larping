@@ -15,6 +15,7 @@ public abstract class Module {
     private final String description;
     private final Category category;
     private final List<Setting<?>> settings = new ArrayList<Setting<?>>();
+    private final List<String> searchAliases = new ArrayList<String>();
     private final KeySetting keybind = new KeySetting("Keybind", "Toggles the module while no screen is open", Keys.NONE);
     private final List<Runnable> listeners = new ArrayList<Runnable>();
     private boolean enabled;
@@ -33,6 +34,15 @@ public abstract class Module {
 
     public final String description() {
         return description;
+    }
+
+    /** Extra words the click GUI search matches, besides the name. */
+    public final List<String> searchAliases() {
+        return Collections.unmodifiableList(searchAliases);
+    }
+
+    protected final void addSearchAliases(String... aliases) {
+        Collections.addAll(searchAliases, aliases);
     }
 
     public final Category category() {

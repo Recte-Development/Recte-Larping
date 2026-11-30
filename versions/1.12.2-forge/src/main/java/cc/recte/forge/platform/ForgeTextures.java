@@ -3,6 +3,7 @@ package cc.recte.forge.platform;
 import cc.recte.Recte;
 import cc.recte.platform.Texture;
 import cc.recte.platform.Textures;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.util.ResourceLocation;
 
@@ -30,5 +31,24 @@ final class ForgeTextures implements Textures {
             loaded.put(path, texture);
         }
         return texture;
+    }
+
+    @Override
+    public Texture create(int width, int height, int[] argb) {
+        if (width <= 0 || height <= 0 || argb.length != width * height) {
+            throw new IllegalArgumentException("Need width x height pixels, got " + argb.length + " for " + width
+                    + "x" + height);
+        }
+        int maxSize = Minecraft.getGLMaximumTextureSize();
+        if (width > maxSize || height > maxSize) {
+            throw new IllegalArgumentException("Texture of " + width + "x" + height + " exceeds the GPU's limit of "
+                    + maxSize + " pixels a side");
+        }
+        return new PixelTexture(width, height, argb);
+    }
+
+    @Override
+    public void release(Texture texture) {
+        ((PixelTexture) texture).delete();
     }
 }
