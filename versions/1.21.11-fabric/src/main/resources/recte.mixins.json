@@ -18,6 +18,7 @@
     "module.cosmetic.AvatarRendererMixin",
     "module.cosmetic.CapeLayerMixin",
     "module.cosmetic.CapeSkinMixin",
+    "module.cosmetic.CosmeticBootstrapMixin",
     "module.cosmetic.ElytraLayerMixin",
     "module.cosmetic.LivingEntityRendererAccessor",
     "module.cosmetic.PlayerModelMixin",

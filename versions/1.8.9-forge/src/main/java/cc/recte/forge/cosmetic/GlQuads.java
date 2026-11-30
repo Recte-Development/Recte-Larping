@@ -64,6 +64,33 @@ final class GlQuads {
         end();
     }
 
+    /** Blended sprites cut from a texture atlas, both faces, writing no depth. */
+    static void drawSprites(ResourceLocation atlas, CosmeticBlend blend, Consumer<QuadSink> geometry) {
+        Minecraft.getMinecraft().getTextureManager().bindTexture(atlas);
+        begin(true);
+        GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA,
+                blend == CosmeticBlend.ADDITIVE ? GL11.GL_ONE : GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE,
+                GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GlStateManager.depthMask(false);
+        WorldRenderer buffer = Tessellator.getInstance().getWorldRenderer();
+        buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
+        geometry.accept((x, y, z, u, v, argb) -> buffer.pos(x, y, z).tex(u, v)
+                .color(argb >> 16 & 0xFF, argb >> 8 & 0xFF, argb & 0xFF, argb >>> 24).endVertex());
+        Tessellator.getInstance().draw();
+        end();
+    }
+
+    /** The camera's right and up axes in world space, read from a world pass whose model-view only turns. */
+    static void cameraAxes(float[] right, float[] up) {
+        float[] modelView = read(GL11.GL_MODELVIEW_MATRIX);
+        right[0] = modelView[0];
+        right[1] = modelView[4];
+        right[2] = modelView[8];
+        up[0] = modelView[1];
+        up[1] = modelView[5];
+        up[2] = modelView[9];
+    }
+
     private static void begin(boolean blended) {
         lighting = GL11.glIsEnabled(GL11.GL_LIGHTING);
         shadeModel = GL11.glGetInteger(GL11.GL_SHADE_MODEL);

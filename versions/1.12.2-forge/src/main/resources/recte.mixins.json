@@ -15,6 +15,7 @@
     "module.anim.ModelPlayerMixin",
     "module.anim.ModelRendererMixin",
     "module.cosmetic.CapeLocationMixin",
+    "module.cosmetic.EntityRendererMixin",
     "module.cosmetic.LayerArmorBaseMixin",
     "module.cosmetic.LayerCapeMixin",
     "module.cosmetic.LayerCustomHeadMixin",

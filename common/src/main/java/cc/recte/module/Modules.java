@@ -6,6 +6,7 @@ import cc.recte.module.impl.BlockOverlay;
 import cc.recte.module.impl.Capes;
 import cc.recte.module.impl.CelestialWeather;
 import cc.recte.module.impl.ClickPulse;
+import cc.recte.module.impl.CryptoPets;
 import cc.recte.module.impl.CustomChat;
 import cc.recte.module.impl.CustomCrosshair;
 import cc.recte.module.impl.Emotes;
@@ -59,6 +60,7 @@ public final class Modules {
         Emotes emotes = new Emotes();
         manager.register(emotes);
         manager.register(new IdleEmote(emotes));
+        manager.register(new CryptoPets());
         manager.register(new AstralWeaponTrails());
         manager.register(new CelestialWeather());
         manager.register(new Fog());

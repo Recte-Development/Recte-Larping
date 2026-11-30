@@ -38,7 +38,27 @@ final class CosmeticRenderTypes {
                     .withCull(true)
                     .build());
 
+    private static final RenderPipeline SPRITES = sprites("cosmetic_sprites", BlendFunction.TRANSLUCENT);
+    private static final RenderPipeline GLOWING_SPRITES = sprites("cosmetic_glowing_sprites", BlendFunction.LIGHTNING);
+
     private CosmeticRenderTypes() {
+    }
+
+    /** Camera-facing sprites cut from an atlas: blended, depth tested without writing depth, both faces. */
+    static RenderType sprites(String name, Identifier atlas, CosmeticBlend blend) {
+        return RenderType.create("recte_cosmetic_" + name,
+                RenderSetup.builder(blend == CosmeticBlend.ADDITIVE ? GLOWING_SPRITES : SPRITES)
+                        .withTexture("Sampler0", atlas).sortOnUpload().createRenderSetup());
+    }
+
+    private static RenderPipeline sprites(String name, BlendFunction blend) {
+        return RenderPipelines.register(RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
+                .withLocation(Identifier.fromNamespaceAndPath("recte", "pipeline/" + name))
+                .withBlend(blend)
+                .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
+                .withDepthWrite(false)
+                .withCull(false)
+                .build());
     }
 
     static RenderType of(CosmeticBlend blend) {

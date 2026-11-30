@@ -1,0 +1,11 @@
+Pets: asset credits
+
+Crypto coins (bitcoin/mesh.bin and the albedo.png in bitcoin, solana,
+ethereum, litecoin and monero)
+
+Original coin mesh and textures by the developer of the reference client whose
+cosmetics Recte ports, used with that developer's permission. The Bitcoin mark
+is drawn after the Bitcoin logo, which its designer released to the public
+domain in 2010. The Solana, Ethereum, Litecoin and Monero marks are simple
+geometric drawings after those projects' logos; the names and logos are
+trademarks of their owners. No endorsement is implied.
