@@ -113,6 +113,7 @@ public final class HudEditorScreen extends UiScreen {
     private float startMouseY;
     private int guideX = -1;
     private int guideY = -1;
+    private boolean moved;
     /** -1 until Shift locks the drag to an axis, then 0 for horizontal and 1 for vertical. */
     private int lockedAxis = -1;
     // The panel's bounds in units from the last frame, for input between frames.
@@ -799,6 +800,7 @@ public final class HudEditorScreen extends UiScreen {
         guideX = -1;
         guideY = -1;
         lockedAxis = -1;
+        moved = false;
     }
 
     private void drag(float mouseX, float mouseY) {
@@ -810,6 +812,11 @@ public final class HudEditorScreen extends UiScreen {
         boolean free = input.isKeyDown(Keys.LEFT_ALT) || input.isKeyDown(Keys.RIGHT_ALT);
         float dx = mouseX - startMouseX;
         float dy = mouseY - startMouseY;
+        if (!moved && dx == 0 && dy == 0) {
+            // A click that selects without moving leaves the layout, and the undo history, alone.
+            return;
+        }
+        moved = true;
         HudLayout layout = hud.layout();
         if (gesture == Gesture.SCALE) {
             int[] start = hitRect(selected, startBounds);
