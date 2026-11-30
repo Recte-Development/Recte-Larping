@@ -2,6 +2,7 @@ package cc.recte.module;
 
 import cc.recte.module.impl.AmbientParticles;
 import cc.recte.module.impl.AstralWeaponTrails;
+import cc.recte.module.impl.CelestialWeather;
 import cc.recte.module.impl.JumpFx;
 import cc.recte.module.impl.KillFx;
 import cc.recte.module.impl.LineGlyphs;
@@ -19,5 +20,6 @@ public final class Modules {
         manager.register(new LineGlyphs());
         manager.register(new PlayerTrail());
         manager.register(new AstralWeaponTrails());
+        manager.register(new CelestialWeather());
     }
 }
