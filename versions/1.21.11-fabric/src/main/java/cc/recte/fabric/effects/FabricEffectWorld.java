@@ -13,6 +13,7 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.sounds.SoundEvent;
@@ -149,7 +150,7 @@ public final class FabricEffectWorld implements EffectWorld {
 
     @Override
     public int surfaceY(int x, int z) {
-        if (!level.hasChunkAt(x, z)) {
+        if (!isLoaded(x, z)) {
             return Integer.MIN_VALUE;
         }
         return level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
@@ -163,7 +164,7 @@ public final class FabricEffectWorld implements EffectWorld {
     @Override
     public void collisionBoxes(int x, int y, int z, BoxConsumer consumer) {
         BlockPos pos = new BlockPos(x, y, z);
-        if (!level.hasChunkAt(pos)) {
+        if (!isLoaded(x, z)) {
             return;
         }
         BlockState state = level.getBlockState(pos);
@@ -210,8 +211,7 @@ public final class FabricEffectWorld implements EffectWorld {
     public boolean raycast(double x0, double y0, double z0, double x1, double y1, double z1, double[] hit) {
         Vec3 from = new Vec3(x0, y0, z0);
         Vec3 to = new Vec3(x1, y1, z1);
-        if (from.distanceToSqr(to) > 64 || !level.hasChunkAt(BlockPos.containing(from))
-                || !level.hasChunkAt(BlockPos.containing(to))) {
+        if (from.distanceToSqr(to) > 64 || !isLoaded(x0, z0) || !isLoaded(x1, z1)) {
             return false;
         }
         BlockHitResult result = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
@@ -258,5 +258,9 @@ public final class FabricEffectWorld implements EffectWorld {
                 | (other.isModelPartShown(PlayerModelPart.LEFT_PANTS_LEG) ? Avatar.LEFT_PANTS : 0)
                 | (other.isModelPartShown(PlayerModelPart.RIGHT_PANTS_LEG) ? Avatar.RIGHT_PANTS : 0);
         return avatar;
+    }
+
+    private boolean isLoaded(double x, double z) {
+        return level.getChunkSource().hasChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z));
     }
 }
