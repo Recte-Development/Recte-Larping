@@ -36,6 +36,8 @@ class ClickGuiScreenTest {
     Path configDir;
     private final List<String> drawnText = new ArrayList<String>();
     private int closes;
+    private boolean inWorld = true;
+    private Config config;
 
     @Test
     void escapeClearsASearchThatLostFocusBeforeClosing() throws InterruptedException {
@@ -81,7 +83,7 @@ class ClickGuiScreenTest {
     }
 
     @Test
-    void aModulePageShowsTextAndActionSettingsButNotHiddenOnes() throws InterruptedException {
+    void aModulePageShowsItsStatusTextAndActionSettingsButNotHiddenOnes() throws InterruptedException {
         ClickGuiScreen screen = open(new Module("Fog", "Thins the fog", Category.VISUALS) {
             {
                 add(new TextSetting("Label", "", "Shown text", 32));
@@ -89,15 +91,93 @@ class ClickGuiScreenTest {
                 add(new ActionSetting("Refresh images", "", () -> {
                 }));
             }
+
+            @Override
+            public String status() {
+                return "2 images found";
+            }
         });
         type(screen, "fo");
         renderFor(screen, 20);
         screen.mouseClicked((396 + 100) * 0.8f, (186 + 14) * 0.8f, 0);
         renderFor(screen, SETTLE_MILLIS);
 
+        assertTrue(drawnText.contains("2 images found"));
         assertTrue(drawnText.contains("Shown text"));
         assertTrue(drawnText.contains("Refresh images"));
         assertFalse(drawnText.contains("Hidden text"));
+    }
+
+    @Test
+    void aStarredModuleShowsOnTheFavoritesTabAndStaysStarred() throws InterruptedException {
+        ClickGuiScreen screen = open();
+        click(screen, slotX(), slotY(0));
+        renderFor(screen, SETTLE_MILLIS);
+        assertTrue(drawnText.contains("Star a module to add it here."));
+
+        click(screen, slotX(), slotY(1));
+        renderFor(screen, SETTLE_MILLIS);
+        ClickGuiLayout layout = layout();
+        click(screen, layout.contentX + layout.cardWidth() - 51f, layout.bodyTop + 3f + 14f);
+        click(screen, slotX(), slotY(0));
+        renderFor(screen, SETTLE_MILLIS);
+
+        assertTrue(drawnText.contains("Fog"));
+        assertEquals("[\"Fog\"]", config.gui().get("moduleFavorites").toString());
+    }
+
+    @Test
+    void theEditorAsksToJoinAWorldFirst() throws InterruptedException {
+        ClickGuiScreen screen = open();
+        inWorld = false;
+        click(screen, slotX(), slotY(4));
+        // Back in a world for drawing: outside one the screen draws the menu backdrop, which needs Recte started.
+        inWorld = true;
+        renderFor(screen, 20);
+
+        assertTrue(drawnText.contains("Join a world to edit the HUD."));
+    }
+
+    @Test
+    void theConfigsPageListsTheActiveProfile() throws InterruptedException {
+        ClickGuiScreen screen = open();
+        click(screen, slotX(), slotY(5));
+        renderFor(screen, SETTLE_MILLIS);
+
+        assertTrue(drawnText.contains("Configs"));
+        assertTrue(drawnText.contains("Default"));
+        assertTrue(drawnText.contains("Active"));
+        assertTrue(drawnText.contains("Profile: Default"));
+    }
+
+    @Test
+    void theFooterSwitchTurnsTheRectePresetOn() throws InterruptedException {
+        ClickGuiScreen screen = open();
+        ClickGuiLayout layout = layout();
+        click(screen, layout.left + 20f, layout.bottom + 16f);
+
+        assertTrue(config.gui().has("preset"));
+    }
+
+    /** The layout {@link #open} gives: 960 by 540 GUI pixels at GUI scale 2, 0.8 GUI pixels per unit. */
+    private static ClickGuiLayout layout() {
+        return ClickGuiLayout.calculate(1200, 675, 0.0);
+    }
+
+    private static float slotX() {
+        return layout().sidebarX() + 60f;
+    }
+
+    /** The middle of a sidebar slot: Favorites, the two category tabs, a gap, then Editor and Configs. */
+    private static float slotY(int slot) {
+        ClickGuiLayout layout = layout();
+        int pitch = layout.navigationPitch(6);
+        return layout.navigationTop() + slot * pitch + pitch / 2f;
+    }
+
+    private static void click(ClickGuiScreen screen, float unitX, float unitY) {
+        screen.mouseClicked(unitX * 0.8f, unitY * 0.8f, 0);
+        screen.mouseReleased(unitX * 0.8f, unitY * 0.8f, 0);
     }
 
     private ClickGuiScreen open() throws InterruptedException {
@@ -108,7 +188,7 @@ class ClickGuiScreenTest {
     private ClickGuiScreen open(Module module) throws InterruptedException {
         ModuleManager modules = new ModuleManager();
         modules.register(module);
-        Config config = new Config(configDir.resolve("config.json"), modules, () -> 0L);
+        config = new Config(configDir.resolve("config.json"), modules, () -> 0L);
         ClickGuiScreen screen = new ClickGuiScreen(platform(), config, modules);
         screen.resize(960, 540);
         renderFor(screen, SETTLE_MILLIS);
@@ -261,10 +341,10 @@ class ClickGuiScreenTest {
             public void quitGame() {
             }
 
-            /** In a world, so the screen draws no menu backdrop. */
+            /** In a world unless a test says otherwise, so the screen draws no menu backdrop. */
             @Override
             public boolean isInWorld() {
-                return true;
+                return inWorld;
             }
         };
         return new Platform() {

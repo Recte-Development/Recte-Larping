@@ -73,6 +73,11 @@ public abstract class SettingWidget<S extends Setting<?>> extends Widget {
         return setting.description();
     }
 
+    /** The height the row asks its list for; taller rows keep the name and control on their first line. */
+    public float rowHeight() {
+        return Theme.ROW_HEIGHT;
+    }
+
     protected final float controlWidth() {
         return Math.min(148f, width / 2f - 4f);
     }
@@ -89,7 +94,7 @@ public abstract class SettingWidget<S extends Setting<?>> extends Widget {
                     Colors.withAlpha(Theme.TEXT, 0.028 * hovered));
         }
         canvas.text(FONT, canvas.ellipsize(FONT, setting.displayName(), labelWidth), x + 4f,
-                centeredTextY(canvas, y, height), Theme.TEXT);
+                centeredTextY(canvas, y, Math.min(height, Theme.ROW_HEIGHT)), Theme.TEXT);
         return hovered;
     }
 

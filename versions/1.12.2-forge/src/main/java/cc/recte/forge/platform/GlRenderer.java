@@ -110,8 +110,8 @@ abstract class GlRenderer implements Renderer {
         }
     }
 
-    /** Draws the open batch, if any. */
-    protected final void flush() {
+    /** Draws the batched geometry now, so the caller's own draws land after it. */
+    public final void flush() {
         if (batch != NO_BATCH) {
             batch = NO_BATCH;
             endBatch();
