@@ -1,6 +1,14 @@
 package cc.recte;
 
+import cc.recte.config.Config;
+import cc.recte.event.EventBus;
+import cc.recte.event.HudRenderEvent;
+import cc.recte.event.KeyEvent;
+import cc.recte.event.TickEvent;
 import cc.recte.gui.UiScreen;
+import cc.recte.gui.click.ClickGuiScreen;
+import cc.recte.gui.loading.LoadingScreen;
+import cc.recte.gui.menu.MainMenuScreen;
 import cc.recte.module.Module;
 import cc.recte.module.ModuleManager;
 import cc.recte.module.Modules;
@@ -10,6 +18,8 @@ import cc.recte.platform.Platform;
 import cc.recte.platform.Renderer;
 import cc.recte.platform.Texture;
 
+import java.util.concurrent.TimeUnit;
+
 /**
  * Entry points platforms call. Everything runs on Minecraft's client (render) thread unless noted.
  */
@@ -18,7 +28,9 @@ public final class Recte {
     public static final String NAME = "Recte";
 
     private static final ModuleManager MODULES = new ModuleManager();
+    private static final EventBus EVENTS = new EventBus();
     private static Platform platform;
+    private static Config config;
 
     private Recte() {
     }
@@ -27,6 +39,12 @@ public final class Recte {
     public static void init(Platform platform) {
         Recte.platform = platform;
         Modules.registerAll(MODULES);
+        // nanoTime rather than the wall clock, so a clock change cannot hold back a save.
+        Config loaded = new Config(platform.configDir().resolve("config.json"), MODULES,
+                () -> TimeUnit.NANOSECONDS.toMillis(System.nanoTime()));
+        loaded.load();
+        // Published only once loaded: if the file could not be read, a later shutdown must not save defaults over it.
+        config = loaded;
     }
 
     public static Platform platform() {
@@ -40,6 +58,19 @@ public final class Recte {
         return MODULES;
     }
 
+    /** Saved module and click GUI state, loaded by {@link #init}. */
+    public static Config config() {
+        if (config == null) {
+            throw new IllegalStateException("Recte.init has not run");
+        }
+        return config;
+    }
+
+    /** Tick, HUD render and key events, posted by the hooks below. */
+    public static EventBus events() {
+        return EVENTS;
+    }
+
     /** Every client tick (20 per second), in menus and in game. */
     public static void onTick() {
         for (Module module : MODULES.all()) {
@@ -47,18 +78,23 @@ public final class Recte {
                 module.onTick();
             }
         }
+        EVENTS.post(new TickEvent());
+        config().onTick();
     }
 
     /** Key press or release while no screen is open. Key is a {@link cc.recte.platform.Keys} code. */
     public static void onKey(int key, boolean pressed) {
-        if (!pressed || key == Keys.NONE) {
+        if (key == Keys.NONE) {
             return;
         }
-        for (Module module : MODULES.all()) {
-            if (module.keybind().key() == key) {
-                module.toggle();
+        if (pressed) {
+            for (Module module : MODULES.all()) {
+                if (module.keybind().key() == key) {
+                    module.toggle();
+                }
             }
         }
+        EVENTS.post(new KeyEvent(key, pressed));
     }
 
     /** Mouse button press or release while no screen is open. Buttons: 0 left, 1 right, 2 middle. */
@@ -77,16 +113,17 @@ public final class Recte {
                 module.onHudRender(renderer, partialTicks, width, height);
             }
         }
+        EVENTS.post(new HudRenderEvent(renderer, partialTicks, width, height));
     }
 
     /** A new main menu, shown in place of Minecraft's title screen. */
     public static UiScreen createMainMenu() {
-        throw new UnsupportedOperationException("The main menu is not built yet");
+        return new MainMenuScreen();
     }
 
     /** A new click GUI, opened by the click GUI keybind. */
     public static UiScreen createClickGui() {
-        throw new UnsupportedOperationException("The click GUI is not built yet");
+        return new ClickGuiScreen();
     }
 
     /**
@@ -96,9 +133,11 @@ public final class Recte {
      */
     public static void renderLoadingScreen(Renderer renderer, Fonts fonts, Texture logo, int width, int height,
                                            float progress) {
+        LoadingScreen.render(renderer, fonts, logo, width, height, progress);
     }
 
     /** The game is closing. */
     public static void shutdown() {
+        config().save();
     }
 }

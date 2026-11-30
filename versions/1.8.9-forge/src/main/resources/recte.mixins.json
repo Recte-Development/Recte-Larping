@@ -6,6 +6,11 @@
   "compatibilityLevel": "JAVA_8",
   "client": [
     "MinecraftMixin",
+    "module.player.LayerArmorBaseMixin",
+    "module.player.EntityLivingBaseMixin",
+    "module.player.ItemRendererMixin",
+    "module.player.EntityItemMixin",
+    "module.player.RenderEntityItemMixin",
     "module.effects.AttackMixin",
     "module.effects.CorpseMixin",
     "module.effects.EffectRenderMixin",
