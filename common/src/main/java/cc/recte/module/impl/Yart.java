@@ -47,6 +47,8 @@ public final class Yart extends Module {
     private final YartPlayer player = new YartPlayer();
     private final Lungs lungs = new Lungs();
     private boolean keyWasDown;
+    /** Whether {@link #keyWasDown} has been read since the module was turned on. */
+    private boolean keyKnown;
     private String toastTitle;
     private String toastText;
     private int toastColor;
@@ -65,8 +67,9 @@ public final class Yart extends Module {
 
     @Override
     protected void onEnable() {
-        // A key held while turning the module on is not a press.
-        keyWasDown = hitKeyDown();
+        // A key held while turning the module on is not a press; it is read on the first tick, as this also runs
+        // at startup before the game has a window.
+        keyKnown = false;
     }
 
     @Override
@@ -109,6 +112,10 @@ public final class Yart extends Module {
             return;
         }
         boolean down = hitKeyDown();
+        if (!keyKnown) {
+            keyWasDown = down;
+            keyKnown = true;
+        }
         boolean canAct = host.canAct();
         if (down && !keyWasDown && canAct && host.player() != null) {
             hit(host);
