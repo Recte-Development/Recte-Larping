@@ -25,12 +25,26 @@ loom {
     }
 }
 
+repositories {
+    maven {
+        url = "https://api.modrinth.com/maven"
+        content {
+            includeGroup "maven.modrinth"
+        }
+    }
+}
+
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
     implementation project(":common")
+    // runClient -PdevSodium runs with the Sodium of the test instance, to try the terrain materials' Sodium path.
+    // Dev runs only: the built jar does not depend on Sodium.
+    if (project.hasProperty("devSodium")) {
+        modLocalRuntime "maven.modrinth:sodium:mc1.21.11-0.8.15-beta.1-fabric"
+    }
 }
 
 processResources {
