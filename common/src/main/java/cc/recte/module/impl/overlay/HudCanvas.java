@@ -26,8 +26,8 @@ public final class HudCanvas {
     static final int LABEL = 0xFFECECEC;
     static final int VALUE = 0xFFB8B8C2;
     static final int WHITE = 0xFFFFFFFF;
-    /** Blur behind panels, in GUI pixels. */
-    private static final float BLUR_RADIUS = 6;
+    /** Blur behind panels, in GUI pixels; the platforms take it as three standard deviations. */
+    private static final float BLUR_RADIUS = 12;
     /** The game font's capitals are 7 of its 9 pixel lines. */
     private static final float VANILLA_CAP_SHARE = 7 / 9f;
     /** Ems from the top of the reference's em box to its capitals' middle: baseline at 8/11, capitals 0.729 tall. */
