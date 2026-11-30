@@ -5,6 +5,8 @@
   "refmap": "recte.refmap.json",
   "compatibilityLevel": "JAVA_8",
   "client": [
-    "MinecraftMixin"
+    "MinecraftMixin",
+    "module.world.NoBlockRotationRebuildMixin",
+    "module.world.NoBlockRotationSeedMixin"
   ]
 }

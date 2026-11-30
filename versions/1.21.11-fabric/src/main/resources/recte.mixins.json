@@ -4,7 +4,9 @@
   "package": "cc.recte.fabric.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "MinecraftMixin"
+    "MinecraftMixin",
+    "module.world.NoBlockRotationRebuildMixin",
+    "module.world.NoBlockRotationSeedMixin"
   ],
   "injectors": {
     "defaultRequire": 1
