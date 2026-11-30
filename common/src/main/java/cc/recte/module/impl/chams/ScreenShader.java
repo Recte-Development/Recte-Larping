@@ -59,7 +59,8 @@ public enum ScreenShader {
                 source.append("};\n");
             }
         } else {
-            source.append("#version 120\n#define texture texture2D\n#define fragColor gl_FragColor\nvarying vec2 texCoord;\n");
+            source.append("#version 120\n#define texture texture2D\n#define fragColor gl_FragColor\n")
+                    .append("varying vec2 texCoord;\n");
             if (parameters != null) {
                 for (String field : parameters.fields) {
                     source.append("uniform vec4 ").append(field).append(";\n");

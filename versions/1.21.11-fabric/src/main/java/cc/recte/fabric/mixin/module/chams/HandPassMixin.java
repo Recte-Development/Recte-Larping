@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(GameRenderer.class)
 public abstract class HandPassMixin {
-    private static final String RENDER_HANDS =
+    private static final String recte$chams$RENDER_HANDS =
             "Lnet/minecraft/client/renderer/GameRenderer;renderItemInHand(FZLorg/joml/Matrix4f;)V";
 
     @Shadow
@@ -30,7 +30,7 @@ public abstract class HandPassMixin {
     @Shadow
     public abstract boolean isPanoramicMode();
 
-    @Inject(method = "renderLevel", at = @At(value = "INVOKE", target = RENDER_HANDS))
+    @Inject(method = "renderLevel", at = @At(value = "INVOKE", target = recte$chams$RENDER_HANDS))
     private void recte$chams$beginHands(DeltaTracker deltaTracker, CallbackInfo ci) {
         // The conditions under which renderItemInHand draws the hands.
         boolean sleeping = minecraft.getCameraEntity() instanceof LivingEntity
@@ -42,7 +42,8 @@ public abstract class HandPassMixin {
         }
     }
 
-    @Inject(method = "renderLevel", at = @At(value = "INVOKE", target = RENDER_HANDS, shift = At.Shift.AFTER))
+    @Inject(method = "renderLevel", at = @At(value = "INVOKE", target = recte$chams$RENDER_HANDS,
+            shift = At.Shift.AFTER))
     private void recte$chams$endHands(DeltaTracker deltaTracker, CallbackInfo ci) {
         HandPass.end();
     }

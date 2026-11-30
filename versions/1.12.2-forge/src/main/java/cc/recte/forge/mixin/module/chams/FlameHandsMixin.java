@@ -20,15 +20,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(value = ItemRenderer.class, priority = 900)
 public abstract class FlameHandsMixin {
-    private static final String RENDER_HAND = "renderItemInFirstPerson(Lnet/minecraft/client/entity/AbstractClientPlayer;"
-            + "FFLnet/minecraft/util/EnumHand;FLnet/minecraft/item/ItemStack;F)V";
+    private static final String recte$chams$RENDER_HAND =
+            "renderItemInFirstPerson(Lnet/minecraft/client/entity/AbstractClientPlayer;"
+                    + "FFLnet/minecraft/util/EnumHand;FLnet/minecraft/item/ItemStack;F)V";
 
     @Inject(method = "renderItemInFirstPerson(F)V", at = @At("HEAD"))
     private void recte$chams$beginFlames(float partialTicks, CallbackInfo ci) {
         FlameHandsRenderer.begin(partialTicks);
     }
 
-    @Inject(method = RENDER_HAND, at = @At(value = "INVOKE",
+    @Inject(method = recte$chams$RENDER_HAND, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/ItemRenderer;renderItemSide(Lnet/minecraft/entity/EntityLivingBase;"
                     + "Lnet/minecraft/item/ItemStack;"
                     + "Lnet/minecraft/client/renderer/block/model/ItemCameraTransforms$TransformType;Z)V"))
