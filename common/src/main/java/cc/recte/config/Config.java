@@ -54,7 +54,7 @@ public final class Config {
     private final ModuleManager modules;
     private final LongSupplier millis;
     private final JsonObject gui = new JsonObject();
-    private JsonObject savedModules = new JsonObject();
+    private final JsonObject savedModules = new JsonObject();
     private boolean dirty;
     private long lastChange;
 
@@ -90,6 +90,26 @@ public final class Config {
     /** Free-form state the click GUI keeps between sessions. Call {@link #markDirty} after changing it. */
     public JsonObject gui() {
         return gui;
+    }
+
+    /**
+     * The live module state in this file's format, {@code {"version":1,"modules":{...}}}, keeping modules and
+     * settings this build does not have. It shares their unchanged entries with this config, so treat it as
+     * read-only.
+     */
+    public JsonObject profile() {
+        JsonObject profile = toJson();
+        profile.remove("gui");
+        return profile;
+    }
+
+    /**
+     * Applies a profile's modules as {@link #load} applies the file: listed modules and settings change, missing ones
+     * keep their current state, and modules this build does not have are kept for writing back. Schedules a save.
+     */
+    public void applyProfile(JsonObject profile) {
+        applyModules(object(profile, "modules"));
+        markDirty();
     }
 
     /** Schedules a save. Module changes call this on their own. */
@@ -139,9 +159,18 @@ public final class Config {
     }
 
     private void apply(JsonObject root) {
-        savedModules = object(root, "modules");
+        applyModules(object(root, "modules"));
+        for (Map.Entry<String, JsonElement> entry : object(root, "gui").entrySet()) {
+            gui.add(entry.getKey(), entry.getValue());
+        }
+    }
+
+    private void applyModules(JsonObject applied) {
+        for (Map.Entry<String, JsonElement> entry : applied.entrySet()) {
+            savedModules.add(entry.getKey(), entry.getValue());
+        }
         for (Module module : modules.all()) {
-            JsonObject saved = object(savedModules, module.name());
+            JsonObject saved = object(applied, module.name());
             JsonObject savedSettings = object(saved, "settings");
             for (Setting<?> setting : module.settings()) {
                 decode(setting, savedSettings.get(setting.name()));
@@ -152,9 +181,6 @@ public final class Config {
             if (enabled != null && enabled.isJsonPrimitive() && enabled.getAsJsonPrimitive().isBoolean()) {
                 module.setEnabled(enabled.getAsBoolean());
             }
-        }
-        for (Map.Entry<String, JsonElement> entry : object(root, "gui").entrySet()) {
-            gui.add(entry.getKey(), entry.getValue());
         }
     }
 

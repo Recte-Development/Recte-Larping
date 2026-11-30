@@ -1,8 +1,11 @@
 package cc.recte.module.impl;
 
+import cc.recte.Recte;
 import cc.recte.module.Category;
 import cc.recte.module.Module;
 import cc.recte.module.impl.overlay.Accent;
+import cc.recte.module.impl.overlay.HudElement;
+import cc.recte.module.impl.overlay.HudLayout;
 import cc.recte.module.impl.overlay.VanillaCrosshair;
 import cc.recte.platform.Renderer;
 import cc.recte.setting.BooleanSetting;
@@ -20,7 +23,7 @@ public final class ClickPulse extends Module {
     private static final double START_RADIUS = 3;
 
     private final ModeSetting trigger = add(new ModeSetting("Trigger", "Which clicks start a pulse",
-            "Both", "Both", "Left", "Right"));
+            "Both", "Both", "Left", "Right", "On Hit"));
     private final NumberSetting size = add(new NumberSetting("Size", "Final ring radius", 14, 6, 40, 1));
     private final NumberSetting duration = add(new NumberSetting("Duration", "Milliseconds until the ring fades out",
             350, 120, 1000, 10));
@@ -51,16 +54,22 @@ public final class ClickPulse extends Module {
 
     @Override
     public void onMouseButton(int button, boolean pressed) {
-        if (!pressed || !triggeredBy(button)) {
-            return;
+        if (pressed && triggeredBy(button)) {
+            addPulse();
         }
-        if (pulses.size() >= MAX_PULSES) {
-            pulses.removeFirst();
+    }
+
+    @Override
+    public void onAttack(boolean targetIsPlayer, double x, double y, double z) {
+        if (trigger.is("On Hit")) {
+            addPulse();
         }
-        pulses.addLast(System.nanoTime());
     }
 
     private boolean triggeredBy(int button) {
+        if (trigger.is("On Hit")) {
+            return false;
+        }
         if (trigger.is("Left")) {
             return button == 0;
         }
@@ -68,6 +77,13 @@ public final class ClickPulse extends Module {
             return button == 1;
         }
         return button == 0 || button == 1;
+    }
+
+    private void addPulse() {
+        if (pulses.size() >= MAX_PULSES) {
+            pulses.removeFirst();
+        }
+        pulses.addLast(System.nanoTime());
     }
 
     @Override
@@ -89,8 +105,10 @@ public final class ClickPulse extends Module {
             return;
         }
         int guiScale = VanillaCrosshair.guiScale();
-        float centerX = VanillaCrosshair.centerX() * guiScale;
-        float centerY = VanillaCrosshair.centerY() * guiScale;
+        HudLayout.Bounds crosshair = Recte.modules().get(Hud.class).crosshair(width, height);
+        float half = HudElement.CROSSHAIR_SIZE / 2f * crosshair.scale;
+        float centerX = Math.round((crosshair.x + half) * guiScale);
+        float centerY = Math.round((crosshair.y + half) * guiScale);
         // Screen pixels, since Thickness is given in them.
         renderer.pushTransform();
         renderer.scale(1f / guiScale, 1f / guiScale);

@@ -95,18 +95,20 @@ final class QuadBatch {
         used = true;
     }
 
-    /** Submits the collected quads as one element. */
-    void flush() {
+    /** Submits the collected quads as one element; returns the screen area it covers within the clip, if any. */
+    @Nullable ScreenRectangle flush() {
         if (vertexCount == 0) {
-            return;
+            return null;
         }
         int left = Mth.floor(minX);
         int top = Mth.floor(minY);
         ScreenRectangle area = new ScreenRectangle(left, top, Mth.ceil(maxX) - left, Mth.ceil(maxY) - top);
+        ScreenRectangle bounds = scissor == null ? area : scissor.intersection(area);
         graphics.guiRenderState.submitGuiElement(new QuadsState(kind, textureSetup, Arrays.copyOf(floats, floatCount),
-                Arrays.copyOf(ints, intCount), vertexCount, scissor, scissor == null ? area : scissor.intersection(area)));
+                Arrays.copyOf(ints, intCount), vertexCount, scissor, bounds));
         floatCount = 0;
         intCount = 0;
         vertexCount = 0;
+        return bounds;
     }
 }

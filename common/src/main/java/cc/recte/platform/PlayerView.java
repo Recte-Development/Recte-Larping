@@ -48,9 +48,6 @@ public interface PlayerView {
 
     List<EffectView> effects();
 
-    /** 0 when the held item is ready, up to 1 right after use; 0 on versions without item cooldowns. */
-    float mainHandCooldown();
-
     /** The biome's display name where the player stands. */
     String biome();
 
