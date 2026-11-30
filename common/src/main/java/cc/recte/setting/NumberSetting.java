@@ -1,5 +1,7 @@
 package cc.recte.setting;
 
+import java.math.BigDecimal;
+
 /** A slider value, clamped to [min, max] and snapped to multiples of step from min. */
 public final class NumberSetting extends Setting<Double> {
     private final double min;
@@ -38,7 +40,11 @@ public final class NumberSetting extends Setting<Double> {
 
     @Override
     protected Double normalize(Double value) {
-        double snapped = min + Math.round((value - min) / step) * step;
+        long steps = Math.round((value - min) / step);
+        // Decimal arithmetic, so a step of 0.1 gives 0.3 rather than 0.30000000000000004.
+        double snapped = BigDecimal.valueOf(min)
+                .add(BigDecimal.valueOf(step).multiply(BigDecimal.valueOf(steps)))
+                .doubleValue();
         return Math.max(min, Math.min(max, snapped));
     }
 }

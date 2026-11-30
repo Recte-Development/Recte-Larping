@@ -6,6 +6,7 @@
     "version": "${version}",
     "mcversion": "1.12.2",
     "url": "https://recte.cc",
-    "authorList": ["Recte Development"]
+    "authorList": ["Recte Development"],
+    "logoFile": "assets/recte/icon.png"
   }
 ]

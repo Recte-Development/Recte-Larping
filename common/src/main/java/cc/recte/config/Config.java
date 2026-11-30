@@ -1,0 +1,232 @@
+package cc.recte.config;
+
+import cc.recte.Recte;
+import cc.recte.module.Module;
+import cc.recte.module.ModuleManager;
+import cc.recte.platform.Keys;
+import cc.recte.setting.BooleanSetting;
+import cc.recte.setting.ColorSetting;
+import cc.recte.setting.KeySetting;
+import cc.recte.setting.ModeSetting;
+import cc.recte.setting.NumberSetting;
+import cc.recte.setting.Setting;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
+import com.google.gson.JsonSyntaxException;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.LongSupplier;
+import java.util.regex.Pattern;
+
+/**
+ * Module state and the click GUI's state, kept in one JSON file. Changes are saved a second after the last one, so
+ * dragging a slider writes the file once.
+ */
+public final class Config {
+    private static final Logger LOGGER = LogManager.getLogger(Recte.NAME);
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final Pattern COLOR = Pattern.compile("#[0-9A-Fa-f]{8}");
+    private static final int VERSION = 1;
+    private static final long SAVE_DELAY_MILLIS = 1000;
+
+    private final Path file;
+    private final ModuleManager modules;
+    private final LongSupplier millis;
+    private final JsonObject gui = new JsonObject();
+    private boolean dirty;
+    private long lastChange;
+
+    /** The clock counts milliseconds from any fixed origin; it only times the save delay. */
+    public Config(Path file, ModuleManager modules, LongSupplier millis) {
+        this.file = file;
+        this.modules = modules;
+        this.millis = millis;
+    }
+
+    /**
+     * Applies the file to the registered modules and the GUI state, then saves their later changes. Call once,
+     * after every module is registered. A file that does not parse is moved to {@code <file>.corrupt} and the
+     * defaults stay; one that cannot be read throws {@link UncheckedIOException}, since saving over it would lose it.
+     */
+    public void load() {
+        JsonObject root = new JsonObject();
+        try {
+            root = parse(new String(Files.readAllBytes(file), StandardCharsets.UTF_8));
+        } catch (NoSuchFileException e) {
+            // First start: nothing saved yet.
+        } catch (JsonParseException e) {
+            setAside(e);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not read " + file, e);
+        }
+        apply(root);
+        for (Module module : modules.all()) {
+            module.onChange(this::markDirty);
+        }
+    }
+
+    /** Free-form state the click GUI keeps between sessions. Call {@link #markDirty} after changing it. */
+    public JsonObject gui() {
+        return gui;
+    }
+
+    /** Schedules a save. Module changes call this on their own. */
+    public void markDirty() {
+        dirty = true;
+        lastChange = millis.getAsLong();
+    }
+
+    /** Saves once a second has passed since the last change. Called every client tick. */
+    public void onTick() {
+        if (dirty && millis.getAsLong() - lastChange >= SAVE_DELAY_MILLIS) {
+            save();
+        }
+    }
+
+    /**
+     * Writes the file now, through a temporary file so a crash cannot leave half a config behind. A failure is logged
+     * rather than thrown, since saves run inside the game loop and at shutdown; the next change or shutdown retries.
+     */
+    public void save() {
+        dirty = false;
+        try {
+            write();
+        } catch (IOException e) {
+            LOGGER.error("Could not save " + file, e);
+        }
+    }
+
+    private static JsonObject parse(String text) {
+        JsonElement root = new JsonParser().parse(text);
+        if (!root.isJsonObject()) {
+            // Gson reads an empty file as JSON null.
+            throw new JsonSyntaxException("Expected a JSON object at the top level");
+        }
+        return root.getAsJsonObject();
+    }
+
+    private void setAside(JsonParseException error) {
+        Path corrupt = file.resolveSibling(file.getFileName() + ".corrupt");
+        try {
+            Files.move(file, corrupt, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not move unparsable " + file + " to " + corrupt, e);
+        }
+        LOGGER.error("Could not parse {}, moved it to {} and started from defaults: {}", file, corrupt,
+                error.getMessage());
+    }
+
+    private void apply(JsonObject root) {
+        JsonObject savedModules = object(root, "modules");
+        for (Module module : modules.all()) {
+            JsonObject saved = object(savedModules, module.name());
+            JsonObject savedSettings = object(saved, "settings");
+            for (Setting<?> setting : module.settings()) {
+                decode(setting, savedSettings.get(setting.name()));
+            }
+            decode(module.keybind(), saved.get("keybind"));
+            // Last, so onEnable sees the loaded settings.
+            JsonElement enabled = saved.get("enabled");
+            if (enabled != null && enabled.isJsonPrimitive() && enabled.getAsJsonPrimitive().isBoolean()) {
+                module.setEnabled(enabled.getAsBoolean());
+            }
+        }
+        for (Map.Entry<String, JsonElement> entry : object(root, "gui").entrySet()) {
+            gui.add(entry.getKey(), entry.getValue());
+        }
+    }
+
+    /** The member if it is an object, otherwise an empty one, so a missing or mistyped section keeps the defaults. */
+    private static JsonObject object(JsonObject parent, String name) {
+        JsonElement member = parent.get(name);
+        return member != null && member.isJsonObject() ? member.getAsJsonObject() : new JsonObject();
+    }
+
+    /** Skips missing values and values of the wrong type, so the setting keeps its current value. */
+    private static void decode(Setting<?> setting, JsonElement json) {
+        if (json == null || !json.isJsonPrimitive()) {
+            return;
+        }
+        JsonPrimitive value = json.getAsJsonPrimitive();
+        if (setting instanceof BooleanSetting && value.isBoolean()) {
+            ((BooleanSetting) setting).set(value.getAsBoolean());
+        } else if (setting instanceof NumberSetting && value.isNumber()) {
+            ((NumberSetting) setting).set(value.getAsDouble());
+        } else if (setting instanceof ModeSetting && value.isString()) {
+            ((ModeSetting) setting).set(value.getAsString());
+        } else if (setting instanceof ColorSetting && value.isString() && COLOR.matcher(value.getAsString()).matches()) {
+            ((ColorSetting) setting).set(Integer.parseUnsignedInt(value.getAsString().substring(1), 16));
+        } else if (setting instanceof KeySetting && value.isString()) {
+            int key = Keys.byName(value.getAsString());
+            // byName answers NONE for names it does not know as well; only a saved "NONE" unbinds.
+            if (Keys.name(key).equals(value.getAsString())) {
+                ((KeySetting) setting).set(key);
+            }
+        }
+    }
+
+    private void write() throws IOException {
+        Path temp = file.resolveSibling(file.getFileName() + ".tmp");
+        Files.write(temp, GSON.toJson(toJson()).getBytes(StandardCharsets.UTF_8));
+        try {
+            Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException e) {
+            Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
+    private JsonObject toJson() {
+        JsonObject savedModules = new JsonObject();
+        for (Module module : modules.all()) {
+            JsonObject settings = new JsonObject();
+            for (Setting<?> setting : module.settings()) {
+                settings.add(setting.name(), encode(setting));
+            }
+            JsonObject saved = new JsonObject();
+            saved.addProperty("enabled", module.isEnabled());
+            saved.add("keybind", encode(module.keybind()));
+            saved.add("settings", settings);
+            savedModules.add(module.name(), saved);
+        }
+        JsonObject root = new JsonObject();
+        root.addProperty("version", VERSION);
+        root.add("modules", savedModules);
+        root.add("gui", gui);
+        return root;
+    }
+
+    private static JsonPrimitive encode(Setting<?> setting) {
+        if (setting instanceof BooleanSetting) {
+            return new JsonPrimitive(((BooleanSetting) setting).isOn());
+        }
+        if (setting instanceof NumberSetting) {
+            return new JsonPrimitive(((NumberSetting) setting).get());
+        }
+        if (setting instanceof ModeSetting) {
+            return new JsonPrimitive(((ModeSetting) setting).get());
+        }
+        if (setting instanceof ColorSetting) {
+            return new JsonPrimitive(String.format(Locale.ROOT, "#%08X", ((ColorSetting) setting).argb()));
+        }
+        if (setting instanceof KeySetting) {
+            return new JsonPrimitive(Keys.name(((KeySetting) setting).key()));
+        }
+        throw new IllegalArgumentException("No config format for " + setting.getClass().getName() + " " + setting.name());
+    }
+}

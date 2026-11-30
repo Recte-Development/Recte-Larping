@@ -123,6 +123,12 @@ public final class Keys {
         add("LEFT_SUPER", 343, 219);
         add("RIGHT_SUPER", 347, 220);
         add("MENU", 348, 221);
+        // GLFW keys that LWJGL 2 never reports; they only need names so 1.21.11 bindings survive a restart.
+        addGlfwOnly("WORLD_1", 161);
+        addGlfwOnly("WORLD_2", 162);
+        for (int f = 20; f <= 25; f++) {
+            addGlfwOnly("F" + f, 289 + f);
+        }
         NAMES.put(NONE, "NONE");
         BY_NAME.put("NONE", NONE);
     }
@@ -131,10 +137,14 @@ public final class Keys {
     }
 
     private static void add(String name, int key, int lwjgl2) {
-        NAMES.put(key, name);
-        BY_NAME.put(name, key);
+        addGlfwOnly(name, key);
         LWJGL2_TO_KEY[lwjgl2] = key;
         KEY_TO_LWJGL2.put(key, lwjgl2);
+    }
+
+    private static void addGlfwOnly(String name, int key) {
+        NAMES.put(key, name);
+        BY_NAME.put(name, key);
     }
 
     /** {@link #NONE} for codes without a GLFW equivalent, including LWJGL 2's KEY_NONE (0). */
