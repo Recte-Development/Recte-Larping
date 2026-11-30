@@ -8,7 +8,12 @@
     "KeyboardHandlerMixin",
     "LoadingOverlayMixin",
     "MinecraftMixin",
-    "MouseHandlerMixin"
+    "MouseHandlerMixin",
+    "module.player.HumanoidArmorLayerMixin",
+    "module.player.ItemInHandRendererMixin",
+    "module.player.LivingEntityMixin",
+    "module.player.ItemEntityMixin",
+    "module.player.ItemEntityRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1
