@@ -6,6 +6,12 @@
   "compatibilityLevel": "JAVA_8",
   "client": [
     "MinecraftMixin",
+    "module.anim.EmoteRenderPlayerMixin",
+    "module.anim.MinecraftTickMixin",
+    "module.anim.ModelBipedMixin",
+    "module.anim.ModelBoxAccessor",
+    "module.anim.ModelPlayerMixin",
+    "module.anim.ModelRendererMixin",
     "module.cosmetic.CapeLocationMixin",
     "module.cosmetic.LayerArmorBaseMixin",
     "module.cosmetic.LayerCustomHeadMixin",
