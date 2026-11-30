@@ -6,6 +6,8 @@
   "compatibilityLevel": "JAVA_8",
   "client": [
     "MinecraftMixin",
+    "SplashProgressMixin",
+    "SplashThreadMixin",
     "module.anim.EmoteRenderPlayerMixin",
     "module.anim.MinecraftTickMixin",
     "module.anim.ModelBipedMixin",

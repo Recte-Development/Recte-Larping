@@ -41,11 +41,20 @@ dependencies {
     implementation project(":common")
     // Forge 1.8.9 ships no Mixin. 0.7.11 is the last line that runs on its LaunchWrapper and ASM 5, so the jar carries it.
     shade("org.spongepowered:mixin:0.7.11-SNAPSHOT") { transitive = false }
+
+    // JUnit 5.10 is the last line that runs on Java 8.
+    testImplementation platform("org.junit:junit-bom:5.10.3")
+    testImplementation "org.junit.jupiter:junit-jupiter"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+tasks.named("test") {
+    useJUnitPlatform()
 }
 
 processResources {
     inputs.property "version", project.version
-    filesMatching("mcmod.info") {
+    filesMatching(["mcmod.info", "version.properties"]) {
         expand "version": project.version
     }
 }
@@ -54,6 +63,10 @@ jar {
     from(project(":common").sourceSets.main.output)
     from({ configurations.shade.collect { zipTree(it) } }) {
         exclude "META-INF/*.SF", "META-INF/*.RSA", "META-INF/*.DSA", "META-INF/MANIFEST.MF"
+        // Mixin's MIT text must ship, but at the jar root it would read as Recte's own license.
+        filesMatching("LICENSE.txt") {
+            path = "META-INF/LICENSE-mixin.txt"
+        }
     }
     manifest.attributes(
         "TweakClass": "org.spongepowered.asm.launch.MixinTweaker",
