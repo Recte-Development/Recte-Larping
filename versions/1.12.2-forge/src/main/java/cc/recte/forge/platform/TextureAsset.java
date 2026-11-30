@@ -1,6 +1,5 @@
 package cc.recte.forge.platform;
 
-import cc.recte.platform.Texture;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureUtil;
@@ -12,7 +11,7 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 
 /** An image under {@code assets/recte}, reloaded by the TextureManager with the other resources. */
-final class TextureAsset extends AbstractTexture implements Texture {
+final class TextureAsset extends AbstractTexture implements GlTexture {
     private final ResourceLocation location;
     private int width;
     private int height;
@@ -32,6 +31,11 @@ final class TextureAsset extends AbstractTexture implements Texture {
         height = image.getHeight();
         GlStateManager.bindTexture(getGlTextureId());
         GlRenderer.upload(GlRenderer.pixels(image), width, height, GlRenderer.ALL_MIP_LEVELS);
+    }
+
+    @Override
+    public int glId() {
+        return getGlTextureId();
     }
 
     @Override

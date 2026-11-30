@@ -6,15 +6,22 @@
   "compatibilityLevel": "JAVA_8",
   "client": [
     "MinecraftMixin",
+    "module.cosmetic.CapeLocationMixin",
+    "module.cosmetic.LayerArmorBaseMixin",
+    "module.cosmetic.LayerCustomHeadMixin",
+    "module.cosmetic.ModelDragonAccessor",
+    "module.cosmetic.RenderPlayerMixin",
+    "module.cosmetic.ThreadDownloadImageDataAccessor",
     "module.misc.EntityRendererMixin",
     "module.misc.GuiNewChatMixin",
     "module.misc.MapItemRendererInstanceMixin",
     "module.misc.MapItemRendererMixin",
     "module.misc.MinecraftTimerAccessor",
-    "module.player.LayerArmorBaseMixin",
+    "module.overlay.CrosshairMixin",
+    "module.player.EntityItemMixin",
     "module.player.EntityLivingBaseMixin",
     "module.player.ItemRendererMixin",
-    "module.player.EntityItemMixin",
+    "module.player.LayerArmorBaseMixin",
     "module.player.RenderEntityItemMixin"
   ]
 }

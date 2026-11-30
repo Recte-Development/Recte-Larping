@@ -33,8 +33,10 @@ public final class RecteFabric implements ClientModInitializer {
         // Elements added last get no render condition from Fabric, so hiding the HUD is checked here.
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(Recte.MOD_ID, "hud"), (graphics, deltaTracker) -> {
             if (!Minecraft.getInstance().options.hideGui) {
-                Recte.onHudRender(new GuiGraphicsRenderer(graphics), deltaTracker.getGameTimeDeltaPartialTick(false),
-                        graphics.guiWidth(), graphics.guiHeight());
+                GuiGraphicsRenderer renderer = new GuiGraphicsRenderer(graphics);
+                Recte.onHudRender(renderer, deltaTracker.getGameTimeDeltaPartialTick(false), graphics.guiWidth(),
+                        graphics.guiHeight());
+                renderer.flush();
             }
         });
 

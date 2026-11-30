@@ -18,11 +18,13 @@ import net.minecraft.resources.Identifier;
  * drawn at a fraction of its size.
  */
 final class FabricTexture extends AbstractTexture implements Texture {
+    private final Identifier id;
     private final int width;
     private final int height;
 
     /** Uploads the image; the caller still owns it. */
     FabricTexture(Identifier id, NativeImage image) {
+        this.id = id;
         width = image.getWidth();
         height = image.getHeight();
         int maxLevel = 31 - Integer.numberOfLeadingZeros(Math.min(width, height));
@@ -41,6 +43,11 @@ final class FabricTexture extends AbstractTexture implements Texture {
                 pixels.close();
             }
         }
+    }
+
+    /** Where the texture manager holds it. */
+    Identifier id() {
+        return id;
     }
 
     @Override

@@ -9,17 +9,24 @@
     "LoadingOverlayMixin",
     "MinecraftMixin",
     "MouseHandlerMixin",
+    "module.cosmetic.AvatarRendererMixin",
+    "module.cosmetic.CapeLayerMixin",
+    "module.cosmetic.CapeSkinMixin",
+    "module.cosmetic.ElytraLayerMixin",
+    "module.cosmetic.LivingEntityRendererAccessor",
+    "module.cosmetic.PlayerModelMixin",
     "module.misc.CameraMixin",
     "module.misc.ChatComponentMixin",
     "module.misc.ChatLineConsumerMixin",
     "module.misc.GuiMessageMixin",
     "module.misc.MapRendererMixin",
     "module.misc.MapTextureManagerMixin",
+    "module.overlay.CrosshairMixin",
     "module.player.HumanoidArmorLayerMixin",
-    "module.player.ItemInHandRendererMixin",
-    "module.player.LivingEntityMixin",
     "module.player.ItemEntityMixin",
-    "module.player.ItemEntityRendererMixin"
+    "module.player.ItemEntityRendererMixin",
+    "module.player.ItemInHandRendererMixin",
+    "module.player.LivingEntityMixin"
   ],
   "injectors": {
     "defaultRequire": 1
