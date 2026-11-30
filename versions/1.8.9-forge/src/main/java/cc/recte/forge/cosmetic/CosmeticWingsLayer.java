@@ -48,7 +48,7 @@ public final class CosmeticWingsLayer implements LayerRenderer<AbstractClientPla
             // The model shifts itself down while sneaking; layers repeat that before following a part.
             GlStateManager.translate(0, 0.2F, 0);
         }
-        renderer.getMainModel().bipedBody.postRender(scale);
+        ModelParts.follow(renderer.getMainModel().bipedBody, scale);
         if (wings.isDragon()) {
             renderDragon(wings.dragon(motion, player.getEntityId(), player.isSneaking()), wings.dragonColor(), scale);
         } else {

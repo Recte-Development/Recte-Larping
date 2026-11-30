@@ -105,7 +105,7 @@ public final class CosmeticKorbloxLayer implements LayerRenderer<AbstractClientP
             // The model shifts itself down while sneaking; layers repeat that before following a part.
             GlStateManager.translate(0, 0.2F, 0);
         }
-        leg.postRender(scale);
+        ModelParts.follow(leg, scale);
         WorldRenderer buffer = Tessellator.getInstance().getWorldRenderer();
         buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR_NORMAL);
         korblox().emitSpike((x, y, z, u, v, argb, nx, ny, nz) -> buffer.pos(x, y, z).tex(u, v)

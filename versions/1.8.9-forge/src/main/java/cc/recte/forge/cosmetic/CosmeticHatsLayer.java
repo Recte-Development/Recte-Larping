@@ -40,7 +40,7 @@ public final class CosmeticHatsLayer implements LayerRenderer<AbstractClientPlay
             // The model shifts itself down while sneaking; layers repeat that before following a part.
             GlStateManager.translate(0, 0.2F, 0);
         }
-        renderer.getMainModel().bipedHead.postRender(scale);
+        ModelParts.follow(renderer.getMainModel().bipedHead, scale);
         float[] viewer = GlQuads.viewer();
         if (frame.hasTextured()) {
             GlQuads.drawTextured(SHAKESPEARE, frame::emitTextured);
