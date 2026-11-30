@@ -8,6 +8,7 @@
   "contact": {
     "homepage": "https://recte.cc"
   },
+  "icon": "assets/recte/icon.png",
   "environment": "client",
   "entrypoints": {
     "client": ["cc.recte.fabric.RecteFabric"]
