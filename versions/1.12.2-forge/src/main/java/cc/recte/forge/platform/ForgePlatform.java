@@ -11,6 +11,7 @@ import cc.recte.platform.Sounds;
 import cc.recte.platform.Textures;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraftforge.fml.common.Loader;
 
@@ -97,5 +98,10 @@ public final class ForgePlatform implements Platform {
     @Override
     public Sounds sounds() {
         return sounds;
+    }
+
+    @Override
+    public void openFolder(Path folder) {
+        OpenGlHelper.openFile(folder.toFile());
     }
 }
