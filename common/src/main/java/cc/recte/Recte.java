@@ -1,9 +1,83 @@
 package cc.recte;
 
+import cc.recte.gui.UiScreen;
+import cc.recte.module.Module;
+import cc.recte.module.ModuleManager;
+import cc.recte.module.Modules;
+import cc.recte.platform.Keys;
+import cc.recte.platform.Platform;
+import cc.recte.platform.Renderer;
+import cc.recte.platform.Texture;
+
+/**
+ * Entry points platforms call. Everything runs on Minecraft's client (render) thread unless noted.
+ */
 public final class Recte {
     public static final String MOD_ID = "recte";
     public static final String NAME = "Recte";
 
+    private static final ModuleManager MODULES = new ModuleManager();
+    private static Platform platform;
+
     private Recte() {
+    }
+
+    /** Once, during client mod initialization and before any other method here except the loading screen. */
+    public static void init(Platform platform) {
+        Recte.platform = platform;
+        Modules.registerAll(MODULES);
+    }
+
+    public static Platform platform() {
+        if (platform == null) {
+            throw new IllegalStateException("Recte.init has not run");
+        }
+        return platform;
+    }
+
+    public static ModuleManager modules() {
+        return MODULES;
+    }
+
+    /** Every client tick (20 per second), in menus and in game. */
+    public static void onTick() {
+    }
+
+    /** Key press or release while no screen is open. Key is a {@link cc.recte.platform.Keys} code. */
+    public static void onKey(int key, boolean pressed) {
+        if (!pressed || key == Keys.NONE) {
+            return;
+        }
+        for (Module module : MODULES.all()) {
+            if (module.keybind().key() == key) {
+                module.toggle();
+            }
+        }
+    }
+
+    /** Every frame while the in-game HUD is drawn (not while it is hidden with F1). */
+    public static void onHudRender(Renderer renderer, float partialTicks, int width, int height) {
+    }
+
+    /** A new main menu, shown in place of Minecraft's title screen. */
+    public static UiScreen createMainMenu() {
+        throw new UnsupportedOperationException("The main menu is not built yet");
+    }
+
+    /** A new click GUI, opened by the click GUI keybind. */
+    public static UiScreen createClickGui() {
+        throw new UnsupportedOperationException("The click GUI is not built yet");
+    }
+
+    /**
+     * Draws the loading screen while the game starts. May run before {@link #init} and on Forge's splash thread,
+     * so it uses only its arguments: the platform passes the logo it loaded in the current GL context.
+     * Progress runs from 0 to 1.
+     */
+    public static void renderLoadingScreen(Renderer renderer, Texture logo, int width, int height, float progress) {
+    }
+
+    /** The game is closing. */
+    public static void shutdown() {
     }
 }
