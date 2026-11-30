@@ -1,6 +1,7 @@
 package cc.recte.module;
 
 import cc.recte.module.impl.HideArmour;
+import cc.recte.module.impl.ItemPhysic;
 import cc.recte.module.impl.SwingAnimation;
 import cc.recte.module.impl.ViewModel;
 
@@ -13,5 +14,6 @@ public final class Modules {
         manager.register(new HideArmour());
         manager.register(new ViewModel());
         manager.register(new SwingAnimation());
+        manager.register(new ItemPhysic());
     }
 }

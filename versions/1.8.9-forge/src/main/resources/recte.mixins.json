@@ -8,6 +8,8 @@
     "MinecraftMixin",
     "module.player.LayerArmorBaseMixin",
     "module.player.EntityLivingBaseMixin",
-    "module.player.ItemRendererMixin"
+    "module.player.ItemRendererMixin",
+    "module.player.EntityItemMixin",
+    "module.player.RenderEntityItemMixin"
   ]
 }
