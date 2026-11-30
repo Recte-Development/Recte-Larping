@@ -1,0 +1,187 @@
+package cc.recte.module.impl.anim;
+
+import org.junit.jupiter.api.Test;
+
+import java.io.StringReader;
+import java.util.Arrays;
+import java.util.TreeSet;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class EmoteAnimationTest {
+    private static final float DEGREE = (float) (Math.PI / 180);
+
+    /** An emote of the given moves, ending at tick 20 unless the header says otherwise. */
+    private static EmoteAnimation emote(String header, String... moves) {
+        String json = "{\"version\":3,\"emote\":{" + (header.isEmpty() ? "\"endTick\":20" : header)
+                + ",\"moves\":[" + String.join(",", moves) + "]}}";
+        return EmoteAnimation.parse(new StringReader(json));
+    }
+
+    private static String move(int tick, String part, String axis, double value) {
+        return "{\"tick\":" + tick + ",\"easing\":\"LINEAR\",\"" + part + "\":{\"" + axis + "\":" + value + "}}";
+    }
+
+    private static float value(EmoteAnimation emote, int tick, float fraction, int part, int axis) {
+        float[] out = new float[EmoteAnimation.TRACKS];
+        emote.sample(tick, fraction, out);
+        return out[part * EmoteAnimation.AXES + axis];
+    }
+
+    @Test
+    void bundledFlossLoadsAndLoopsEvery42Ticks() {
+        EmoteAnimation floss = EmoteCatalog.byName("Floss").animation();
+
+        assertNotNull(floss);
+        assertEquals(new TreeSet<String>(), floss.ignored());
+        assertFalse(floss.isFinished(10_000));
+        assertEquals(-0.2f, value(floss, 0, 0, EmoteAnimation.WHOLE_BODY, ModelPose.X), 1e-6f);
+        assertEquals(12f, value(floss, 0, 0, ModelPose.RIGHT_LEG, ModelPose.Y), 1e-6f);
+        float[] first = new float[EmoteAnimation.TRACKS];
+        float[] lap = new float[EmoteAnimation.TRACKS];
+        floss.sample(3, 0.5f, first);
+        floss.sample(45, 0.5f, lap);
+        assertEquals(Arrays.toString(first), Arrays.toString(lap));
+    }
+
+    @Test
+    void interpolatesBetweenKeyframesInDegreesByDefault() {
+        EmoteAnimation emote = emote("", move(0, "head", "pitch", 0), move(10, "head", "pitch", 10));
+
+        assertEquals(5 * DEGREE, value(emote, 5, 0, ModelPose.HEAD, ModelPose.X_ROT), 1e-6f);
+        assertEquals(5.5f * DEGREE, value(emote, 5, 0.5f, ModelPose.HEAD, ModelPose.X_ROT), 1e-6f);
+        assertEquals(10 * DEGREE, value(emote, 15, 0, ModelPose.HEAD, ModelPose.X_ROT), 1e-6f);
+    }
+
+    @Test
+    void readsRadiansWhenDegreesIsOff() {
+        EmoteAnimation emote = emote("\"endTick\":20,\"degrees\":false", move(0, "rightArm", "roll", 1.5));
+
+        assertEquals(1.5f, value(emote, 0, 0, ModelPose.RIGHT_ARM, ModelPose.Z_ROT), 1e-6f);
+    }
+
+    @Test
+    void axesTheEmoteNeverMovesStayNaN() {
+        EmoteAnimation emote = emote("", move(0, "head", "pitch", 10));
+
+        assertTrue(Float.isNaN(value(emote, 0, 0, ModelPose.HEAD, ModelPose.Y_ROT)));
+        assertTrue(Float.isNaN(value(emote, 0, 0, ModelPose.LEFT_LEG, ModelPose.X)));
+    }
+
+    @Test
+    void tracksStartFromTheDefaultPoseBeforeTheirFirstKeyframe() {
+        EmoteAnimation emote = emote("", move(10, "rightArm", "x", -3), move(10, "leftLeg", "pitch", 20));
+
+        assertEquals(-5f, value(emote, 0, 0, ModelPose.RIGHT_ARM, ModelPose.X), 1e-6f);
+        assertEquals(-4f, value(emote, 5, 0, ModelPose.RIGHT_ARM, ModelPose.X), 1e-6f);
+        assertEquals(10 * DEGREE, value(emote, 5, 0, ModelPose.LEFT_LEG, ModelPose.X_ROT), 1e-6f);
+    }
+
+    @Test
+    void loopReplaysFromItsReturnTickAndBlendsAcrossTheSeam() {
+        EmoteAnimation emote = emote("\"endTick\":6,\"isLoop\":true,\"returnTick\":2,\"degrees\":false",
+                move(0, "head", "yaw", 9), move(2, "head", "yaw", 0), move(6, "head", "yaw", 4));
+
+        assertEquals(2f, value(emote, 6, 0.5f, ModelPose.HEAD, ModelPose.Y_ROT), 1e-6f);
+        assertEquals(0f, value(emote, 7, 0, ModelPose.HEAD, ModelPose.Y_ROT), 1e-6f);
+        assertEquals(2f, value(emote, 11, 0.5f, ModelPose.HEAD, ModelPose.Y_ROT), 1e-6f);
+        assertFalse(emote.isFinished(1000));
+    }
+
+    @Test
+    void endsAtTheStopTickOrTheEndTick() {
+        assertTrue(emote("\"endTick\":20").isFinished(20));
+        assertFalse(emote("\"endTick\":20").isFinished(19));
+        assertFalse(emote("\"endTick\":20,\"stopTick\":25").isFinished(24));
+        assertTrue(emote("\"endTick\":20,\"stopTick\":25").isFinished(25));
+    }
+
+    @Test
+    void aSecondKeyframeOnTheSameTickMakesTheTrackJump() {
+        EmoteAnimation emote = emote("\"endTick\":20,\"degrees\":false", move(0, "head", "roll", 0),
+                move(10, "head", "roll", 1), move(10, "head", "roll", 3), move(20, "head", "roll", 3));
+
+        assertEquals(0.5f, value(emote, 5, 0, ModelPose.HEAD, ModelPose.Z_ROT), 1e-6f);
+        assertEquals(3f, value(emote, 10, 0, ModelPose.HEAD, ModelPose.Z_ROT), 1e-6f);
+    }
+
+    @Test
+    void constantEasingHoldsUntilTheNextKeyframe() {
+        EmoteAnimation emote = emote("\"endTick\":20,\"degrees\":false",
+                "{\"tick\":0,\"easing\":\"CONSTANT\",\"head\":{\"yaw\":1}}", move(10, "head", "yaw", 2));
+
+        assertEquals(1f, value(emote, 9, 0.9f, ModelPose.HEAD, ModelPose.Y_ROT), 1e-6f);
+        assertEquals(2f, value(emote, 10, 0, ModelPose.HEAD, ModelPose.Y_ROT), 1e-6f);
+    }
+
+    @Test
+    void turnsAddWholeCirclesToTheAngleLeavingAKeyframe() {
+        EmoteAnimation emote = emote("\"endTick\":20,\"degrees\":false",
+                "{\"tick\":0,\"turn\":1,\"body\":{\"yaw\":0}}", move(10, "body", "yaw", 0));
+
+        assertEquals((float) Math.PI, value(emote, 5, 0, EmoteAnimation.WHOLE_BODY, ModelPose.Y_ROT), 1e-5f);
+    }
+
+    @Test
+    void torsoMovesTheBodyPartFromVersion3AndTheWholeBodyBefore() {
+        String move = move(0, "torso", "x", 1);
+        EmoteAnimation version3 = emote("", move);
+        EmoteAnimation version2 = EmoteAnimation.parse(new StringReader(
+                "{\"version\":2,\"emote\":{\"endTick\":20,\"moves\":[" + move + "]}}"));
+
+        assertEquals(1f, value(version3, 0, 0, ModelPose.BODY, ModelPose.X), 1e-6f);
+        assertTrue(Float.isNaN(value(version3, 0, 0, EmoteAnimation.WHOLE_BODY, ModelPose.X)));
+        assertEquals(1f, value(version2, 0, 0, EmoteAnimation.WHOLE_BODY, ModelPose.X), 1e-6f);
+    }
+
+    @Test
+    void listsWhatItDoesNotPlay() {
+        EmoteAnimation emote = emote("", move(0, "prop", "x", 1), move(0, "head", "bend", 1),
+                move(0, "rightArm", "scale", 1), "{\"tick\":0,\"easing\":\"INOUTSINE\",\"rightArm\":{\"bend\":1}}");
+
+        assertEquals(new TreeSet<String>(Arrays.asList("easing INOUTSINE", "head.bend", "prop", "rightArm.scale")),
+                emote.ignored());
+        assertEquals(DEGREE, value(emote, 0, 0, ModelPose.RIGHT_ARM, EmoteAnimation.BEND), 1e-6f);
+    }
+
+    @Test
+    void rejectsFilesThatAreNotEmotecraftEmotes() {
+        assertThrows(IllegalArgumentException.class, () -> EmoteAnimation.parse(new StringReader("{\"name\":\"x\"}")));
+        assertThrows(IllegalArgumentException.class, () -> EmoteAnimation.parse(
+                new StringReader("{\"version\":4,\"emote\":{\"endTick\":20,\"moves\":[]}}")));
+        assertThrows(IllegalArgumentException.class, () -> emote("\"endTick\":0"));
+        assertThrows(IllegalArgumentException.class, () -> emote("\"endTick\":20,\"isLoop\":true,\"returnTick\":21"));
+    }
+
+    @Test
+    void sampleBlendsTowardTheEmoteAndKeepsWhatItLeavesAlone() {
+        EmoteAnimation emote = emote("\"endTick\":20,\"degrees\":false", move(0, "head", "pitch", 1),
+                move(0, "leftLeg", "bend", 0.5), move(0, "body", "z", 0.25));
+        EmoteSample sample = new EmoteSample();
+        emote.sample(0, 0, sample.values);
+        ModelPose pose = new ModelPose();
+        pose.read(ModelPose.HEAD, 0, 0, 0, 0.2f, 0.7f, 0);
+        float[] bends = {9, 9, 9, 9};
+
+        sample.applyTo(pose, 0.5f);
+
+        assertEquals(0.6f, pose.get(ModelPose.HEAD, ModelPose.X_ROT), 1e-6f);
+        assertEquals(0.7f, pose.get(ModelPose.HEAD, ModelPose.Y_ROT), 1e-6f);
+        assertTrue(sample.bends(0.5f, bends));
+        assertEquals(Arrays.toString(new float[] {0, 0, 0, 0.25f}), Arrays.toString(bends));
+        assertEquals(0.125f, sample.wholeBody(ModelPose.Z, 0.5f), 1e-6f);
+        assertEquals(0f, sample.wholeBody(ModelPose.Y_ROT, 0.5f), 0f);
+    }
+
+    @Test
+    void sampleWithoutBendsSaysSo() {
+        EmoteSample sample = new EmoteSample();
+        emote("", move(0, "head", "pitch", 1)).sample(0, 0, sample.values);
+
+        assertFalse(sample.bends(1f, new float[4]));
+    }
+}
