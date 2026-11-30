@@ -3,16 +3,24 @@ package cc.recte.forge.effects;
 import cc.recte.module.impl.effect.EffectWorld;
 import cc.recte.module.impl.effect.Effects;
 import cc.recte.module.impl.effect.PlayerState;
+import cc.recte.module.impl.effect.VanillaParticle;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.multiplayer.WorldClient;
+import net.minecraft.util.EnumParticleTypes;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /** The loaded world as effects see it. Fed by the effect mixins on the client thread. */
 public final class ForgeEffectWorld implements EffectWorld {
     public static final ForgeEffectWorld INSTANCE = new ForgeEffectWorld();
 
     private final PlayerState player = new PlayerState();
+    private final List<AxisAlignedBB> boxes = new ArrayList<AxisAlignedBB>();
     private WorldClient world;
     private int playerId;
     private boolean jumped;
@@ -117,5 +125,47 @@ public final class ForgeEffectWorld implements EffectWorld {
     @Override
     public boolean canSeeSky(int x, int y, int z) {
         return world.canSeeSky(new BlockPos(x, y, z));
+    }
+
+    @Override
+    public void collisionBoxes(int x, int y, int z, BoxConsumer consumer) {
+        BlockPos pos = new BlockPos(x, y, z);
+        if (!world.isBlockLoaded(pos)) {
+            return;
+        }
+        IBlockState state = world.getBlockState(pos);
+        if (state.getMaterial().isLiquid()) {
+            return;
+        }
+        boxes.clear();
+        state.addCollisionBoxToList(world, pos, new AxisAlignedBB(x, y, z, x + 1, y + 1, z + 1), boxes,
+                Minecraft.getMinecraft().player, false);
+        for (AxisAlignedBB box : boxes) {
+            consumer.box(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
+        }
+    }
+
+    /** 1.12.2 has no soul fire particle: flames stand in. */
+    @Override
+    public void spawnParticle(VanillaParticle particle, double x, double y, double z, double vx, double vy, double vz) {
+        EnumParticleTypes type;
+        switch (particle) {
+            case CLOUD:
+                type = EnumParticleTypes.CLOUD;
+                break;
+            case END_ROD:
+                type = EnumParticleTypes.END_ROD;
+                break;
+            case CRIT:
+                type = EnumParticleTypes.CRIT;
+                break;
+            case HAPPY_VILLAGER:
+                type = EnumParticleTypes.VILLAGER_HAPPY;
+                break;
+            default:
+                type = EnumParticleTypes.FLAME;
+                break;
+        }
+        Minecraft.getMinecraft().effectRenderer.spawnEffectParticle(type.getParticleID(), x, y, z, vx, vy, vz);
     }
 }

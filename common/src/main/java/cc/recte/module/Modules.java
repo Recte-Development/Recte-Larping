@@ -1,6 +1,7 @@
 package cc.recte.module;
 
 import cc.recte.module.impl.AmbientParticles;
+import cc.recte.module.impl.JumpFx;
 
 /** Every module, in click GUI order. */
 public final class Modules {
@@ -9,5 +10,6 @@ public final class Modules {
 
     public static void registerAll(ModuleManager manager) {
         manager.register(new AmbientParticles());
+        manager.register(new JumpFx());
     }
 }
