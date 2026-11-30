@@ -23,11 +23,12 @@ import java.util.List;
  * of an Inter line also goes to vanilla, invisible and stretched over the place Inter draws it.
  */
 public final class ChatRendering {
-    public static final ChatText TEXT = new ChatText((run, part) ->
+    private static final ChatText TEXT = new ChatText((run, part) ->
             Minecraft.getInstance().font.getSplitter().stringWidth(FormattedText.of(part, (Style) run.style())));
 
     private static GuiGraphics graphics;
     private static GuiGraphicsRenderer renderer;
+    private static StringSplitter gameSplitter;
     private static StringSplitter interSplitter;
     private static boolean wrappingInter;
 
@@ -74,7 +75,8 @@ public final class ChatRendering {
         if (!wrappingInter) {
             return vanilla;
         }
-        if (interSplitter == null) {
+        if (vanilla != gameSplitter) {
+            gameSplitter = vanilla;
             StringSplitter.WidthProvider game = ((StringSplitterAccessor) vanilla).recte$misc$widthProvider();
             interSplitter = new StringSplitter((codePoint, style) -> {
                 float inter = FontDescription.DEFAULT.equals(style.getFont())
