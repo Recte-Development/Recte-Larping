@@ -59,7 +59,7 @@ public final class LoadingScreen {
 
         int glowSize = Math.min(Math.min(width, height), logoSize * 2);
         Shapes.radialGlow(canvas, logoCenterX, logoCenterY, glowSize / 2f,
-                Colors.withAlpha(0xFFEAF2FF, 0.2 * brand * logoAlpha), 10,
+                Colors.withAlpha(0xFFEAF2FF, 0.2 * brand * logoAlpha), 24,
                 distance -> Math.exp(-Math.pow(distance / 0.3, 1.4)));
         float shownSize = (float) (logoSize * logoScale);
         canvas.texture(logo, logoCenterX - shownSize / 2f, logoCenterY - shownSize / 2f, shownSize, shownSize,

@@ -70,7 +70,7 @@ public final class Shapes {
 
     /**
      * A one-unit outline whose color runs from top to bottom: the fainter color all around, then the stronger one
-     * laid over the half and the quarter nearest its edge, clipped, so no seams open between bands.
+     * laid over four shrinking bands from its own edge, clipped, so the steps meet without seams.
      */
     public static void rim(Canvas canvas, float x, float y, float width, float height, float radius,
                            int topArgb, int bottomArgb) {
@@ -82,10 +82,13 @@ public final class Shapes {
             return;
         }
         double base = Colors.alpha(faint) / 255.0;
-        double middle = (Colors.alpha(faint) + Colors.alpha(strong)) / 2.0 / 255.0;
         double full = Colors.alpha(strong) / 255.0;
-        overlayBand(canvas, x, y, width, height, radius, strong, topStronger, 0.5f, over(base, middle));
-        overlayBand(canvas, x, y, width, height, radius, strong, topStronger, 0.25f, over(middle, full));
+        double previous = base;
+        for (int step = 1; step <= 4; step++) {
+            double level = base + (full - base) * step / 4.0;
+            overlayBand(canvas, x, y, width, height, radius, strong, topStronger, 1f - step / 5f, over(previous, level));
+            previous = level;
+        }
     }
 
     private static void overlayBand(Canvas canvas, float x, float y, float width, float height, float radius,
