@@ -1,6 +1,7 @@
 package cc.recte;
 
 import cc.recte.config.Config;
+import cc.recte.event.AttackEvent;
 import cc.recte.event.EventBus;
 import cc.recte.event.HudRenderEvent;
 import cc.recte.event.KeyEvent;
@@ -109,6 +110,19 @@ public final class Recte {
                 module.onMouseButton(button, pressed);
             }
         }
+    }
+
+    /**
+     * The local player hit an entity: platforms call this from their attack hook, with the target's bounding-box
+     * center, so hit effects and sounds can react.
+     */
+    public static void onAttack(boolean targetIsPlayer, double x, double y, double z) {
+        for (Module module : MODULES.all()) {
+            if (module.isEnabled()) {
+                module.onAttack(targetIsPlayer, x, y, z);
+            }
+        }
+        EVENTS.post(new AttackEvent(targetIsPlayer, x, y, z));
     }
 
     /** Every frame while the in-game HUD is drawn (not while it is hidden with F1). */

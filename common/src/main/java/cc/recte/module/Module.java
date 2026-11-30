@@ -102,6 +102,15 @@ public abstract class Module {
     public void onMouseButton(int button, boolean pressed) {
     }
 
+    /** The local player hit an entity while enabled; see {@link cc.recte.Recte#onAttack}. */
+    public void onAttack(boolean targetIsPlayer, double x, double y, double z) {
+    }
+
+    /** A short state line the click GUI shows under the module, such as "Loading..."; empty for none. */
+    public String status() {
+        return "";
+    }
+
     protected final <S extends Setting<?>> S add(S setting) {
         settings.add(setting);
         setting.onChange(this::notifyChanged);
