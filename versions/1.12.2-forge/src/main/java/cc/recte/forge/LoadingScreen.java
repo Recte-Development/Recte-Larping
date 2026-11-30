@@ -10,6 +10,8 @@ import net.minecraftforge.fml.common.ProgressManager;
 import org.lwjgl.opengl.Display;
 
 import java.util.Iterator;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.LockSupport;
 
 /**
  * Draws {@link Recte#renderLoadingScreen} while the game starts: the window's first frame on the client thread,
@@ -21,6 +23,10 @@ public final class LoadingScreen {
     private static final Fonts FONTS = new AtlasFonts();
     /** A running step fills 63% of its share in this time. */
     private static final double STEP_EASING_NANOS = 3e9;
+    private static final long COMPLETE_WAIT_NANOS = TimeUnit.MILLISECONDS.toNanos(250);
+    // Set by the client thread, read by the splash thread, and the other way around.
+    private static volatile boolean complete;
+    private static volatile boolean completeShown;
     private static SplashRenderer renderer;
     private static Texture logo;
     private static float progress;
@@ -39,7 +45,8 @@ public final class LoadingScreen {
 
     /** Draws a frame into the back buffer, restoring the GL state it changes. */
     public static void draw() {
-        progress = Math.max(progress, loadingProgress());
+        boolean finishing = complete;
+        progress = finishing ? 1 : Math.max(progress, loadingProgress());
         int displayWidth = Display.getWidth();
         int displayHeight = Display.getHeight();
         int scaleFactor = scaleFactor(displayWidth, displayHeight);
@@ -53,6 +60,21 @@ public final class LoadingScreen {
         Recte.renderLoadingScreen(renderer, FONTS, logo, (displayWidth + scaleFactor - 1) / scaleFactor,
                 (displayHeight + scaleFactor - 1) / scaleFactor, progress);
         renderer.endFrame();
+        if (finishing) {
+            completeShown = true;
+        }
+    }
+
+    /**
+     * Marks loading done just before Forge stops its splash thread, and waits on the client thread until that
+     * thread has drawn a frame at full progress, or a quarter second if it does not get to.
+     */
+    public static void complete() {
+        complete = true;
+        long start = System.nanoTime();
+        while (!completeShown && System.nanoTime() - start < COMPLETE_WAIT_NANOS) {
+            LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(1));
+        }
     }
 
     /** Deletes the textures once loading is over, with the window's context current. */
