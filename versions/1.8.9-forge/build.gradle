@@ -41,6 +41,15 @@ dependencies {
     implementation project(":common")
     // Forge 1.8.9 ships no Mixin. 0.7.11 is the last line that runs on its LaunchWrapper and ASM 5, so the jar carries it.
     shade("org.spongepowered:mixin:0.7.11-SNAPSHOT") { transitive = false }
+
+    // JUnit 5.10 is the last line that runs on Java 8.
+    testImplementation platform("org.junit:junit-bom:5.10.3")
+    testImplementation "org.junit.jupiter:junit-jupiter"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+tasks.named("test") {
+    useJUnitPlatform()
 }
 
 processResources {
