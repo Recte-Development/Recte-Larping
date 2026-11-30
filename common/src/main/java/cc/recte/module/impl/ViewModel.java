@@ -16,9 +16,10 @@ import cc.recte.setting.Setting;
 public final class ViewModel extends Module {
     private static ViewModel instance;
 
-    private final Hand main = new Hand("Main", "main hand", () -> true);
+    private final Hand main = new Hand("Main", "main hand", "Main hand", () -> true);
     // 1.8.9 predates the offhand.
-    private final Hand off = new Hand("Off", "offhand", () -> !"1.8.9".equals(Recte.platform().minecraftVersion()));
+    private final Hand off = new Hand("Off", "offhand", "Offhand",
+            () -> !"1.8.9".equals(Recte.platform().minecraftVersion()));
     private final NumberSetting swingSpeed = add(new NumberSetting("Swing Speed",
             "How fast your hits animate. 1 is normal, lower is slower, higher is faster", 1, 0.25, 3, 0.25));
     private final ChatHandEditor chatEditor = new ChatHandEditor(this, new HandBounds(System::nanoTime));
@@ -28,6 +29,7 @@ public final class ViewModel extends Module {
         super("ViewModel", "Resize, move and rotate the item in each hand and change swing speed. You can drag the "
                 + "hands around while chat is open", Category.COSMETICS);
         swingSpeed.displayAs("Speed");
+        swingSpeed.inSection("Swing");
         instance = this;
     }
 
@@ -137,9 +139,11 @@ public final class ViewModel extends Module {
         final NumberSetting pitch;
         final NumberSetting yaw;
         final NumberSetting roll;
+        private final String section;
         private final Setting.Condition visible;
 
-        Hand(String prefix, String name, Setting.Condition visible) {
+        Hand(String prefix, String name, String section, Setting.Condition visible) {
+            this.section = section;
             this.visible = visible;
             scale = number(prefix + " Scale", "Size", "Size of the " + name + " item or arm", 1, 0.1, 2, 0.05);
             x = number(prefix + " X", "Sideways", "Positive moves the " + name + " outward", 0, -2.5, 2.5, 0.01);
@@ -155,6 +159,7 @@ public final class ViewModel extends Module {
             NumberSetting setting = add(new NumberSetting(name, description, defaultValue, min, max, step));
             setting.displayAs(label);
             setting.visibleWhen(visible);
+            setting.inSection(section);
             return setting;
         }
     }
