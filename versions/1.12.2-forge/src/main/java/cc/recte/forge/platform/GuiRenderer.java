@@ -1,13 +1,22 @@
 package cc.recte.forge.platform;
 
+import cc.recte.platform.EffectView;
+import cc.recte.platform.ItemView;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.client.renderer.RenderItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.potion.Potion;
+import net.minecraft.potion.PotionEffect;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 
 /**
@@ -20,6 +29,11 @@ public final class GuiRenderer extends GlRenderer {
     private static final int COLORED_STRIDE = 12;
     private static final int TEXTURED_STRIDE = 20;
     private static final boolean LITTLE_ENDIAN = ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN;
+    /** The depth RenderItem centers GUI items at, in front of the screen's plane, while its zLevel is 0. */
+    private static final float ITEM_DEPTH = 100;
+    private final VanillaTexture statusIcons = new VanillaTexture(Minecraft.getMinecraft().getTextureManager(),
+            GuiContainer.INVENTORY_BACKGROUND, 256, 256);
+    private final FloatBuffer matrix = BufferUtils.createFloatBuffer(16);
     private ByteBuffer vertices = BufferUtils.createByteBuffer(1 << 20);
     private IntBuffer words = vertices.asIntBuffer();
     private int vertexCount;
@@ -33,6 +47,65 @@ public final class GuiRenderer extends GlRenderer {
 
     public void endFrame() {
         finishFrame();
+    }
+
+    /**
+     * Draws as vanilla's hotbar does, through GL's matrix stack. Block models need depth testing to cover their far
+     * faces with their near ones; their depth is cleared afterwards, so drawing over the item later is not hidden.
+     */
+    @Override
+    public void item(ItemView item, float x, float y, float size) {
+        if (size <= 0) {
+            return;
+        }
+        flush();
+        Minecraft minecraft = Minecraft.getMinecraft();
+        ItemStack stack = ((ForgeItemView) item).stack();
+        RenderItem renderItem = minecraft.getRenderItem();
+        // GlStateManager keeps its depth state private, and the overlays below turn depth testing on regardless.
+        boolean depthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        GlStateManager.enableDepth();
+        RenderHelper.enableGUIStandardItemLighting();
+        GlStateManager.pushMatrix();
+        transformMatrix(matrix, x, y, size / 16, ITEM_DEPTH);
+        GlStateManager.multMatrix(matrix);
+        renderItem.renderItemAndEffectIntoGUI(minecraft.player, stack, 0, 0);
+        renderItem.renderItemOverlays(minecraft.fontRenderer, stack, 0, 0);
+        GlStateManager.popMatrix();
+        RenderHelper.disableStandardItemLighting();
+        clearDepth(screenBounds(x, y, size, size));
+        if (!depthTest) {
+            GlStateManager.disableDepth();
+        }
+        restoreState();
+    }
+
+    /**
+     * Vanilla effects take their icon from the inventory sheet. Mods' effects may draw their own, as the HUD lets them,
+     * into the 24 pixel box around that 18 pixel icon.
+     */
+    @Override
+    public void effectIcon(EffectView effect, float x, float y, float size) {
+        if (size <= 0) {
+            return;
+        }
+        PotionEffect potionEffect = ((ForgeEffectView) effect).effect();
+        Potion potion = potionEffect.getPotion();
+        if (potion.hasStatusIcon()) {
+            int index = potion.getStatusIconIndex();
+            float u = index % 8 * 18 / 256f;
+            float v = (198 + index / 8 * 18) / 256f;
+            texture(statusIcons, x, y, size, size, u, v, u + 18 / 256f, v + 18 / 256f, 0xFFFFFFFF);
+        }
+        flush();
+        float scale = size / 18;
+        GlStateManager.pushMatrix();
+        transformMatrix(matrix, x - 3 * scale, y - 3 * scale, scale, 0);
+        GlStateManager.multMatrix(matrix);
+        GlStateManager.enableBlend();
+        potion.renderHUDEffect(potionEffect, Minecraft.getMinecraft().ingameGUI, 0, 0, 0, 1);
+        GlStateManager.popMatrix();
+        restoreState();
     }
 
     @Override
@@ -101,18 +174,23 @@ public final class GuiRenderer extends GlRenderer {
         if (texture != 0) {
             GlStateManager.glDisableClientState(GL11.GL_TEXTURE_COORD_ARRAY);
         }
-        GlStateManager.shadeModel(GL11.GL_FLAT);
-        GlStateManager.enableTexture2D();
-        GlStateManager.disableBlend();
-        GlStateManager.enableAlpha();
-        // The color array leaves GL's current color undefined, so GlStateManager's cache must not skip resetting it.
-        GlStateManager.resetColor();
-        GlStateManager.color(1, 1, 1, 1);
+        restoreState();
     }
 
     @Override
     protected void bindTexture(int texture) {
         GlStateManager.bindTexture(texture);
+    }
+
+    /** Leaves GL state as the class comment says batches do. */
+    private static void restoreState() {
+        GlStateManager.shadeModel(GL11.GL_FLAT);
+        GlStateManager.enableTexture2D();
+        GlStateManager.disableBlend();
+        GlStateManager.enableAlpha();
+        // Color arrays leave GL's current color undefined, so GlStateManager's cache must not skip resetting it.
+        GlStateManager.resetColor();
+        GlStateManager.color(1, 1, 1, 1);
     }
 
     private void reserve(int count) {

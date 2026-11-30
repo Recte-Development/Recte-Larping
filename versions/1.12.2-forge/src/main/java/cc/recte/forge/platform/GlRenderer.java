@@ -12,6 +12,7 @@ import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL14;
 
 import java.awt.image.BufferedImage;
+import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -271,6 +272,40 @@ abstract class GlRenderer implements Renderer {
     public void popTransform() {
         float[] saved = transforms.pop();
         setTransform(saved[0], saved[1], saved[2], saved[3], saved[4], saved[5]);
+    }
+
+    /**
+     * Puts the current transform, followed by a move to (x, y) and a uniform scale, into the buffer as a column-major
+     * 4x4 matrix for {@code glMultMatrix}, for drawing that goes through GL's matrix stack instead of this renderer's
+     * vertices. Depth scales as much as the drawing grows, around depth pivotZ, so 3D item models keep their
+     * proportions and lighting at the depth vanilla gives them.
+     */
+    protected final void transformMatrix(FloatBuffer matrix, float x, float y, float scale, float pivotZ) {
+        float depthScale = (float) Math.sqrt(Math.abs(a * d - b * c)) * scale;
+        matrix.clear();
+        matrix.put(a * scale).put(b * scale).put(0).put(0);
+        matrix.put(c * scale).put(d * scale).put(0).put(0);
+        matrix.put(0).put(0).put(depthScale).put(0);
+        matrix.put(a * x + c * y + e).put(b * x + d * y + f).put(pivotZ * (1 - depthScale)).put(1);
+        matrix.flip();
+    }
+
+    /** The framebuffer pixels the rectangle covers under the current transform: left, top, right, bottom. */
+    protected final int[] screenBounds(float x, float y, float width, float height) {
+        float originX = a * x + c * y + e;
+        float originY = b * x + d * y + f;
+        return new int[] {
+                (int) Math.floor((originX + Math.min(0, a * width) + Math.min(0, c * height)) * scaleFactor),
+                (int) Math.floor((originY + Math.min(0, b * width) + Math.min(0, d * height)) * scaleFactor),
+                (int) Math.ceil((originX + Math.max(0, a * width) + Math.max(0, c * height)) * scaleFactor),
+                (int) Math.ceil((originY + Math.max(0, b * width) + Math.max(0, d * height)) * scaleFactor)};
+    }
+
+    /** Clears depth within the framebuffer pixels, then limits drawing to the current clip again. */
+    protected final void clearDepth(int[] bounds) {
+        scissor(bounds);
+        GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+        scissor(clips.peek());
     }
 
     /** Deletes the font page textures, for renderers whose textures GlStateManager never bound. */
