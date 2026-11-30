@@ -1,0 +1,11 @@
+[
+  {
+    "modid": "recte",
+    "name": "Recte",
+    "description": "Custom main menu, loading screen, click GUI, and cosmetic and visual modules.",
+    "version": "${version}",
+    "mcversion": "1.12.2",
+    "url": "https://recte.cc",
+    "authorList": ["Recte Development"]
+  }
+]

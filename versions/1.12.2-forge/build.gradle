@@ -1,0 +1,65 @@
+plugins {
+    id "java"
+    id "xyz.wagyourtail.unimined" version "1.4.1"
+}
+
+evaluationDependsOn(":common")
+
+base {
+    archivesName = "recte-1.12.2-forge"
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(8)
+    }
+}
+
+repositories {
+    maven { url = "https://repo.spongepowered.org/maven" }
+    mavenCentral()
+}
+
+unimined.minecraft {
+    version project.minecraft_version
+    mappings {
+        searge()
+        mcp("stable", project.mcp_version)
+    }
+    minecraftForge {
+        loader project.forge_version
+        mixinConfig "recte.mixins.json"
+    }
+}
+
+configurations {
+    shade
+    implementation.extendsFrom shade
+}
+
+dependencies {
+    implementation project(":common")
+    // Forge 1.12.2 ships no Mixin. 0.7.11 is the last line that runs on its LaunchWrapper and ASM 5, so the jar carries it.
+    shade("org.spongepowered:mixin:0.7.11-SNAPSHOT") { transitive = false }
+}
+
+processResources {
+    inputs.property "version", project.version
+    filesMatching("mcmod.info") {
+        expand "version": project.version
+    }
+}
+
+jar {
+    from(project(":common").sourceSets.main.output)
+    from({ configurations.shade.collect { zipTree(it) } }) {
+        exclude "META-INF/*.SF", "META-INF/*.RSA", "META-INF/*.DSA", "META-INF/MANIFEST.MF"
+    }
+    manifest.attributes(
+        "TweakClass": "org.spongepowered.asm.launch.MixinTweaker",
+        "TweakOrder": "0",
+        "MixinConfigs": "recte.mixins.json",
+        "FMLCorePluginContainsFMLMod": "true",
+        "ForceLoadAsMod": "true"
+    )
+}

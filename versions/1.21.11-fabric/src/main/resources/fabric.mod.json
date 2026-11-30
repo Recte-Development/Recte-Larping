@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "recte",
+  "version": "${version}",
+  "name": "Recte",
+  "description": "Custom main menu, loading screen, click GUI, and cosmetic and visual modules.",
+  "authors": ["Recte Development"],
+  "contact": {
+    "homepage": "https://recte.cc"
+  },
+  "environment": "client",
+  "entrypoints": {
+    "client": ["cc.recte.fabric.RecteFabric"]
+  },
+  "mixins": ["recte.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

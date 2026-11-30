@@ -1,0 +1,23 @@
+# Gradle
+build/
+.gradle/
+run/
+
+# IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+bin/
+out/
+
+# Local copies of decompiled or reference source
+decompiled/
+reference/
+
+# Worker worktrees
+.worktrees/

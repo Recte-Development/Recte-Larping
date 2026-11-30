@@ -1,0 +1,19 @@
+plugins {
+    id "java-library"
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(8)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // The versions Minecraft 1.8.9 ships; 1.12.2 and 1.21.11 provide newer, compatible releases at runtime.
+    compileOnlyApi "com.google.code.gson:gson:2.2.4"
+    compileOnlyApi "org.apache.logging.log4j:log4j-api:2.0-beta9"
+}
