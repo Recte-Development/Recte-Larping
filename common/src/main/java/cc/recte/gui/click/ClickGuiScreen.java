@@ -1,6 +1,7 @@
 package cc.recte.gui.click;
 
 import cc.recte.Recte;
+import cc.recte.config.Config;
 import cc.recte.gui.UiScreen;
 import cc.recte.gui.anim.Animation;
 import cc.recte.gui.menu.MenuBackdrop;
@@ -11,6 +12,7 @@ import cc.recte.gui.widget.ScrollContainer;
 import cc.recte.gui.widget.TextField;
 import cc.recte.module.Category;
 import cc.recte.module.Module;
+import cc.recte.module.ModuleManager;
 import cc.recte.platform.FontRole;
 import cc.recte.platform.Keys;
 import cc.recte.platform.Platform;
@@ -37,7 +39,9 @@ public final class ClickGuiScreen extends UiScreen {
     private static final String STATE_TAB = "tab";
     private static final String STATE_SCROLL = "scroll";
 
-    private final Platform platform = Recte.platform();
+    private final Platform platform;
+    private final Config config;
+    private final ModuleManager modules;
     private final TextField search;
     private final Inspector inspector;
     private final ScrollContainer list = new ScrollContainer(Theme.SCROLL_STEP);
@@ -65,13 +69,20 @@ public final class ClickGuiScreen extends UiScreen {
     private boolean dropNextCharacter;
 
     public ClickGuiScreen() {
+        this(Recte.platform(), Recte.config(), Recte.modules());
+    }
+
+    ClickGuiScreen(Platform platform, Config config, ModuleManager modules) {
+        this.platform = platform;
+        this.config = config;
+        this.modules = modules;
         search = new TextField(platform.input(), platform.fonts(), "Search modules...", true, 256);
         search.setOnChange(query -> showCards());
         inspector = new Inspector(platform.input(), platform.fonts(), this::deselect);
         for (Category category : Category.values()) {
             navigation.put(category, new NavItem());
         }
-        JsonObject state = Recte.config().gui();
+        JsonObject state = config.gui();
         tab = savedTab(state.get(STATE_TAB));
         showCards();
         JsonElement scroll = state.get(STATE_SCROLL);
@@ -122,8 +133,7 @@ public final class ClickGuiScreen extends UiScreen {
     /** The modules the list shows: the tab's in registration order, or every match while searching. */
     private void showCards() {
         String query = search.text();
-        List<Module> shown = query.trim().isEmpty() ? Recte.modules().byCategory(tab)
-                : search(Recte.modules().all(), query);
+        List<Module> shown = query.trim().isEmpty() ? modules.byCategory(tab) : search(modules.all(), query);
         cards.clear();
         for (Module module : shown) {
             ModuleCard card = cardsByModule.get(module);
@@ -428,6 +438,10 @@ public final class ClickGuiScreen extends UiScreen {
         return (layout.wide || selected == null) && list.mouseScrolled(x, y, amount);
     }
 
+    /**
+     * Escape undoes one thing at a time, as in the reference: an open popup (or a widget holding the keyboard),
+     * then an active search, focused or not, then the selected module, then the GUI itself.
+     */
     @Override
     public boolean keyPressed(int key) {
         if (closing) {
@@ -439,20 +453,20 @@ public final class ClickGuiScreen extends UiScreen {
             dropNextCharacter = capturing && !inspector.capturesKeyboard();
             return true;
         }
-        if (search.isFocused()) {
-            if (key == Keys.ESCAPE) {
-                search.blur();
-            } else {
-                search.keyPressed(key);
-            }
-            return true;
-        }
         if (key == Keys.ESCAPE) {
-            if (selected != null) {
+            if (search.isFocused() || !search.text().isEmpty()) {
+                search.setText("");
+                search.blur();
+                showCards();
+            } else if (selected != null) {
                 deselect();
             } else {
                 startClosing();
             }
+            return true;
+        }
+        if (search.isFocused()) {
+            search.keyPressed(key);
             return true;
         }
         int clickGuiKey = platform.clickGuiKey();
@@ -484,10 +498,10 @@ public final class ClickGuiScreen extends UiScreen {
 
     @Override
     public void removed() {
-        JsonObject state = Recte.config().gui();
+        JsonObject state = config.gui();
         state.addProperty(STATE_TAB, tab.name());
         state.addProperty(STATE_SCROLL, list.target());
-        Recte.config().markDirty();
+        config.markDirty();
     }
 
     /** A sidebar tab: its icon and name, a hover wash, a glass pill while selected, a flash when pressed. */

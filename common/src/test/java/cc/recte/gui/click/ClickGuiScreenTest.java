@@ -1,0 +1,287 @@
+package cc.recte.gui.click;
+
+import cc.recte.config.Config;
+import cc.recte.gui.UiScreen;
+import cc.recte.module.Category;
+import cc.recte.module.Module;
+import cc.recte.module.ModuleManager;
+import cc.recte.platform.FontRole;
+import cc.recte.platform.Fonts;
+import cc.recte.platform.Input;
+import cc.recte.platform.Keys;
+import cc.recte.platform.Platform;
+import cc.recte.platform.Renderer;
+import cc.recte.platform.ScreenBridge;
+import cc.recte.platform.Texture;
+import cc.recte.platform.Textures;
+import cc.recte.platform.VanillaScreen;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ClickGuiScreenTest {
+    /** Long enough for the open, close and inspector animations to finish. */
+    private static final long SETTLE_MILLIS = 350;
+
+    @TempDir
+    Path configDir;
+    private final List<String> drawnText = new ArrayList<String>();
+    private int closes;
+
+    @Test
+    void escapeClearsASearchThatLostFocusBeforeClosing() throws InterruptedException {
+        ClickGuiScreen screen = open();
+        type(screen, "zz");
+        screen.mouseClicked(2, 2, 0);
+        renderFor(screen, 20);
+        assertTrue(drawnText.contains("No matches"));
+
+        assertTrue(screen.keyPressed(Keys.ESCAPE));
+        renderFor(screen, SETTLE_MILLIS);
+        assertFalse(drawnText.contains("No matches"));
+        assertTrue(drawnText.contains("Fog"));
+        assertEquals(0, closes);
+
+        assertTrue(screen.keyPressed(Keys.ESCAPE));
+        renderFor(screen, SETTLE_MILLIS);
+        assertEquals(1, closes);
+    }
+
+    @Test
+    void escapeClearsTheSearchThenTheSelectionThenCloses() throws InterruptedException {
+        ClickGuiScreen screen = open();
+        type(screen, "fo");
+        renderFor(screen, 20);
+        // The first card's middle: the window starts 396 units in, its first row 186 down, 0.8 GUI pixels per unit.
+        screen.mouseClicked((396 + 100) * 0.8f, (186 + 14) * 0.8f, 0);
+        renderFor(screen, SETTLE_MILLIS);
+        assertTrue(drawnText.contains("Disabled"));
+
+        screen.keyPressed(Keys.ESCAPE);
+        renderFor(screen, SETTLE_MILLIS);
+        assertTrue(drawnText.contains("Disabled"));
+
+        screen.keyPressed(Keys.ESCAPE);
+        renderFor(screen, SETTLE_MILLIS);
+        assertFalse(drawnText.contains("Disabled"));
+        assertEquals(0, closes);
+
+        screen.keyPressed(Keys.ESCAPE);
+        renderFor(screen, SETTLE_MILLIS);
+        assertEquals(1, closes);
+    }
+
+    private ClickGuiScreen open() throws InterruptedException {
+        ModuleManager modules = new ModuleManager();
+        modules.register(new Module("Fog", "Thins the fog", Category.VISUALS) {
+        });
+        Config config = new Config(configDir.resolve("config.json"), modules, () -> 0L);
+        ClickGuiScreen screen = new ClickGuiScreen(platform(), config, modules);
+        screen.resize(960, 540);
+        renderFor(screen, SETTLE_MILLIS);
+        return screen;
+    }
+
+    private static void type(ClickGuiScreen screen, String text) {
+        for (char character : text.toCharArray()) {
+            screen.charTyped(character);
+        }
+    }
+
+    /** Draws frames for about {@code millis} of wall-clock time; {@link #drawnText} keeps the last frame's text. */
+    private void renderFor(ClickGuiScreen screen, long millis) throws InterruptedException {
+        long end = System.nanoTime() + millis * 1_000_000L;
+        do {
+            drawnText.clear();
+            screen.render(renderer, -1f, -1f, 0f);
+            Thread.sleep(10);
+        } while (System.nanoTime() < end && closes == 0);
+    }
+
+    private final Renderer renderer = new Renderer() {
+        @Override
+        public void rect(float x, float y, float width, float height, int argb) {
+        }
+
+        @Override
+        public void verticalGradient(float x, float y, float width, float height, int topArgb, int bottomArgb) {
+        }
+
+        @Override
+        public void horizontalGradient(float x, float y, float width, float height, int leftArgb, int rightArgb) {
+        }
+
+        @Override
+        public void roundedRect(float x, float y, float width, float height, float radius, int argb) {
+        }
+
+        @Override
+        public void roundedOutline(float x, float y, float width, float height, float radius, float thickness,
+                                   int argb) {
+        }
+
+        @Override
+        public void circle(float centerX, float centerY, float radius, int argb) {
+        }
+
+        @Override
+        public void texture(Texture texture, float x, float y, float width, float height, int tintArgb) {
+        }
+
+        @Override
+        public void texture(Texture texture, float x, float y, float width, float height,
+                            float u0, float v0, float u1, float v1, int tintArgb) {
+        }
+
+        @Override
+        public void text(FontRole font, String text, float x, float y, int argb, boolean shadow) {
+            drawnText.add(text);
+        }
+
+        @Override
+        public void pushClip(float x, float y, float width, float height) {
+        }
+
+        @Override
+        public void popClip() {
+        }
+
+        @Override
+        public void pushTransform() {
+        }
+
+        @Override
+        public void translate(float x, float y) {
+        }
+
+        @Override
+        public void scale(float x, float y) {
+        }
+
+        @Override
+        public void popTransform() {
+        }
+    };
+
+    private Platform platform() {
+        final Texture logo = new Texture() {
+            @Override
+            public int width() {
+                return 64;
+            }
+
+            @Override
+            public int height() {
+                return 64;
+            }
+        };
+        final Fonts fonts = new Fonts() {
+            @Override
+            public float width(FontRole font, String text) {
+                return text.length() * 5f;
+            }
+
+            @Override
+            public float lineHeight(FontRole font) {
+                return 10f;
+            }
+        };
+        final Input input = new Input() {
+            @Override
+            public boolean isKeyDown(int key) {
+                return false;
+            }
+
+            @Override
+            public String clipboard() {
+                return "";
+            }
+
+            @Override
+            public void setClipboard(String text) {
+            }
+        };
+        final ScreenBridge screens = new ScreenBridge() {
+            @Override
+            public void open(UiScreen screen) {
+            }
+
+            @Override
+            public void close() {
+                closes++;
+            }
+
+            @Override
+            public void openVanilla(VanillaScreen screen) {
+            }
+
+            @Override
+            public boolean supports(VanillaScreen screen) {
+                return false;
+            }
+
+            @Override
+            public void quitGame() {
+            }
+
+            /** In a world, so the screen draws no menu backdrop. */
+            @Override
+            public boolean isInWorld() {
+                return true;
+            }
+        };
+        return new Platform() {
+            @Override
+            public String minecraftVersion() {
+                return "1.21.11";
+            }
+
+            @Override
+            public Path configDir() {
+                return configDir;
+            }
+
+            @Override
+            public Fonts fonts() {
+                return fonts;
+            }
+
+            @Override
+            public Textures textures() {
+                return path -> logo;
+            }
+
+            @Override
+            public Input input() {
+                return input;
+            }
+
+            @Override
+            public ScreenBridge screens() {
+                return screens;
+            }
+
+            @Override
+            public int fps() {
+                return 60;
+            }
+
+            @Override
+            public float guiScale() {
+                return 2f;
+            }
+
+            @Override
+            public int clickGuiKey() {
+                return Keys.RIGHT_SHIFT;
+            }
+        };
+    }
+}
