@@ -38,6 +38,8 @@
     "module.effects.ItemLayerMixin",
     "module.effects.JumpMixin",
     "module.effects.TeleportMixin",
+    "module.lyrics.GameRendererAccessor",
+    "module.lyrics.LyricsBootstrapMixin",
     "module.misc.CameraMixin",
     "module.misc.ChatComponentMixin",
     "module.misc.ChatLineConsumerMixin",

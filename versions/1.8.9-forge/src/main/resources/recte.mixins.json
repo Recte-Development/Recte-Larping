@@ -38,6 +38,7 @@
     "module.effects.ItemModelMixin",
     "module.effects.JumpMixin",
     "module.effects.TeleportMixin",
+    "module.lyrics.LyricsRenderMixin",
     "module.misc.EntityRendererMixin",
     "module.misc.GuiNewChatMixin",
     "module.misc.GuiUtilRenderComponentsMixin",

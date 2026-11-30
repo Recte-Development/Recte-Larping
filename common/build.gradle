@@ -16,9 +16,12 @@ dependencies {
     // The versions Minecraft 1.8.9 ships; 1.12.2 and 1.21.11 provide newer, compatible releases at runtime.
     compileOnlyApi "com.google.code.gson:gson:2.2.4"
     compileOnlyApi "org.apache.logging.log4j:log4j-api:2.0-beta9"
+    // JNA 5 dropped part of 3.4's API, so code using it sticks to calls that 4.4 and 5.17 still have.
+    compileOnly "net.java.dev.jna:jna:3.4.0"
 
     testImplementation "com.google.code.gson:gson:2.2.4"
     testImplementation "org.apache.logging.log4j:log4j-api:2.0-beta9"
+    testImplementation "net.java.dev.jna:jna:3.4.0"
     // JUnit 5.10 is the last line that runs on Java 8.
     testImplementation platform("org.junit:junit-bom:5.10.3")
     testImplementation "org.junit.jupiter:junit-jupiter"

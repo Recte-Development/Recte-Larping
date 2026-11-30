@@ -16,6 +16,7 @@ import cc.recte.module.impl.HeadlessKorblox;
 import cc.recte.module.impl.HideArmour;
 import cc.recte.module.impl.Hud;
 import cc.recte.module.impl.IdleEmote;
+import cc.recte.module.impl.IslandLyrics;
 import cc.recte.module.impl.ItemPhysic;
 import cc.recte.module.impl.JumpFx;
 import cc.recte.module.impl.KillFx;
@@ -33,6 +34,7 @@ import cc.recte.module.impl.ViewModel;
 import cc.recte.module.impl.WalkStyle;
 import cc.recte.module.impl.Waypoints;
 import cc.recte.module.impl.Wings;
+import cc.recte.module.impl.WorldLyrics;
 import cc.recte.module.impl.Yart;
 import cc.recte.module.impl.Zoom;
 
@@ -44,6 +46,7 @@ public final class Modules {
     public static void registerAll(ModuleManager manager) {
         manager.register(new Zoom());
         manager.register(new CustomChat());
+        manager.register(new IslandLyrics());
         manager.register(new MenuBackground());
         manager.register(new BlockOverlay());
         manager.register(new CustomCrosshair());
@@ -75,6 +78,7 @@ public final class Modules {
         manager.register(new AstralWeaponTrails());
         manager.register(new CelestialWeather());
         manager.register(new Fog());
+        manager.register(new WorldLyrics());
         manager.register(new KillFx());
         manager.register(new LineGlyphs());
         manager.register(new NoBlockRotation());
