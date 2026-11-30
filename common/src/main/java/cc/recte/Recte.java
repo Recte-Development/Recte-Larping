@@ -18,6 +18,8 @@ import cc.recte.platform.Keys;
 import cc.recte.platform.Platform;
 import cc.recte.platform.Renderer;
 import cc.recte.platform.Texture;
+import cc.recte.theme.InterfacePreferences;
+import cc.recte.theme.Theme;
 
 import java.util.concurrent.TimeUnit;
 
@@ -44,6 +46,8 @@ public final class Recte {
         Config loaded = new Config(platform.configDir().resolve("config.json"), MODULES,
                 () -> TimeUnit.NANOSECONDS.toMillis(System.nanoTime()));
         loaded.load();
+        // The click GUI re-applies the look each frame it draws; this covers the main menu and HUD before it opens.
+        Theme.apply(new InterfacePreferences(loaded), System.currentTimeMillis());
         // Published only once loaded: if the file could not be read, a later shutdown must not save defaults over it.
         config = loaded;
     }
