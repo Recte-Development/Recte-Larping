@@ -4,6 +4,8 @@ import cc.recte.Recte;
 import cc.recte.module.impl.Fog;
 import cc.recte.module.impl.world.DistanceFogShaders;
 import cc.recte.module.impl.world.EnabledModules;
+import cc.recte.module.impl.world.WorldShaders;
+import cc.recte.platform.Services;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.buffers.Std140Builder;
@@ -24,7 +26,6 @@ import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -39,7 +40,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.material.FogType;
-import org.apache.logging.log4j.LogManager;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 import org.spongepowered.asm.mixin.Final;
@@ -50,7 +50,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.lang.reflect.Method;
 import java.util.OptionalInt;
 
 /**
@@ -68,12 +67,6 @@ public abstract class FogPassMixin {
     /** For the translucent layer of Fabulous graphics, which keeps its own alpha until it is composited. */
     @Unique
     private static final RenderPipeline recte$world$LAYER = recte$world$pipeline("distance_fog_layer", true);
-    @Unique
-    private static Object recte$world$irisApi;
-    @Unique
-    private static Method recte$world$irisShaderPackInUse;
-    @Unique
-    private static boolean recte$world$irisWarned;
 
     @Shadow
     @Final
@@ -119,7 +112,7 @@ public abstract class FogPassMixin {
         FogType fluid = camera.getFluidInCamera();
         if (fog == null || level == null || fluid != FogType.ATMOSPHERIC && fluid != FogType.NONE
                 || !fog.appliesTo(level.dimensionType().skybox() == DimensionType.Skybox.OVERWORLD)
-                || recte$world$shaderPackInUse()) {
+                || Services.get(WorldShaders.class).shaderPackActive()) {
             return;
         }
         BlockPos pos = camera.blockPosition();
@@ -266,27 +259,5 @@ public abstract class FogPassMixin {
                 .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
                 .withVertexFormat(DefaultVertexFormat.EMPTY, VertexFormat.Mode.TRIANGLES)
                 .build();
-    }
-
-    /** Iris shader packs replace the world pipeline, so the fog stays out of their way. */
-    @Unique
-    private static boolean recte$world$shaderPackInUse() {
-        if (!FabricLoader.getInstance().isModLoaded("iris")) {
-            return false;
-        }
-        try {
-            if (recte$world$irisShaderPackInUse == null) {
-                recte$world$irisApi = Class.forName("net.irisshaders.iris.api.v0.IrisApi").getMethod("getInstance")
-                        .invoke(null);
-                recte$world$irisShaderPackInUse = recte$world$irisApi.getClass().getMethod("isShaderPackInUse");
-            }
-            return (Boolean) recte$world$irisShaderPackInUse.invoke(recte$world$irisApi);
-        } catch (ReflectiveOperationException | RuntimeException e) {
-            if (!recte$world$irisWarned) {
-                recte$world$irisWarned = true;
-                LogManager.getLogger(Recte.NAME).warn("Iris is loaded without its shader pack API; Fog stays off", e);
-            }
-            return true;
-        }
     }
 }

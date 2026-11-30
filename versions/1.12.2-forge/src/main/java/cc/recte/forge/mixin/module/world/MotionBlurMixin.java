@@ -5,6 +5,8 @@ import cc.recte.module.impl.MotionBlur;
 import cc.recte.module.impl.world.EnabledModules;
 import cc.recte.module.impl.world.FullscreenQuad;
 import cc.recte.module.impl.world.MotionBlurShaders;
+import cc.recte.module.impl.world.WorldShaders;
+import cc.recte.platform.Services;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.EntityRenderer;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -79,7 +81,7 @@ public abstract class MotionBlurMixin {
     private void recte$world$motionBlur(float partialTicks, long nanoTime, CallbackInfo ci) {
         MotionBlur blur = EnabledModules.get(MotionBlur.class);
         Entity view = mc.getRenderViewEntity();
-        if (blur == null) {
+        if (blur == null || !Services.get(WorldShaders.class).supported()) {
             recte$world$closeHistory();
             return;
         }

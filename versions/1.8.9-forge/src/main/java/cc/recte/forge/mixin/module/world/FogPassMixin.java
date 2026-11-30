@@ -5,6 +5,8 @@ import cc.recte.module.impl.Fog;
 import cc.recte.module.impl.world.DistanceFogShaders;
 import cc.recte.module.impl.world.EnabledModules;
 import cc.recte.module.impl.world.FullscreenQuad;
+import cc.recte.module.impl.world.WorldShaders;
+import cc.recte.platform.Services;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.WorldClient;
@@ -32,7 +34,6 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.lang.reflect.Field;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 
@@ -89,10 +90,6 @@ public abstract class FogPassMixin {
     private boolean recte$world$fogging;
     @Unique
     private float recte$world$density;
-    @Unique
-    private boolean recte$world$shaderPackChecked;
-    @Unique
-    private Field recte$world$shaderPackLoaded;
 
     @Inject(method = "renderWorldPass", at = @At(value = "INVOKE_STRING",
             target = "Lnet/minecraft/profiler/Profiler;endStartSection(Ljava/lang/String;)V", args = "ldc=prepareterrain"))
@@ -169,8 +166,9 @@ public abstract class FogPassMixin {
         Fog fog = EnabledModules.get(Fog.class);
         WorldClient world = mc.theWorld;
         Entity entity = mc.getRenderViewEntity();
+        WorldShaders shaders = Services.get(WorldShaders.class);
         if (fog == null || world == null || entity == null || !fog.appliesTo(world.provider.isSurfaceWorld())
-                || recte$world$shaderPackLoaded()) {
+                || !shaders.supported() || shaders.shaderPackActive()) {
             return false;
         }
         Material fluid = ActiveRenderInfo.getBlockAtEntityViewpoint(world, entity, partialTicks).getMaterial();
@@ -291,23 +289,5 @@ public abstract class FogPassMixin {
                 GL20.glGetShaderInfoLog(shader, 4096));
         GL20.glDeleteShader(shader);
         return 0;
-    }
-
-    /** An OptiFine shader pack replaces the world pipeline, so the fog stays out of its way. */
-    @Unique
-    private boolean recte$world$shaderPackLoaded() {
-        if (!recte$world$shaderPackChecked) {
-            recte$world$shaderPackChecked = true;
-            try {
-                recte$world$shaderPackLoaded = Class.forName("shadersmod.client.Shaders").getField("shaderPackLoaded");
-            } catch (ReflectiveOperationException e) {
-                recte$world$shaderPackLoaded = null;
-            }
-        }
-        try {
-            return recte$world$shaderPackLoaded != null && recte$world$shaderPackLoaded.getBoolean(null);
-        } catch (IllegalAccessException e) {
-            throw new IllegalStateException("OptiFine's shaderPackLoaded flag is not readable", e);
-        }
     }
 }

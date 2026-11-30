@@ -3,6 +3,8 @@ package cc.recte.module.impl;
 import cc.recte.module.Category;
 import cc.recte.module.Module;
 import cc.recte.module.impl.world.DistanceFogShaders;
+import cc.recte.module.impl.world.WorldShaders;
+import cc.recte.platform.Services;
 import cc.recte.setting.BooleanSetting;
 import cc.recte.setting.ColorSetting;
 import cc.recte.setting.ModeSetting;
@@ -52,6 +54,18 @@ public final class Fog extends Module {
     protected void onEnable() {
         fade = 1;
         fadeNanos = 0;
+    }
+
+    @Override
+    public String status() {
+        if (!isEnabled()) {
+            return "";
+        }
+        WorldShaders shaders = Services.get(WorldShaders.class);
+        if (!shaders.supported()) {
+            return "Off: this graphics driver cannot run shaders";
+        }
+        return shaders.shaderPackActive() ? "Paused while a shader pack is in use" : "";
     }
 
     /** Whether the fog shows in a dimension; overworldSky is true where the dimension draws the overworld sky. */
