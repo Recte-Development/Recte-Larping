@@ -9,13 +9,13 @@ import org.spongepowered.asm.mixin.Unique;
 @Mixin(EntityItem.class)
 public abstract class EntityItemMixin implements DroppedItem {
     @Unique
-    private DroppedItemMotion recte$droppedItemMotion;
+    private DroppedItemMotion recte$player$droppedItemMotion;
 
     @Override
-    public DroppedItemMotion recte$motion() {
-        if (recte$droppedItemMotion == null) {
-            recte$droppedItemMotion = new DroppedItemMotion();
+    public DroppedItemMotion recte$player$motion() {
+        if (recte$player$droppedItemMotion == null) {
+            recte$player$droppedItemMotion = new DroppedItemMotion();
         }
-        return recte$droppedItemMotion;
+        return recte$player$droppedItemMotion;
     }
 }

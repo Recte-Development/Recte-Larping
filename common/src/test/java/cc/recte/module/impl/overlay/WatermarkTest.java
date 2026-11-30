@@ -1,5 +1,6 @@
 package cc.recte.module.impl.overlay;
 
+import cc.recte.platform.FontRole;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalTime;
@@ -12,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WatermarkTest {
     // RecordingRenderer's font makes every character 13 units wide at the watermark's 13-unit text size.
-    private static final List<Watermark.Segment> SEGMENTS = Arrays.asList(Watermark.Segment.name("Recte"),
+    private static final List<Watermark.Segment> SEGMENTS = Arrays.asList(Watermark.Segment.user("Recte", null),
             Watermark.Segment.frameRate(60), Watermark.Segment.clock(LocalTime.of(9, 5)));
 
     @Test
@@ -22,19 +23,20 @@ class WatermarkTest {
 
     @Test
     void segmentsSitInAPillBesideTheLogoTile() {
-        // Logo tile, gap and padding, then "Recte" (65), the bars and "60 fps" (17 + 78), "09:05" (65), 14 apart.
-        assertEquals(42 + 6 + 12 + 65 + 14 + 95 + 14 + 65 + 12, Watermark.width(canvas(new RecordingRenderer()), SEGMENTS));
+        // Logo tile, gap and padding, then the face and "Recte" (22 + 65), the bars and "60 fps" (17 + 78), "09:05"
+        // (65), 14 apart.
+        assertEquals(42 + 6 + 12 + 87 + 14 + 95 + 14 + 65 + 12, Watermark.width(canvas(new RecordingRenderer()), SEGMENTS));
     }
 
     @Test
     void theWatermarkHangsInTheTopLeftCornerAtItsScale() {
         RecordingRenderer renderer = new RecordingRenderer();
 
-        Watermark.draw(canvas(renderer), 480, 270, false, null, SEGMENTS);
+        Watermark.draw(canvas(renderer), false, null, SEGMENTS);
 
-        // 325 units at 0.55 are 179 GUI pixels; 1.5% of the free width and 2% of the free height put it at (5, 5).
+        // 347 units at 0.55 are 191 GUI pixels; 1.5% of the free width and 2% of the free height put it at (4, 5).
         RecordingRenderer.Call logo = renderer.calls("texture").get(0);
-        assertEquals(5 + 5 * 0.55f, logo.x, 1e-4);
+        assertEquals(4 + 5 * 0.55f, logo.x, 1e-4);
         assertEquals(5 + 5 * 0.55f, logo.y, 1e-4);
         assertEquals(32 * 0.55f, logo.width, 1e-4);
     }
@@ -44,8 +46,8 @@ class WatermarkTest {
         RecordingRenderer left = new RecordingRenderer();
         RecordingRenderer right = new RecordingRenderer();
 
-        Watermark.draw(canvas(left), 480, 270, false, null, SEGMENTS);
-        Watermark.draw(canvas(right), 480, 270, true, null, SEGMENTS);
+        Watermark.draw(canvas(left), false, null, SEGMENTS);
+        Watermark.draw(canvas(right), true, null, SEGMENTS);
 
         assertTrue(left.calls("texture").get(0).x < screenX(left.texts("Recte").get(0)));
         assertTrue(right.calls("texture").get(0).x > screenX(right.texts("Recte").get(0)));
@@ -55,7 +57,7 @@ class WatermarkTest {
     void theClockShowsZeroPaddedHoursAndMinutesAroundItsColon() {
         RecordingRenderer renderer = new RecordingRenderer();
 
-        Watermark.draw(canvas(renderer), 480, 270, false, null, SEGMENTS);
+        Watermark.draw(canvas(renderer), false, null, SEGMENTS);
 
         float hours = screenX(renderer.texts("09").get(0));
         float colon = screenX(renderer.texts(":").get(0));
@@ -65,7 +67,8 @@ class WatermarkTest {
     }
 
     private static HudCanvas canvas(RecordingRenderer renderer) {
-        return new HudCanvas(renderer, RecordingRenderer.FONTS, 480, 0, false, false);
+        return new HudCanvas(renderer, RecordingRenderer.FONTS, new HudLayout(), 480, 270, 0, FontRole.MEDIUM, false, false,
+                false);
     }
 
     private static float screenX(RecordingRenderer.Call call) {

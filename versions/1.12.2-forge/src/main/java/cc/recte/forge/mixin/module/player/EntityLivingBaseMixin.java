@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class EntityLivingBaseMixin {
     // Only the arm animation reads this; the swing packet goes out on every attack whatever it returns.
     @Inject(method = "getArmSwingAnimationEnd", at = @At("RETURN"), cancellable = true)
-    private void recte$localSwingDuration(CallbackInfoReturnable<Integer> cir) {
+    private void recte$player$localSwingDuration(CallbackInfoReturnable<Integer> cir) {
         if ((Object) this != Minecraft.getMinecraft().player) {
             return;
         }
