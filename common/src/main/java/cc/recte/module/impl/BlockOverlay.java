@@ -57,8 +57,8 @@ public final class BlockOverlay extends Module {
     }
 
     /**
-     * Forgets the current box so the next target fades in where it is, for example when the world changes or the
-     * target's shape is too complex and keeps the vanilla outline.
+     * Forgets the current box so the next target fades in where it is: after a world change, or when a shape keeps
+     * the vanilla outline.
      */
     public void clear() {
         glide.reset();

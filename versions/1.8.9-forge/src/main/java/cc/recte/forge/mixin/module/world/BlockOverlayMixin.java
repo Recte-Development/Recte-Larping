@@ -30,6 +30,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class BlockOverlayMixin {
     @Shadow
     private WorldClient theWorld;
+    @Unique
+    private WorldClient recte$overlayWorld;
 
     @Inject(method = "drawSelectionBox", at = @At("HEAD"), cancellable = true)
     private void recte$drawOverlay(EntityPlayer player, MovingObjectPosition hit, int execute, float partialTicks,
@@ -39,6 +41,10 @@ public abstract class BlockOverlayMixin {
             return;
         }
         ci.cancel();
+        if (theWorld != recte$overlayWorld) {
+            recte$overlayWorld = theWorld;
+            overlay.clear();
+        }
         if (!overlay.update(recte$selection(hit), 0, 0, 0, System.nanoTime() / 1e9)) {
             return;
         }

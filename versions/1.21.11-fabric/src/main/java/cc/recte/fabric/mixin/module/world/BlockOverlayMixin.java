@@ -9,6 +9,7 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -22,6 +23,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -38,6 +40,10 @@ public abstract class BlockOverlayMixin {
     @Unique
     private static final RenderType recte$FILL = recte$renderType("block_overlay_fill", BlendFunction.TRANSLUCENT, true);
 
+    @Shadow
+    private ClientLevel level;
+    @Unique
+    private ClientLevel recte$overlayLevel;
     @Unique
     private VoxelShape recte$shape;
     @Unique
@@ -56,6 +62,10 @@ public abstract class BlockOverlayMixin {
         BlockOverlay overlay = EnabledModules.get(BlockOverlay.class);
         if (overlay == null) {
             return;
+        }
+        if (level != recte$overlayLevel) {
+            recte$overlayLevel = level;
+            overlay.clear();
         }
         BlockOutlineRenderState outline = state.blockOutlineRenderState;
         if (outline == null) {
