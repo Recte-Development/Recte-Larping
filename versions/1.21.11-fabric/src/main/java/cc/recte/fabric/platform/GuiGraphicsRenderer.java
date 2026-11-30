@@ -10,20 +10,19 @@ import com.mojang.blaze3d.textures.FilterMode;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.gui.render.state.GuiElementRenderState;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
-import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fc;
-import org.jspecify.annotations.Nullable;
 
 /**
- * Draws common GUI into one frame's {@link GuiGraphics}. Like vanilla's drawing, every call records an element
- * that the game renders at the end of the frame, with the pose and clip current at the call.
+ * Draws common GUI into one frame's {@link GuiGraphics}. Like vanilla's drawing, calls are recorded and rendered at
+ * the end of the frame, with the pose and clip current at each call. Consecutive calls are recorded together, so
+ * nothing shows until {@link #flush} after the last one.
  */
 public final class GuiGraphicsRenderer implements Renderer {
     private final GuiGraphics graphics;
     private final float alpha;
+    private final QuadBatch batch;
 
     public GuiGraphicsRenderer(GuiGraphics graphics) {
         this(graphics, 1.0F);
@@ -33,6 +32,12 @@ public final class GuiGraphicsRenderer implements Renderer {
     public GuiGraphicsRenderer(GuiGraphics graphics, float alpha) {
         this.graphics = graphics;
         this.alpha = alpha;
+        batch = new QuadBatch(graphics);
+    }
+
+    /** Records what the calls since the last flush drew. */
+    public void flush() {
+        batch.flush();
     }
 
     @Override
@@ -59,9 +64,14 @@ public final class GuiGraphicsRenderer implements Renderer {
         if (width <= 0 || height <= 0 || ARGB.alpha(topLeft | topRight | bottomLeft | bottomRight) == 0) {
             return;
         }
-        Matrix3x2f pose = pose();
-        submit(new ColorQuadState(pose, x, y, x + width, y + height, topLeft, topRight, bottomLeft, bottomRight,
-                scissor(), bounds(pose, x, y, x + width, y + height)));
+        Matrix3x2fc pose = graphics.pose();
+        float x1 = x + width;
+        float y1 = y + height;
+        batch.use(QuadsState.Kind.COLOR, TextureSetup.noTexture());
+        batch.colorVertex(screenX(pose, x, y), screenY(pose, x, y), topLeft);
+        batch.colorVertex(screenX(pose, x, y1), screenY(pose, x, y1), bottomLeft);
+        batch.colorVertex(screenX(pose, x1, y1), screenY(pose, x1, y1), bottomRight);
+        batch.colorVertex(screenX(pose, x1, y), screenY(pose, x1, y), topRight);
     }
 
     @Override
@@ -83,17 +93,35 @@ public final class GuiGraphicsRenderer implements Renderer {
 
     private void shape(float x, float y, float width, float height, float radius, float thickness, int argb) {
         int color = fade(argb);
-        Matrix3x2f pose = pose();
+        Matrix3x2fc pose = graphics.pose();
         float scale = (float) Math.min(Math.hypot(pose.m00(), pose.m01()), Math.hypot(pose.m10(), pose.m11()));
         if (width <= 0 || height <= 0 || ARGB.alpha(color) == 0 || scale == 0) {
             return;
         }
         // One GUI pixel after the pose, so at least one screen pixel, for the edge to fade out in.
         float margin = 1 / scale;
+        float halfWidth = width / 2 + margin;
+        float halfHeight = height / 2 + margin;
+        float centerX = x + width / 2;
+        float centerY = y + height / 2;
+        int radiusSixteenths = sixteenths(Mth.clamp(radius, 0, Math.min(width, height) / 2));
+        int thicknessSixteenths = sixteenths(thickness);
         RoundedPipeline.compile();
-        submit(new RoundedRectState(pose, x + width / 2, y + height / 2, width / 2, height / 2,
-                Mth.clamp(radius, 0, Math.min(width, height) / 2), thickness, margin, color, scissor(),
-                bounds(pose, x - margin, y - margin, x + width + margin, y + height + margin)));
+        batch.use(QuadsState.Kind.ROUNDED, TextureSetup.noTexture());
+        for (int corner = 0; corner < 4; corner++) {
+            // Corners in vanilla's order: top left, bottom left, bottom right, top right.
+            float localX = corner < 2 ? -halfWidth : halfWidth;
+            float localY = corner == 0 || corner == 3 ? -halfHeight : halfHeight;
+            float px = centerX + localX;
+            float py = centerY + localY;
+            batch.roundedVertex(screenX(pose, px, py), screenY(pose, px, py), margin, localX, localY, color,
+                    radiusSixteenths, thicknessSixteenths);
+        }
+    }
+
+    // Rounded down, so the shader never sees a radius past the half size it derives from the quad.
+    private static int sixteenths(float pixels) {
+        return Math.min((int) (pixels * 16), Short.MAX_VALUE);
     }
 
     @Override
@@ -109,10 +137,9 @@ public final class GuiGraphicsRenderer implements Renderer {
             return;
         }
         FabricTexture gpuTexture = (FabricTexture) texture;
-        Matrix3x2f pose = pose();
-        submit(new TexturedQuadsState(TextureSetup.singleTexture(gpuTexture.getTextureView(), gpuTexture.getSampler()),
-                pose, new float[] {x, y, x + width, y + height, u0, v0, u1, v1}, 0, 0, color, scissor(),
-                bounds(pose, x, y, x + width, y + height)));
+        batch.use(QuadsState.Kind.TEXTURED,
+                TextureSetup.singleTexture(gpuTexture.getTextureView(), gpuTexture.getSampler()));
+        texturedQuad(graphics.pose(), x, y, x + width, y + height, u0, v0, u1, v1, color);
     }
 
     @Override
@@ -122,87 +149,58 @@ public final class GuiGraphicsRenderer implements Renderer {
             return;
         }
         FontAtlas atlas = FontAtlas.of(font);
-        Glyph[] glyphs = new Glyph[text.codePointCount(0, text.length())];
-        float[] pens = new float[glyphs.length];
-        float pen = 0;
-        float left = Float.MAX_VALUE;
-        float top = Float.MAX_VALUE;
-        float right = -Float.MAX_VALUE;
-        float bottom = -Float.MAX_VALUE;
-        for (int i = 0, index = 0; i < glyphs.length; i++) {
-            int codePoint = text.codePointAt(index);
-            index += Character.charCount(codePoint);
+        int firstPage = Integer.MAX_VALUE;
+        int lastPage = -1;
+        for (int i = 0; i < text.length(); ) {
+            int codePoint = text.codePointAt(i);
+            i += Character.charCount(codePoint);
             Glyph glyph = atlas.glyph(codePoint);
-            glyphs[i] = glyph;
-            pens[i] = pen;
             if (glyph.width() > 0) {
-                left = Math.min(left, pen + glyph.xOffset());
-                right = Math.max(right, pen + glyph.xOffset() + glyph.width());
-                top = Math.min(top, glyph.yOffset());
-                bottom = Math.max(bottom, glyph.yOffset() + glyph.height());
-            }
-            pen += glyph.advance();
-        }
-        if (left > right) {
-            return;
-        }
-        // Only now, with every glyph looked up, may the pages be read; lookups can also add pages.
-        int pageCount = atlas.pageCount();
-        TextureSetup[] setups = new TextureSetup[pageCount];
-        float[][] quads = new float[pageCount][];
-        for (int page = 0; page < pageCount; page++) {
-            quads[page] = quadsOnPage(glyphs, pens, page);
-            if (quads[page].length > 0) {
-                setups[page] = TextureSetup.singleTexture(FontPageTextures.view(atlas.page(page)),
-                        RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+                firstPage = Math.min(firstPage, glyph.page());
+                lastPage = Math.max(lastPage, glyph.page());
             }
         }
-        Matrix3x2f pose = pose();
+        // Only now, with every glyph looked up, may the pages be read.
         if (shadow) {
             // Vanilla's text shadow: one pixel down and right, a quarter as bright.
-            int shadowColor = ARGB.scaleRGB(color, 0.25F);
-            submitGlyphs(setups, quads, pose, x + 1, y + 1, shadowColor, left, top, right, bottom);
+            glyphs(atlas, text, x + 1, y + 1, ARGB.scaleRGB(color, 0.25F), firstPage, lastPage);
         }
-        submitGlyphs(setups, quads, pose, x, y, color, left, top, right, bottom);
+        glyphs(atlas, text, x, y, color, firstPage, lastPage);
     }
 
-    private static float[] quadsOnPage(Glyph[] glyphs, float[] pens, int page) {
-        int count = 0;
-        for (Glyph glyph : glyphs) {
-            if (glyph.page() == page && glyph.width() > 0) {
-                count++;
+    /** One textured quad per code point with pixels, page by page. */
+    private void glyphs(FontAtlas atlas, String text, float x, float y, int color, int firstPage, int lastPage) {
+        Matrix3x2fc pose = graphics.pose();
+        for (int page = firstPage; page <= lastPage; page++) {
+            boolean pageInUse = false;
+            float pen = x;
+            for (int i = 0; i < text.length(); ) {
+                int codePoint = text.codePointAt(i);
+                i += Character.charCount(codePoint);
+                Glyph glyph = atlas.glyph(codePoint);
+                if (glyph.page() == page && glyph.width() > 0) {
+                    if (!pageInUse) {
+                        pageInUse = true;
+                        batch.use(QuadsState.Kind.TEXTURED, TextureSetup.singleTexture(
+                                FontPageTextures.view(atlas.page(page)),
+                                RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)));
+                    }
+                    float left = pen + glyph.xOffset();
+                    float top = y + glyph.yOffset();
+                    texturedQuad(pose, left, top, left + glyph.width(), top + glyph.height(),
+                            glyph.u0(), glyph.v0(), glyph.u1(), glyph.v1(), color);
+                }
+                pen += glyph.advance();
             }
         }
-        float[] quads = new float[count * 8];
-        int i = 0;
-        for (int g = 0; g < glyphs.length; g++) {
-            Glyph glyph = glyphs[g];
-            if (glyph.page() != page || glyph.width() == 0) {
-                continue;
-            }
-            float x0 = pens[g] + glyph.xOffset();
-            quads[i++] = x0;
-            quads[i++] = glyph.yOffset();
-            quads[i++] = x0 + glyph.width();
-            quads[i++] = glyph.yOffset() + glyph.height();
-            quads[i++] = glyph.u0();
-            quads[i++] = glyph.v0();
-            quads[i++] = glyph.u1();
-            quads[i++] = glyph.v1();
-        }
-        return quads;
     }
 
-    // left, top, right and bottom bound the quads of every page before the offset.
-    private void submitGlyphs(TextureSetup[] setups, float[][] quads, Matrix3x2fc pose, float offsetX, float offsetY,
-                              int color, float left, float top, float right, float bottom) {
-        ScreenRectangle bounds = bounds(pose, offsetX + left, offsetY + top, offsetX + right, offsetY + bottom);
-        for (int page = 0; page < setups.length; page++) {
-            if (setups[page] != null) {
-                submit(new TexturedQuadsState(setups[page], pose, quads[page], offsetX, offsetY, color, scissor(),
-                        bounds));
-            }
-        }
+    private void texturedQuad(Matrix3x2fc pose, float x0, float y0, float x1, float y1,
+                              float u0, float v0, float u1, float v1, int color) {
+        batch.texturedVertex(screenX(pose, x0, y0), screenY(pose, x0, y0), u0, v0, color);
+        batch.texturedVertex(screenX(pose, x0, y1), screenY(pose, x0, y1), u0, v1, color);
+        batch.texturedVertex(screenX(pose, x1, y1), screenY(pose, x1, y1), u1, v1, color);
+        batch.texturedVertex(screenX(pose, x1, y0), screenY(pose, x1, y0), u1, v0, color);
     }
 
     /**
@@ -251,25 +249,11 @@ public final class GuiGraphicsRenderer implements Renderer {
         return ARGB.multiplyAlpha(argb, alpha);
     }
 
-    private Matrix3x2f pose() {
-        return new Matrix3x2f(graphics.pose());
+    private static float screenX(Matrix3x2fc pose, float x, float y) {
+        return pose.m00() * x + pose.m10() * y + pose.m20();
     }
 
-    private @Nullable ScreenRectangle scissor() {
-        return graphics.scissorStack.peek();
-    }
-
-    /** Whole GUI pixels covering the local rectangle after the pose, cut to the clip; null when nothing shows. */
-    private @Nullable ScreenRectangle bounds(Matrix3x2fc pose, float x0, float y0, float x1, float y1) {
-        int left = Mth.floor(x0);
-        int top = Mth.floor(y0);
-        ScreenRectangle area = new ScreenRectangle(left, top, Mth.ceil(x1) - left, Mth.ceil(y1) - top)
-                .transformMaxBounds(pose);
-        ScreenRectangle clip = scissor();
-        return clip == null ? area : clip.intersection(area);
-    }
-
-    private void submit(GuiElementRenderState state) {
-        graphics.guiRenderState.submitGuiElement(state);
+    private static float screenY(Matrix3x2fc pose, float x, float y) {
+        return pose.m01() * x + pose.m11() * y + pose.m21();
     }
 }

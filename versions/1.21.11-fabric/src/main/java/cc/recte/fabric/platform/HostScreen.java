@@ -35,8 +35,9 @@ public final class HostScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        ui.render(new GuiGraphicsRenderer(graphics), mouseX, mouseY,
-                minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        GuiGraphicsRenderer renderer = new GuiGraphicsRenderer(graphics);
+        ui.render(renderer, mouseX, mouseY, minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        renderer.flush();
     }
 
     /** No vanilla backdrop or blur; subtitles keep their place under the screen. */

@@ -19,8 +19,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Draws the Recte loading screen instead of the Mojang logo, progress bar and background, on vanilla's timing:
- * reloads fade in over the current screen for half a second; once loading has finished the screen stays a second,
- * then fades out over the next screen for a second.
+ * reloads fade in over the current screen for half a second; once loading has finished the layer stays a second,
+ * then fades out over the next screen for a second. Unlike vanilla, the screen underneath is drawn for the whole
+ * of a reload and from the moment startup loading finishes, because the loading screen does not cover reloads and
+ * fades out by itself once loading is done.
  */
 @Mixin(LoadingOverlay.class)
 public abstract class LoadingOverlayMixin {
@@ -47,18 +49,15 @@ public abstract class LoadingOverlayMixin {
         if (fadeIn && fadeInStart == -1L) {
             fadeInStart = now;
         }
-        float fadeOutSeconds = fadeOutStart > -1L ? (now - fadeOutStart) / 1000.0F : -1.0F;
+        boolean loaded = fadeOutStart > -1L;
+        float fadeOutSeconds = loaded ? (now - fadeOutStart) / 1000.0F : -1.0F;
         float fadeInProgress = fadeInStart > -1L ? (now - fadeInStart) / 500.0F : -1.0F;
         float alpha;
-        if (fadeOutSeconds >= 1.0F) {
+        if (loaded) {
             recte$renderScreenBelow(graphics, 0, 0, partialTick);
             alpha = 1.0F - Mth.clamp(fadeOutSeconds - 1.0F, 0.0F, 1.0F);
         } else if (fadeIn) {
-            if (fadeInProgress < 1.0F) {
-                recte$renderScreenBelow(graphics, mouseX, mouseY, partialTick);
-            } else {
-                minecraft.gui.renderDeferredSubtitles();
-            }
+            recte$renderScreenBelow(graphics, mouseX, mouseY, partialTick);
             alpha = Mth.clamp(fadeInProgress, 0.0F, 1.0F);
         } else {
             alpha = 1.0F;
@@ -67,9 +66,11 @@ public abstract class LoadingOverlayMixin {
 
         currentProgress = Mth.clamp(currentProgress * 0.95F + reload.getActualProgress() * 0.05F, 0.0F, 1.0F);
         Platform platform = Recte.platform();
-        Recte.renderLoadingScreen(new GuiGraphicsRenderer(graphics, alpha), platform.fonts(),
-                platform.textures().get("textures/logo.png"), graphics.guiWidth(), graphics.guiHeight(),
-                currentProgress);
+        GuiGraphicsRenderer renderer = new GuiGraphicsRenderer(graphics, alpha);
+        // The smoothed progress only creeps toward 1; the loading screen needs exactly 1 to know loading is done.
+        Recte.renderLoadingScreen(renderer, platform.fonts(), platform.textures().get("textures/logo.png"),
+                graphics.guiWidth(), graphics.guiHeight(), loaded ? 1.0F : currentProgress);
+        renderer.flush();
         if (fadeOutSeconds >= 2.0F) {
             minecraft.setOverlay(null);
         }
