@@ -406,25 +406,26 @@ abstract class GlRenderer implements Renderer {
 
     private int pageTexture(Page page) {
         PageTexture texture = pageTextures.get(page);
+        int version = page.version();
+        if (texture != null && texture.version == version) {
+            return texture.id;
+        }
+        // Immediate mode allows no texture calls inside a batch, and the upload binds over the batch's texture.
+        flush();
         if (texture == null) {
             texture = new PageTexture(GL11.glGenTextures());
             pageTextures.put(page, texture);
         }
-        int version = page.version();
-        if (texture.version != version) {
-            int[] argb = page.argb();
-            if (pageUpload == null || pageUpload.capacity() < argb.length) {
-                pageUpload = BufferUtils.createIntBuffer(argb.length);
-            }
-            pageUpload.clear();
-            pageUpload.put(argb);
-            pageUpload.flip();
-            // The open batch may be drawing with the texture this upload binds over.
-            flush();
-            bindTexture(texture.id);
-            upload(pageUpload, page.width(), page.height(), FONT_MIP_LEVELS);
-            texture.version = version;
+        int[] argb = page.argb();
+        if (pageUpload == null || pageUpload.capacity() < argb.length) {
+            pageUpload = BufferUtils.createIntBuffer(argb.length);
         }
+        pageUpload.clear();
+        pageUpload.put(argb);
+        pageUpload.flip();
+        bindTexture(texture.id);
+        upload(pageUpload, page.width(), page.height(), FONT_MIP_LEVELS);
+        texture.version = version;
         return texture.id;
     }
 
