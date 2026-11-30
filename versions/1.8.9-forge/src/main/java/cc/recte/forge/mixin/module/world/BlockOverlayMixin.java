@@ -31,21 +31,21 @@ public abstract class BlockOverlayMixin {
     @Shadow
     private WorldClient theWorld;
     @Unique
-    private WorldClient recte$overlayWorld;
+    private WorldClient recte$world$overlayWorld;
 
     @Inject(method = "drawSelectionBox", at = @At("HEAD"), cancellable = true)
-    private void recte$drawOverlay(EntityPlayer player, MovingObjectPosition hit, int execute, float partialTicks,
-                                   CallbackInfo ci) {
+    private void recte$world$drawOverlay(EntityPlayer player, MovingObjectPosition hit, int execute, float partialTicks,
+                                         CallbackInfo ci) {
         BlockOverlay overlay = EnabledModules.get(BlockOverlay.class);
         if (overlay == null || execute != 0) {
             return;
         }
         ci.cancel();
-        if (theWorld != recte$overlayWorld) {
-            recte$overlayWorld = theWorld;
+        if (theWorld != recte$world$overlayWorld) {
+            recte$world$overlayWorld = theWorld;
             overlay.clear();
         }
-        if (!overlay.update(recte$selection(hit), 0, 0, 0, System.nanoTime() / 1e9)) {
+        if (!overlay.update(recte$world$selection(hit), 0, 0, 0, System.nanoTime() / 1e9)) {
             return;
         }
         // The modelview frame is centred on the player's feet, as for vanilla's box.
@@ -78,7 +78,7 @@ public abstract class BlockOverlayMixin {
 
     /** The targeted block's selection box, as vanilla would outline it; null when no block is targeted. */
     @Unique
-    private SelectionShape recte$selection(MovingObjectPosition hit) {
+    private SelectionShape recte$world$selection(MovingObjectPosition hit) {
         if (hit.typeOfHit != MovingObjectPosition.MovingObjectType.BLOCK) {
             return null;
         }

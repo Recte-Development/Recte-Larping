@@ -18,8 +18,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(AtmosphericFogEnvironment.class)
 public abstract class FogClearSkyMixin {
     @Inject(method = "setupFog", at = @At("RETURN"))
-    private void recte$clearSky(FogData fogData, Camera camera, ClientLevel level, float renderDistance,
-                                DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void recte$world$clearSky(FogData fogData, Camera camera, ClientLevel level, float renderDistance,
+                                      DeltaTracker deltaTracker, CallbackInfo ci) {
         Fog fog = EnabledModules.get(Fog.class);
         if (fog != null && fog.clearsSky()
                 && fog.appliesTo(level.dimensionType().skybox() == DimensionType.Skybox.OVERWORLD)

@@ -15,7 +15,7 @@ public abstract class NoBlockRotationFallingBlockMixin {
     @Redirect(method = "doRender(Lnet/minecraft/entity/item/EntityFallingBlock;DDDFF)V",
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/util/math/MathHelper;getPositionRandom(Lnet/minecraft/util/math/Vec3i;)J"))
-    private long recte$variantSeed(Vec3i pos) {
+    private long recte$world$variantSeed(Vec3i pos) {
         return EnabledModules.get(NoBlockRotation.class) != null ? NoBlockRotation.SEED : MathHelper.getPositionRandom(pos);
     }
 }

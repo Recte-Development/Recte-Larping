@@ -19,20 +19,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(RenderGlobal.class)
 public abstract class NoBlockRotationRebuildMixin {
     @Unique
-    private boolean recte$uniformSeed;
+    private boolean recte$world$uniformSeed;
 
     @Shadow
     public abstract void loadRenderers();
 
     @Inject(method = "loadRenderers", at = @At("HEAD"))
-    private void recte$recordSeed(CallbackInfo ci) {
-        recte$uniformSeed = EnabledModules.get(NoBlockRotation.class) != null;
+    private void recte$world$recordSeed(CallbackInfo ci) {
+        recte$world$uniformSeed = EnabledModules.get(NoBlockRotation.class) != null;
     }
 
     @Inject(method = "setupTerrain", at = @At("HEAD"))
-    private void recte$reloadAfterToggle(Entity viewEntity, double partialTicks, ICamera camera, int frameCount,
-                                         boolean playerSpectator, CallbackInfo ci) {
-        if ((EnabledModules.get(NoBlockRotation.class) != null) != recte$uniformSeed) {
+    private void recte$world$reloadAfterToggle(Entity viewEntity, double partialTicks, ICamera camera, int frameCount,
+                                               boolean playerSpectator, CallbackInfo ci) {
+        if ((EnabledModules.get(NoBlockRotation.class) != null) != recte$world$uniformSeed) {
             loadRenderers();
         }
     }

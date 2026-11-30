@@ -19,19 +19,19 @@ public abstract class NoBlockRotationRebuildMixin {
     private ClientLevel level;
 
     @Unique
-    private boolean recte$uniformSeed;
+    private boolean recte$world$uniformSeed;
 
     @Shadow
     public abstract void allChanged();
 
     @Inject(method = "allChanged", at = @At("HEAD"))
-    private void recte$recordSeed(CallbackInfo ci) {
-        recte$uniformSeed = EnabledModules.get(NoBlockRotation.class) != null;
+    private void recte$world$recordSeed(CallbackInfo ci) {
+        recte$world$uniformSeed = EnabledModules.get(NoBlockRotation.class) != null;
     }
 
     @Inject(method = "tick", at = @At("HEAD"))
-    private void recte$rebuildAfterToggle(Camera camera, CallbackInfo ci) {
-        if (level != null && (EnabledModules.get(NoBlockRotation.class) != null) != recte$uniformSeed) {
+    private void recte$world$rebuildAfterToggle(Camera camera, CallbackInfo ci) {
+        if (level != null && (EnabledModules.get(NoBlockRotation.class) != null) != recte$world$uniformSeed) {
             allChanged();
         }
     }

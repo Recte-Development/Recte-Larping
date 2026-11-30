@@ -36,90 +36,90 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(LevelRenderer.class)
 public abstract class BlockOverlayMixin {
     @Unique
-    private static final RenderType recte$EDGES = recte$renderType("block_overlay_edges", BlendFunction.LIGHTNING, false);
+    private static final RenderType recte$world$EDGES = recte$world$renderType("block_overlay_edges", BlendFunction.LIGHTNING, false);
     @Unique
-    private static final RenderType recte$FILL = recte$renderType("block_overlay_fill", BlendFunction.TRANSLUCENT, true);
+    private static final RenderType recte$world$FILL = recte$world$renderType("block_overlay_fill", BlendFunction.TRANSLUCENT, true);
 
     @Shadow
     private ClientLevel level;
     @Unique
-    private ClientLevel recte$overlayLevel;
+    private ClientLevel recte$world$overlayLevel;
     @Unique
-    private VoxelShape recte$shape;
+    private VoxelShape recte$world$shape;
     @Unique
-    private SelectionShape recte$selection;
+    private SelectionShape recte$world$selection;
     @Unique
-    private boolean recte$overlayVisible;
+    private boolean recte$world$overlayVisible;
     @Unique
-    private boolean recte$overlayTranslucent;
+    private boolean recte$world$overlayTranslucent;
     @Unique
-    private boolean recte$keepsVanillaOutline;
+    private boolean recte$world$keepsVanillaOutline;
 
     @Inject(method = "extractBlockOutline", at = @At("RETURN"))
-    private void recte$updateOverlay(Camera camera, LevelRenderState state, CallbackInfo ci) {
-        recte$overlayVisible = false;
-        recte$keepsVanillaOutline = false;
+    private void recte$world$updateOverlay(Camera camera, LevelRenderState state, CallbackInfo ci) {
+        recte$world$overlayVisible = false;
+        recte$world$keepsVanillaOutline = false;
         BlockOverlay overlay = EnabledModules.get(BlockOverlay.class);
         if (overlay == null) {
             return;
         }
-        if (level != recte$overlayLevel) {
-            recte$overlayLevel = level;
+        if (level != recte$world$overlayLevel) {
+            recte$world$overlayLevel = level;
             overlay.clear();
         }
         BlockOutlineRenderState outline = state.blockOutlineRenderState;
         if (outline == null) {
-            recte$overlayVisible = overlay.update(null, 0, 0, 0, System.nanoTime() / 1e9);
-            recte$overlayTranslucent = false;
+            recte$world$overlayVisible = overlay.update(null, 0, 0, 0, System.nanoTime() / 1e9);
+            recte$world$overlayTranslucent = false;
             return;
         }
-        SelectionShape selection = recte$selection(outline.shape());
+        SelectionShape selection = recte$world$selection(outline.shape());
         if (selection == null) {
-            recte$keepsVanillaOutline = true;
+            recte$world$keepsVanillaOutline = true;
             overlay.clear();
             return;
         }
         BlockPos pos = outline.pos();
-        recte$overlayVisible = overlay.update(selection, pos.getX(), pos.getY(), pos.getZ(), System.nanoTime() / 1e9);
-        recte$overlayTranslucent = outline.isTranslucent();
+        recte$world$overlayVisible = overlay.update(selection, pos.getX(), pos.getY(), pos.getZ(), System.nanoTime() / 1e9);
+        recte$world$overlayTranslucent = outline.isTranslucent();
     }
 
     @Inject(method = "renderBlockOutline", at = @At("HEAD"), cancellable = true)
-    private void recte$drawOverlay(MultiBufferSource.BufferSource buffers, PoseStack poseStack, boolean translucentPass,
-                                   LevelRenderState state, CallbackInfo ci) {
+    private void recte$world$drawOverlay(MultiBufferSource.BufferSource buffers, PoseStack poseStack, boolean translucentPass,
+                                         LevelRenderState state, CallbackInfo ci) {
         BlockOverlay overlay = EnabledModules.get(BlockOverlay.class);
-        if (overlay == null || recte$keepsVanillaOutline) {
+        if (overlay == null || recte$world$keepsVanillaOutline) {
             return;
         }
         ci.cancel();
-        if (!recte$overlayVisible || translucentPass != recte$overlayTranslucent) {
+        if (!recte$world$overlayVisible || translucentPass != recte$world$overlayTranslucent) {
             return;
         }
         Vec3 camera = state.cameraRenderState.pos;
         PoseStack.Pose pose = poseStack.last();
-        VertexConsumer edges = buffers.getBuffer(recte$EDGES);
+        VertexConsumer edges = buffers.getBuffer(recte$world$EDGES);
         overlay.emitEdges((x, y, z, argb) -> edges.addVertex(pose, (float) (x - camera.x), (float) (y - camera.y),
                 (float) (z - camera.z)).setColor(argb), camera.x, camera.y, camera.z);
-        VertexConsumer fill = buffers.getBuffer(recte$FILL);
+        VertexConsumer fill = buffers.getBuffer(recte$world$FILL);
         overlay.emitFill((x, y, z, argb) -> fill.addVertex(pose, (float) (x - camera.x), (float) (y - camera.y),
                 (float) (z - camera.z)).setColor(argb));
     }
 
     /** Builds the overlay geometry once per voxel shape; block states share their shape instances. */
     @Unique
-    private SelectionShape recte$selection(VoxelShape shape) {
-        if (shape != recte$shape) {
+    private SelectionShape recte$world$selection(VoxelShape shape) {
+        if (shape != recte$world$shape) {
             SelectionShape.Builder builder = new SelectionShape.Builder();
             shape.forAllEdges(builder::edge);
             shape.forAllBoxes(builder::box);
-            recte$selection = builder.build();
-            recte$shape = shape;
+            recte$world$selection = builder.build();
+            recte$world$shape = shape;
         }
-        return recte$selection;
+        return recte$world$selection;
     }
 
     @Unique
-    private static RenderType recte$renderType(String name, BlendFunction blend, boolean cull) {
+    private static RenderType recte$world$renderType(String name, BlendFunction blend, boolean cull) {
         RenderPipeline pipeline = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
                 .withLocation(Identifier.fromNamespaceAndPath(Recte.MOD_ID, "pipeline/" + name))
                 .withBlend(blend)
