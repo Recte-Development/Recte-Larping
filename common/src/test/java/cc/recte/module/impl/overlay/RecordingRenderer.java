@@ -111,10 +111,11 @@ public final class RecordingRenderer implements Renderer {
         record("texture", x, y, width, height, tintArgb, null);
     }
 
+    /** Recorded with the region as text, for example "0.0 0.5 1.0 1.0". */
     @Override
     public void texture(Texture texture, float x, float y, float width, float height,
                         float u0, float v0, float u1, float v1, int tintArgb) {
-        record("texture", x, y, width, height, tintArgb, null);
+        record("texture", x, y, width, height, tintArgb, u0 + " " + v0 + " " + u1 + " " + v1);
     }
 
     @Override
@@ -137,9 +138,10 @@ public final class RecordingRenderer implements Renderer {
         savedScales.push(scale);
     }
 
+    /** Recorded as a call with the offset in x and y. */
     @Override
     public void translate(float x, float y) {
-        throw new UnsupportedOperationException("The overlay draws with scales only");
+        record("translate", x, y, 0, 0, 0, null);
     }
 
     @Override
@@ -150,9 +152,10 @@ public final class RecordingRenderer implements Renderer {
         scale *= x;
     }
 
+    /** Recorded as a call with the angle in x. */
     @Override
     public void rotate(float radians) {
-        throw new UnsupportedOperationException("The overlay draws without rotation");
+        record("rotate", radians, 0, 0, 0, 0, null);
     }
 
     @Override
