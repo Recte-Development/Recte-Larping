@@ -1,0 +1,54 @@
+package cc.recte.module.impl.effect;
+
+/**
+ * A cell of the effect atlas ({@link Mesh#ATLAS}): one row of 64 px cells, white on transparency. The band cells
+ * vary only down the cell, so strips map their length to u and their width to v.
+ */
+public enum Sprite {
+    GLOW(0),
+    DISC(1),
+    /** A thin vertical spark; streaks stretch it along their motion. */
+    SPARK(2),
+    /** A five-pointed flower star. */
+    STAR(3),
+    DIAMOND(4),
+    SHARD(5),
+    /** A rounded drop, narrow end up. */
+    PETAL(6),
+    SMOKE(7),
+    /** A thin horizontal streak. */
+    STREAK(8),
+    BLOOM(9),
+    /** Flat color, for untextured strips and fills. */
+    WHITE(10),
+    /** Opaque on its center line, fading linearly to the edges. */
+    BAND(11),
+    /** Opaque over the middle 55%, then fading linearly to the edges. */
+    BAND_CORE(12),
+    /** Gaussian across: 1 at the center, 0.37 halfway out, nearly 0 at the edges. */
+    GAUSS(13),
+    /** 1 at the center, 0.22 halfway out, 0 at the edges. */
+    RING(14);
+
+    private static final float ATLAS_WIDTH = 1024f;
+    private static final float ATLAS_HEIGHT = 64f;
+    private static final int CELL = 64;
+
+    /** Texture coordinates, inset half a texel so linear filtering never reads the neighbouring cell. */
+    public final float u0, v0, u1, v1;
+
+    Sprite(int cell) {
+        u0 = (cell * CELL + 0.5f) / ATLAS_WIDTH;
+        v0 = 0.5f / ATLAS_HEIGHT;
+        u1 = ((cell + 1) * CELL - 0.5f) / ATLAS_WIDTH;
+        v1 = (CELL - 0.5f) / ATLAS_HEIGHT;
+    }
+
+    float centerU() {
+        return (u0 + u1) * 0.5f;
+    }
+
+    float centerV() {
+        return (v0 + v1) * 0.5f;
+    }
+}

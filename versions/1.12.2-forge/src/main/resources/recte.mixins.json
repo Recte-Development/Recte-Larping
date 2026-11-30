@@ -5,6 +5,10 @@
   "refmap": "recte.refmap.json",
   "compatibilityLevel": "JAVA_8",
   "client": [
-    "MinecraftMixin"
+    "MinecraftMixin",
+    "module.effects.EffectRenderMixin",
+    "module.effects.EffectTickMixin",
+    "module.effects.JumpMixin",
+    "module.effects.TeleportMixin"
   ]
 }

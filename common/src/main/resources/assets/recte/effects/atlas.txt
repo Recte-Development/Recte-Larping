@@ -1,0 +1,5 @@
+atlas.png: 16 cells of 64 px in one row.
+
+Cells 0-9 are particle shapes from the Particle Pack by Kenney (www.kenney.nl),
+released under CC0 1.0; see kenney-license.txt. Cells 10-14 are generated
+gradients.

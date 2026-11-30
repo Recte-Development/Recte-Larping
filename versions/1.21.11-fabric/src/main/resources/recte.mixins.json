@@ -4,7 +4,10 @@
   "package": "cc.recte.fabric.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "MinecraftMixin"
+    "MinecraftMixin",
+    "module.effects.EffectBootstrapMixin",
+    "module.effects.JumpMixin",
+    "module.effects.TeleportMixin"
   ],
   "injectors": {
     "defaultRequire": 1
