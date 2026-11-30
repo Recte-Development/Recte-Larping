@@ -1,14 +1,12 @@
 package cc.recte.module.impl;
 
-import cc.recte.module.Module;
 import cc.recte.module.impl.player.FirstPersonHands;
 import cc.recte.module.impl.player.Transform;
-import cc.recte.setting.NumberSetting;
-import cc.recte.setting.Setting;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import static cc.recte.module.impl.SettingValues.set;
 import static cc.recte.module.impl.player.Points.apply;
 import static cc.recte.module.impl.player.Points.mirror;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -17,16 +15,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 class ViewModelTest {
-    static void set(Module module, String name, double value) {
-        for (Setting<?> setting : module.settings()) {
-            if (setting.name().equals(name)) {
-                ((NumberSetting) setting).set(value);
-                return;
-            }
-        }
-        throw new IllegalArgumentException("No setting " + name + " on " + module.name());
-    }
-
     @Test
     void offsetsEachHandWithItsOwnSettings() {
         ViewModel viewModel = new ViewModel();
@@ -112,7 +100,7 @@ class ViewModelTest {
         set(viewModel, "Swing Speed", 2);
 
         assertNull(FirstPersonHands.handOffset(false, false));
-        assertNull(FirstPersonHands.itemPose(false, false));
+        assertNull(FirstPersonHands.itemPose(false, false, 0));
         assertNull(FirstPersonHands.armPose(false));
         assertEquals(6, FirstPersonHands.swingDuration(6));
 
