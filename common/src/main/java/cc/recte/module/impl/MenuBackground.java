@@ -174,8 +174,9 @@ public final class MenuBackground extends Module {
             LOGGER.warn("Could not load the menu background " + name + "; trying again in 30 seconds", e.getCause());
             return;
         }
+        Texture created = textures.create(decoded.width, decoded.height, decoded.argb);
         release(textures);
-        texture = textures.create(decoded.width, decoded.height, decoded.argb);
+        texture = created;
         shownName = name;
         fadeIn.snap(0.0);
     }
