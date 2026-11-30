@@ -51,6 +51,17 @@ class KeybindButtonTest {
     }
 
     @Test
+    void theClearButtonUnbindsEvenWhileListening() {
+        KeySetting setting = new KeySetting("Keybind", "", Keys.V);
+        KeybindButton button = listening(setting);
+
+        assertTrue(button.mouseClicked(205, 10, 0));
+
+        assertEquals(Keys.NONE, setting.key());
+        assertFalse(button.capturesKeyboard());
+    }
+
+    @Test
     void theClearButtonUnbinds() {
         KeySetting setting = new KeySetting("Keybind", "", Keys.V);
         KeybindButton button = new KeybindButton(setting);

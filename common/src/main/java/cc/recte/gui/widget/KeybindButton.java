@@ -65,15 +65,14 @@ public final class KeybindButton extends SettingWidget<KeySetting> {
         Icons.cross(canvas, clearX() + 4f, y + 6f, 12f, Colors.withAlpha(ink, bound() ? 0.35 + 0.65 * clear : 0.35));
     }
 
+    /** A click anywhere stops listening; a left click on the key box starts it unless it was listening already. */
     @Override
     public boolean mouseClicked(float mouseX, float mouseY, int button) {
-        if (listening) {
-            listening = false;
-            return contains(mouseX, mouseY);
-        }
+        boolean wasListening = listening;
+        listening = false;
         if (inKey(mouseX, mouseY)) {
             if (button == 0) {
-                listening = true;
+                listening = !wasListening;
                 return true;
             }
             if (button == 1) {
@@ -85,7 +84,7 @@ public final class KeybindButton extends SettingWidget<KeySetting> {
             setting.set(Keys.NONE);
             return true;
         }
-        return false;
+        return wasListening && contains(mouseX, mouseY);
     }
 
     @Override

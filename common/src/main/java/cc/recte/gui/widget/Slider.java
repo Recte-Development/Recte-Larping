@@ -22,6 +22,8 @@ public final class Slider extends SettingWidget<NumberSetting> {
     private final TextField editor;
     private final Animation shown;
     private boolean dragging;
+    /** The text the editor opened with; committed unchanged it keeps the value, which it may show rounded. */
+    private String shownValue = "";
 
     public Slider(NumberSetting setting, Input input, Fonts fonts) {
         super(setting);
@@ -107,7 +109,8 @@ public final class Slider extends SettingWidget<NumberSetting> {
             return false;
         }
         if (mouseX >= boxX()) {
-            editor.setText(format(setting.get(), setting.step()));
+            shownValue = format(setting.get(), setting.step());
+            editor.setText(shownValue);
             editor.focus();
             editor.selectAll();
             return true;
@@ -159,7 +162,7 @@ public final class Slider extends SettingWidget<NumberSetting> {
 
     private void commit() {
         Double typed = parse(editor.text());
-        if (typed != null) {
+        if (typed != null && !editor.text().equals(shownValue)) {
             setting.set(typed);
         }
         editor.blur();

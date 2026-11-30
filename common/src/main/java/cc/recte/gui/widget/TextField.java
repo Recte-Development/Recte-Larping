@@ -40,6 +40,7 @@ public final class TextField extends Widget {
     private boolean selecting;
     private float scroll;
     private long focusedAt;
+    private char pendingHighSurrogate;
 
     public TextField(Input input, Fonts fonts, String placeholder, boolean searchIcon, int maxLength) {
         this.input = input;
@@ -231,12 +232,25 @@ public final class TextField extends Widget {
         return true;
     }
 
+    /** Characters outside the Basic Multilingual Plane arrive as two halves; they go in together or not at all. */
     @Override
     public boolean charTyped(char character) {
         if (!focused || character < ' ' || character == 127) {
             return false;
         }
-        replaceSelection(String.valueOf(character));
+        if (Character.isHighSurrogate(character)) {
+            pendingHighSurrogate = character;
+            return true;
+        }
+        String typed = String.valueOf(character);
+        if (Character.isLowSurrogate(character)) {
+            if (pendingHighSurrogate == 0) {
+                return true;
+            }
+            typed = new String(new char[]{pendingHighSurrogate, character});
+        }
+        pendingHighSurrogate = 0;
+        replaceSelection(typed);
         return true;
     }
 
@@ -289,8 +303,10 @@ public final class TextField extends Widget {
         return input.isKeyDown(Keys.LEFT_SHIFT) || input.isKeyDown(Keys.RIGHT_SHIFT);
     }
 
+    /** Ctrl or Cmd, but not AltGr, which Windows reports as Ctrl with Alt and which types characters. */
     private boolean commandDown() {
-        return input.isKeyDown(Keys.LEFT_CONTROL) || input.isKeyDown(Keys.RIGHT_CONTROL)
-                || input.isKeyDown(LEFT_SUPER) || input.isKeyDown(RIGHT_SUPER);
+        boolean alt = input.isKeyDown(Keys.LEFT_ALT) || input.isKeyDown(Keys.RIGHT_ALT);
+        return !alt && (input.isKeyDown(Keys.LEFT_CONTROL) || input.isKeyDown(Keys.RIGHT_CONTROL)
+                || input.isKeyDown(LEFT_SUPER) || input.isKeyDown(RIGHT_SUPER));
     }
 }

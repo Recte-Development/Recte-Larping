@@ -153,6 +153,26 @@ class TextFieldTest {
     }
 
     @Test
+    void altGrCombinationsAreNotShortcuts() {
+        type("abc");
+        press(Keys.A, Keys.LEFT_CONTROL, Keys.RIGHT_ALT);
+        type("@");
+
+        assertEquals("abc@", field.text());
+    }
+
+    @Test
+    void aCharacterThatNeedsTwoCharsDoesNotGoInHalfway() {
+        type("012345678");
+        type("😀");
+        assertEquals("012345678", field.text());
+
+        press(Keys.BACKSPACE);
+        type("😀");
+        assertEquals("01234567😀", field.text());
+    }
+
+    @Test
     void ignoresKeysAndCharactersWhileUnfocused() {
         field.blur();
 

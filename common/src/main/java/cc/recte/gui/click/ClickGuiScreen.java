@@ -66,6 +66,8 @@ public final class ClickGuiScreen extends UiScreen {
     private float openScale = 1f;
     /** The list scroll to restore once the first frame has sized the list; negative when there is none. */
     private float savedScroll = -1f;
+    /** Set when a key ended a widget's capture, such as a keybind taking it: that key's character must not leak. */
+    private boolean dropNextCharacter;
 
     public ClickGuiScreen() {
         search = new TextField(platform.input(), platform.fonts(), "Search modules...", true, 256);
@@ -415,7 +417,10 @@ public final class ClickGuiScreen extends UiScreen {
         if (closing) {
             return true;
         }
+        dropNextCharacter = false;
+        boolean capturing = inspector.capturesKeyboard();
         if (selected != null && inspector.keyPressed(key)) {
+            dropNextCharacter = capturing && !inspector.capturesKeyboard();
             return true;
         }
         if (search.isFocused()) {
@@ -445,6 +450,10 @@ public final class ClickGuiScreen extends UiScreen {
     @Override
     public boolean charTyped(char character) {
         if (closing) {
+            return true;
+        }
+        if (dropNextCharacter) {
+            dropNextCharacter = false;
             return true;
         }
         if (selected != null && inspector.capturesKeyboard()) {
