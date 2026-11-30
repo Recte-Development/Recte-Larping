@@ -165,9 +165,10 @@ public final class PanelRenderer implements Renderer {
         target.effectIcon(effect, x, y, size);
     }
 
-    /** A blur would spread over the whole screen, not the panel, so the panel draws without it. */
+    /** The blur would sample the flat screen behind the rectangle, not the world behind the panel, so it is left out. */
     @Override
-    public void blurBehind(float radius) {
+    public void blurBehind(float x, float y, float width, float height, float cornerRadius, float blurRadius) {
+        include(x, y, width, height, 0xFF000000);
     }
 
     @Override

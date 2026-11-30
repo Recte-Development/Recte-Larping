@@ -96,7 +96,7 @@ class PanelRendererTest {
     @Test
     void neverBlurs() {
         Recording target = new Recording();
-        new PanelRenderer(target, FONTS, null, 480, 270, 1.0).blurBehind(8);
+        new PanelRenderer(target, FONTS, null, 480, 270, 1.0).blurBehind(0, 0, 480, 270, 0, 8);
 
         assertEquals(0, target.calls.size());
     }
