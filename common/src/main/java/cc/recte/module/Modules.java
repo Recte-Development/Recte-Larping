@@ -29,6 +29,7 @@ import cc.recte.module.impl.SwingAnimation;
 import cc.recte.module.impl.ViewModel;
 import cc.recte.module.impl.WalkStyle;
 import cc.recte.module.impl.Wings;
+import cc.recte.module.impl.WorldLyrics;
 
 /** Every module, in each tab's order in the reference client's click GUI. */
 public final class Modules {
@@ -62,6 +63,7 @@ public final class Modules {
         manager.register(new AstralWeaponTrails());
         manager.register(new CelestialWeather());
         manager.register(new Fog());
+        manager.register(new WorldLyrics());
         manager.register(new KillFx());
         manager.register(new LineGlyphs());
         manager.register(new NoBlockRotation());
