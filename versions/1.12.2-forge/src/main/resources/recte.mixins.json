@@ -14,6 +14,8 @@
     "module.anim.ModelBoxAccessor",
     "module.anim.ModelPlayerMixin",
     "module.anim.ModelRendererMixin",
+    "module.chams.FlameHandsMixin",
+    "module.chams.HandPassMixin",
     "module.cosmetic.CapeLocationMixin",
     "module.cosmetic.LayerArmorBaseMixin",
     "module.cosmetic.LayerCapeMixin",

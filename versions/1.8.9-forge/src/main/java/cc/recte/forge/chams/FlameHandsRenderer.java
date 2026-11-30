@@ -2,7 +2,7 @@ package cc.recte.forge.chams;
 
 import cc.recte.module.impl.FlameHands;
 import cc.recte.module.impl.chams.FlameSprites;
-import cc.recte.module.impl.chams.SpriteQuads;
+import cc.recte.module.impl.chams.SpriteBuffer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -12,7 +12,6 @@ import org.lwjgl.opengl.GL12;
 
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
-import java.util.Arrays;
 
 /**
  * Flame Hands on the OpenGL 2 versions. The hooks call {@link #emit} where each hand is drawn, with that hand's
@@ -22,7 +21,7 @@ import java.util.Arrays;
 public final class FlameHandsRenderer {
     private static final FloatBuffer MATRIX = BufferUtils.createFloatBuffer(16);
     private static final float[] MODEL_VIEW = new float[16];
-    private static final ViewQuads QUADS = new ViewQuads();
+    private static final SpriteBuffer QUADS = new SpriteBuffer();
     private static float partialTicks;
     private static int bloomTexture;
     private static int glowTexture;
@@ -33,7 +32,7 @@ public final class FlameHandsRenderer {
     /** At the start of the first-person hands. */
     public static void begin(float partialTicks) {
         FlameHandsRenderer.partialTicks = partialTicks;
-        QUADS.count = 0;
+        QUADS.clear();
         FlameHands flames = FlameHands.enabled();
         EntityPlayerSP player = Minecraft.getMinecraft().thePlayer;
         if (flames != null) {
@@ -67,7 +66,7 @@ public final class FlameHandsRenderer {
     /** After the hands: draws the frame's flames in view space under the hand projection. */
     public static void draw() {
         FlameHands flames = FlameHands.enabled();
-        if (flames == null || QUADS.count == 0) {
+        if (flames == null || QUADS.vertexCount() == 0) {
             return;
         }
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT
@@ -94,9 +93,9 @@ public final class FlameHandsRenderer {
         GL11.glPushMatrix();
         GL11.glLoadIdentity();
         GL11.glBegin(GL11.GL_QUADS);
-        float[] v = QUADS.vertices;
-        for (int i = 0; i < QUADS.count; i++) {
-            int argb = QUADS.colors[i];
+        float[] v = QUADS.vertices();
+        for (int i = 0; i < QUADS.vertexCount(); i++) {
+            int argb = QUADS.color(i);
             GL11.glColor4ub((byte) (argb >> 16), (byte) (argb >> 8), (byte) argb, (byte) (argb >>> 24));
             GL11.glTexCoord2f(v[i * 5 + 3], v[i * 5 + 4]);
             GL11.glVertex3f(v[i * 5], v[i * 5 + 1], v[i * 5 + 2]);
@@ -104,7 +103,7 @@ public final class FlameHandsRenderer {
         GL11.glEnd();
         GL11.glPopMatrix();
         GL11.glPopAttrib();
-        QUADS.count = 0;
+        QUADS.clear();
     }
 
     private static int texture(int[] argb, int size) {
@@ -119,27 +118,5 @@ public final class FlameHandsRenderer {
         GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, size, size, 0, GL12.GL_BGRA,
                 GL12.GL_UNSIGNED_INT_8_8_8_8_REV, pixels);
         return texture;
-    }
-
-    /** The frame's quads in view space: x, y, z, u, v per vertex, and its color. */
-    private static final class ViewQuads implements SpriteQuads {
-        float[] vertices = new float[5 * 1024];
-        int[] colors = new int[1024];
-        int count;
-
-        @Override
-        public void vertex(float x, float y, float z, float u, float v, int argb) {
-            if (count == colors.length) {
-                vertices = Arrays.copyOf(vertices, vertices.length * 2);
-                colors = Arrays.copyOf(colors, colors.length * 2);
-            }
-            int at = count * 5;
-            vertices[at] = x;
-            vertices[at + 1] = y;
-            vertices[at + 2] = z;
-            vertices[at + 3] = u;
-            vertices[at + 4] = v;
-            colors[count++] = argb;
-        }
     }
 }
