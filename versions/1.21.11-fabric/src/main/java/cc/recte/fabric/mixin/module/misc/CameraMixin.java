@@ -29,8 +29,8 @@ public abstract class CameraMixin {
             @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setPosition(DDD)V", shift = At.Shift.AFTER),
             @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setPosition(Lnet/minecraft/world/phys/Vec3;)V",
                     shift = At.Shift.AFTER)})
-    private void recte$smoothPivot(Level level, Entity entity, boolean detached, boolean mirrored, float partialTick,
-                                   CallbackInfo ci) {
+    private void recte$misc$smoothPivot(Level level, Entity entity, boolean detached, boolean mirrored,
+                                        float partialTick, CallbackInfo ci) {
         SmoothCamera camera = SmoothCamera.active();
         if (camera == null) {
             return;

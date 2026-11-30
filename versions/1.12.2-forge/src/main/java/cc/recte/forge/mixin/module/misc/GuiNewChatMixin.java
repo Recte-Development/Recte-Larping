@@ -61,21 +61,21 @@ public abstract class GuiNewChatMixin {
     @Shadow
     private boolean isScrolled;
     @Unique
-    private int recte$layoutVersion;
+    private int recte$misc$layoutVersion;
     // The message setChatLine is wrapping, while it runs.
     @Unique
-    private ChatEntry recte$wrapping;
+    private ChatEntry recte$misc$wrapping;
     @Unique
-    private boolean recte$rewrapAfterStacking;
+    private boolean recte$misc$rewrapAfterStacking;
     // The current drawChat's backgrounds, and what its text needs.
     @Unique
-    private ChatFrame recte$frame;
+    private ChatFrame recte$misc$frame;
     @Unique
-    private ChatLine recte$drawnLine;
+    private ChatLine recte$misc$drawnLine;
     @Unique
-    private int recte$tick;
+    private int recte$misc$tick;
     @Unique
-    private float recte$partialTicks;
+    private float recte$misc$partialTicks;
 
     @Shadow
     public abstract void refreshChat();
@@ -93,7 +93,7 @@ public abstract class GuiNewChatMixin {
     public abstract float getChatScale();
 
     @Inject(method = "setChatLine", at = @At("HEAD"))
-    private void recte$stackRepeat(ITextComponent component, int id, int tick, boolean rewrapping, CallbackInfo ci) {
+    private void recte$misc$stackRepeat(ITextComponent component, int id, int tick, boolean rewrapping, CallbackInfo ci) {
         CustomChat chat = CustomChat.active();
         if (chat == null || rewrapping) {
             return;
@@ -107,17 +107,17 @@ public abstract class GuiNewChatMixin {
             ChatEntry entry = chat.entry(replaced);
             if (entry == null) {
                 // Its lines are not linked to it, so the whole history is wrapped again instead.
-                recte$rewrapAfterStacking = true;
+                recte$misc$rewrapAfterStacking = true;
             } else {
                 drawnChatLines.removeIf(line -> chat.entry(line) == entry);
             }
         }
-        recte$wrapping = chat.arrive(text, replaced);
+        recte$misc$wrapping = chat.arrive(text, replaced);
     }
 
     @Redirect(method = "refreshChat", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/ChatLine;getChatComponent()Lnet/minecraft/util/text/ITextComponent;"))
-    private ITextComponent recte$rewrapMessage(ChatLine message) {
+    private ITextComponent recte$misc$rewrapMessage(ChatLine message) {
         CustomChat chat = CustomChat.active();
         if (chat != null) {
             ChatEntry entry = chat.entry(message);
@@ -125,7 +125,7 @@ public abstract class GuiNewChatMixin {
                 entry = ChatEntry.withoutTime(message.getChatComponent().getUnformattedText());
                 chat.remember(message, entry);
             }
-            recte$wrapping = entry;
+            recte$misc$wrapping = entry;
         }
         return message.getChatComponent();
     }
@@ -133,30 +133,30 @@ public abstract class GuiNewChatMixin {
     @ModifyArg(method = "setChatLine", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/GuiUtilRenderComponents;splitText(Lnet/minecraft/util/text/ITextComponent;ILnet/minecraft/client/gui/FontRenderer;ZZ)Ljava/util/List;"),
             index = 0)
-    private ITextComponent recte$decorate(ITextComponent component) {
+    private ITextComponent recte$misc$decorate(ITextComponent component) {
         CustomChat chat = CustomChat.active();
-        if (chat == null || recte$wrapping == null) {
+        if (chat == null || recte$misc$wrapping == null) {
             return component;
         }
-        String time = chat.timestamp(recte$wrapping);
-        String repeats = CustomChat.repeatSuffix(recte$wrapping);
+        String time = chat.timestamp(recte$misc$wrapping);
+        String repeats = CustomChat.repeatSuffix(recte$misc$wrapping);
         if (time == null && repeats == null) {
             return component;
         }
         // The nearest of the 16 chat colors to the theme's secondary text and accent.
         ITextComponent decorated = new TextComponentString("");
         if (time != null) {
-            decorated.appendSibling(recte$colored(time, TextFormatting.GRAY));
+            decorated.appendSibling(recte$misc$colored(time, TextFormatting.GRAY));
         }
         decorated.appendSibling(component.createCopy());
         if (repeats != null) {
-            decorated.appendSibling(recte$colored(repeats, TextFormatting.WHITE));
+            decorated.appendSibling(recte$misc$colored(repeats, TextFormatting.WHITE));
         }
         return decorated;
     }
 
     @Unique
-    private static ITextComponent recte$colored(String text, TextFormatting color) {
+    private static ITextComponent recte$misc$colored(String text, TextFormatting color) {
         TextComponentString component = new TextComponentString(text);
         component.getStyle().setColor(color);
         return component;
@@ -164,42 +164,42 @@ public abstract class GuiNewChatMixin {
 
     @Inject(method = "setChatLine", at = @At(value = "INVOKE", target = "Ljava/util/List;add(ILjava/lang/Object;)V",
             ordinal = 0, shift = At.Shift.AFTER))
-    private void recte$linkWrappedLine(ITextComponent component, int id, int tick, boolean rewrapping,
-                                       CallbackInfo ci) {
-        recte$link(drawnChatLines.get(0));
+    private void recte$misc$linkWrappedLine(ITextComponent component, int id, int tick, boolean rewrapping,
+                                            CallbackInfo ci) {
+        recte$misc$link(drawnChatLines.get(0));
     }
 
     @Inject(method = "setChatLine", at = @At(value = "INVOKE", target = "Ljava/util/List;add(ILjava/lang/Object;)V",
             ordinal = 1, shift = At.Shift.AFTER))
-    private void recte$linkMessage(ITextComponent component, int id, int tick, boolean rewrapping, CallbackInfo ci) {
-        recte$link(chatLines.get(0));
+    private void recte$misc$linkMessage(ITextComponent component, int id, int tick, boolean rewrapping, CallbackInfo ci) {
+        recte$misc$link(chatLines.get(0));
     }
 
     @Unique
-    private void recte$link(ChatLine line) {
+    private void recte$misc$link(ChatLine line) {
         CustomChat chat = CustomChat.active();
-        if (chat != null && recte$wrapping != null) {
-            chat.remember(line, recte$wrapping);
+        if (chat != null && recte$misc$wrapping != null) {
+            chat.remember(line, recte$misc$wrapping);
         }
     }
 
     @Inject(method = "setChatLine", at = @At("RETURN"))
-    private void recte$endWrapping(ITextComponent component, int id, int tick, boolean rewrapping, CallbackInfo ci) {
-        recte$wrapping = null;
-        if (recte$rewrapAfterStacking) {
-            recte$rewrapAfterStacking = false;
-            recte$rewrap();
+    private void recte$misc$endWrapping(ITextComponent component, int id, int tick, boolean rewrapping, CallbackInfo ci) {
+        recte$misc$wrapping = null;
+        if (recte$misc$rewrapAfterStacking) {
+            recte$misc$rewrapAfterStacking = false;
+            recte$misc$rewrap();
         }
     }
 
     @ModifyConstant(method = "setChatLine", constant = @Constant(intValue = 100))
-    private int recte$historyLimit(int vanilla) {
+    private int recte$misc$historyLimit(int vanilla) {
         CustomChat chat = CustomChat.active();
         return chat == null ? vanilla : chat.historyLimit(vanilla);
     }
 
     @Inject(method = "getChatWidth", at = @At("RETURN"), cancellable = true)
-    private void recte$width(CallbackInfoReturnable<Integer> cir) {
+    private void recte$misc$width(CallbackInfoReturnable<Integer> cir) {
         CustomChat chat = CustomChat.active();
         if (chat != null) {
             cir.setReturnValue(chat.width(cir.getReturnValue()));
@@ -207,13 +207,13 @@ public abstract class GuiNewChatMixin {
     }
 
     @ModifyConstant(method = {"drawChat", "getLineCount"}, constant = @Constant(intValue = 9))
-    private int recte$linePitch(int vanilla) {
+    private int recte$misc$linePitch(int vanilla) {
         CustomChat chat = CustomChat.active();
         return chat == null ? vanilla : CustomChat.linePitch(chat.lineSpacing(0));
     }
 
     @ModifyConstant(method = "drawChat", constant = @Constant(intValue = 8))
-    private int recte$textOffset(int vanilla) {
+    private int recte$misc$textOffset(int vanilla) {
         CustomChat chat = CustomChat.active();
         return chat == null ? vanilla : CustomChat.textOffset(chat.lineSpacing(0));
     }
@@ -221,23 +221,23 @@ public abstract class GuiNewChatMixin {
     // The scroll bar and the hit test measure lines by the font's height.
     @Redirect(method = {"drawChat", "getChatComponent"}, at = @At(value = "FIELD",
             target = "Lnet/minecraft/client/gui/FontRenderer;FONT_HEIGHT:I", opcode = Opcodes.GETFIELD))
-    private int recte$lineHeight(FontRenderer font) {
+    private int recte$misc$lineHeight(FontRenderer font) {
         CustomChat chat = CustomChat.active();
         return chat == null ? font.FONT_HEIGHT : CustomChat.linePitch(chat.lineSpacing(0));
     }
 
     @ModifyVariable(method = "getChatComponent", at = @At("HEAD"), argsOnly = true, ordinal = 0)
-    private int recte$hitTestX(int mouseX) {
+    private int recte$misc$hitTestX(int mouseX) {
         CustomChat chat = CustomChat.active();
         return chat == null || !chat.restyles() ? mouseX
-                : recte$throughLayout(mouseX, HIT_TEST_LEFT, chat.offsetX(), chat.textScale());
+                : recte$misc$throughLayout(mouseX, HIT_TEST_LEFT, chat.offsetX(), chat.textScale());
     }
 
     @ModifyVariable(method = "getChatComponent", at = @At("HEAD"), argsOnly = true, ordinal = 1)
-    private int recte$hitTestY(int mouseY) {
+    private int recte$misc$hitTestY(int mouseY) {
         CustomChat chat = CustomChat.active();
         return chat == null || !chat.restyles() ? mouseY
-                : recte$throughLayout(mouseY, HIT_TEST_BOTTOM, chat.offsetY(), chat.textScale());
+                : recte$misc$throughLayout(mouseY, HIT_TEST_BOTTOM, chat.offsetY(), chat.textScale());
     }
 
     /**
@@ -245,24 +245,24 @@ public abstract class GuiNewChatMixin {
      * restyled one. Vanilla divides by the GUI scale and subtracts its margin, both in whole pixels.
      */
     @Unique
-    private int recte$throughLayout(int raw, int margin, float offset, float textScale) {
+    private int recte$misc$throughLayout(int raw, int margin, float offset, float textScale) {
         int guiScale = new ScaledResolution(mc).getScaleFactor();
         int fromChat = raw / guiScale - margin;
         return ((int) Math.floor((fromChat - offset) / textScale) + margin) * guiScale;
     }
 
     @Inject(method = "drawChat", at = @At("HEAD"))
-    private void recte$rewrapWhenStale(int tick, CallbackInfo ci) {
+    private void recte$misc$rewrapWhenStale(int tick, CallbackInfo ci) {
         // Also runs once after the module is turned off, to take its decorations away again.
         int version = CustomChat.layoutVersion();
-        if (version != recte$layoutVersion) {
-            recte$layoutVersion = version;
-            recte$rewrap();
+        if (version != recte$misc$layoutVersion) {
+            recte$misc$layoutVersion = version;
+            recte$misc$rewrap();
         }
     }
 
     @Unique
-    private void recte$rewrap() {
+    private void recte$misc$rewrap() {
         int scroll = scrollPos;
         boolean scrolled = isScrolled;
         refreshChat();
@@ -272,9 +272,9 @@ public abstract class GuiNewChatMixin {
 
     @Inject(method = "drawChat", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/GlStateManager;scale(FFF)V", shift = At.Shift.AFTER))
-    private void recte$drawBackgrounds(int tick, CallbackInfo ci) {
+    private void recte$misc$drawBackgrounds(int tick, CallbackInfo ci) {
         CustomChat chat = CustomChat.active();
-        recte$frame = null;
+        recte$misc$frame = null;
         if (chat == null) {
             return;
         }
@@ -287,9 +287,9 @@ public abstract class GuiNewChatMixin {
         float unitsPerGuiPixel = 1 / (chatScale * textScale);
         int scaleFactor = new ScaledResolution(mc).getScaleFactor();
         ChatFrame frame = chat.frame(unitsPerGuiPixel, scaleFactor / unitsPerGuiPixel);
-        recte$frame = frame;
-        recte$tick = tick;
-        recte$partialTicks = mc.getRenderPartialTicks();
+        recte$misc$frame = frame;
+        recte$misc$tick = tick;
+        recte$misc$partialTicks = mc.getRenderPartialTicks();
 
         // The lines vanilla is about to draw, as it decides them, reported from the top.
         boolean open = getChatOpen();
@@ -315,7 +315,7 @@ public abstract class GuiNewChatMixin {
             float bottom = -n * pitch;
             // Text starts at 0, so a bubble keeps as much room right of the text as left of it.
             float bubbleRight = mc.fontRenderer.getStringWidth(line.getChatComponent().getFormattedText()) - LEFT;
-            frame.line(LEFT, bottom - pitch, right, bottom, bubbleRight, (float) fade, age + recte$partialTicks,
+            frame.line(LEFT, bottom - pitch, right, bottom, bubbleRight, (float) fade, age + recte$misc$partialTicks,
                     entry == null || entry != above);
             above = entry;
         }
@@ -332,27 +332,27 @@ public abstract class GuiNewChatMixin {
 
     @Redirect(method = "drawChat", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/GuiNewChat;drawRect(IIIII)V", ordinal = 0))
-    private void recte$lineBackground(int left, int top, int right, int bottom, int color) {
-        if (recte$frame == null) {
+    private void recte$misc$lineBackground(int left, int top, int right, int bottom, int color) {
+        if (recte$misc$frame == null) {
             Gui.drawRect(left, top, right, bottom, color);
         }
     }
 
     @Redirect(method = "drawChat", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/ChatLine;getChatComponent()Lnet/minecraft/util/text/ITextComponent;"))
-    private ITextComponent recte$noteDrawnLine(ChatLine line) {
-        recte$drawnLine = line;
+    private ITextComponent recte$misc$noteDrawnLine(ChatLine line) {
+        recte$misc$drawnLine = line;
         return line.getChatComponent();
     }
 
     @Redirect(method = "drawChat", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/FontRenderer;drawStringWithShadow(Ljava/lang/String;FFI)I"))
-    private int recte$animateLine(FontRenderer font, String text, float x, float y, int color) {
+    private int recte$misc$animateLine(FontRenderer font, String text, float x, float y, int color) {
         CustomChat chat = CustomChat.active();
-        if (recte$frame == null || chat == null) {
+        if (recte$misc$frame == null || chat == null) {
             return font.drawStringWithShadow(text, x, y, color);
         }
-        float progress = chat.entryProgress(recte$tick - recte$drawnLine.getUpdatedCounter() + recte$partialTicks);
+        float progress = chat.entryProgress(recte$misc$tick - recte$misc$drawnLine.getUpdatedCounter() + recte$misc$partialTicks);
         int alpha = (int) ((color >>> 24) * chat.entryOpacity(progress));
         // The font renderer draws an alpha under 4 fully opaque, so such lines are skipped as vanilla skips them.
         if (alpha <= 3) {
@@ -362,8 +362,8 @@ public abstract class GuiNewChatMixin {
     }
 
     @Inject(method = "drawChat", at = @At("RETURN"))
-    private void recte$endFrame(int tick, CallbackInfo ci) {
-        recte$frame = null;
-        recte$drawnLine = null;
+    private void recte$misc$endFrame(int tick, CallbackInfo ci) {
+        recte$misc$frame = null;
+        recte$misc$drawnLine = null;
     }
 }

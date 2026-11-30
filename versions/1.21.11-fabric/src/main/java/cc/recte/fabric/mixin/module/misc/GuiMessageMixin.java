@@ -19,7 +19,7 @@ public abstract class GuiMessageMixin {
     @ModifyArg(method = "splitLines", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/components/ComponentRenderUtils;wrapComponents(Lnet/minecraft/network/chat/FormattedText;ILnet/minecraft/client/gui/Font;)Ljava/util/List;"),
             index = 0)
-    private FormattedText recte$decorate(FormattedText content) {
+    private FormattedText recte$misc$decorate(FormattedText content) {
         CustomChat chat = CustomChat.active();
         if (chat == null) {
             return content;

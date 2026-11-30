@@ -29,35 +29,35 @@ import java.util.Map;
 @Mixin(MapTextureManager.class)
 public abstract class MapTextureManagerMixin {
     @Unique
-    private static int[] recte$palette;
+    private static int[] recte$misc$palette;
 
     @Shadow
     @Final
     TextureManager textureManager;
     @Unique
-    private final Map<Integer, DynamicTexture> recte$textures = new HashMap<Integer, DynamicTexture>();
+    private final Map<Integer, DynamicTexture> recte$misc$textures = new HashMap<Integer, DynamicTexture>();
     @Unique
-    private final Map<Integer, MapArtPicture> recte$uploaded = new HashMap<Integer, MapArtPicture>();
+    private final Map<Integer, MapArtPicture> recte$misc$uploaded = new HashMap<Integer, MapArtPicture>();
 
     @Inject(method = "prepareMapTexture", at = @At("HEAD"), cancellable = true)
-    private void recte$replaceTexture(MapId mapId, MapItemSavedData data, CallbackInfoReturnable<Identifier> cir) {
+    private void recte$misc$replaceTexture(MapId mapId, MapItemSavedData data, CallbackInfoReturnable<Identifier> cir) {
         MapArt mapArt = MapArt.active();
         if (mapArt == null) {
             return;
         }
         int id = mapId.id();
-        MapArtPicture picture = mapArt.picture(id, recte$palette());
+        MapArtPicture picture = mapArt.picture(id, recte$misc$palette());
         if (picture == null) {
             return;
         }
         Identifier location = Identifier.fromNamespaceAndPath(Recte.MOD_ID, "mapart/" + id);
-        DynamicTexture texture = recte$textures.get(id);
+        DynamicTexture texture = recte$misc$textures.get(id);
         if (texture == null) {
             texture = new DynamicTexture(() -> "Recte map art " + id, MapArtImage.SIZE, MapArtImage.SIZE, false);
             textureManager.register(location, texture);
-            recte$textures.put(id, texture);
+            recte$misc$textures.put(id, texture);
         }
-        if (recte$uploaded.get(id) != picture) {
+        if (recte$misc$uploaded.get(id) != picture) {
             NativeImage pixels = texture.getPixels();
             int[] argb = picture.argb();
             for (int y = 0; y < MapArtImage.SIZE; y++) {
@@ -66,25 +66,25 @@ public abstract class MapTextureManagerMixin {
                 }
             }
             texture.upload();
-            recte$uploaded.put(id, picture);
+            recte$misc$uploaded.put(id, picture);
         }
         cir.setReturnValue(location);
     }
 
     /** Leaving a world drops every map texture; ours go with them. */
     @Inject(method = "resetData", at = @At("HEAD"))
-    private void recte$releaseTextures(CallbackInfo ci) {
-        for (Integer id : recte$textures.keySet()) {
+    private void recte$misc$releaseTextures(CallbackInfo ci) {
+        for (Integer id : recte$misc$textures.keySet()) {
             textureManager.release(Identifier.fromNamespaceAndPath(Recte.MOD_ID, "mapart/" + id));
         }
-        recte$textures.clear();
-        recte$uploaded.clear();
+        recte$misc$textures.clear();
+        recte$misc$uploaded.clear();
     }
 
     /** The colors a map can show: every map color at the three brightnesses maps draw terrain with. */
     @Unique
-    private static int[] recte$palette() {
-        if (recte$palette == null) {
+    private static int[] recte$misc$palette() {
+        if (recte$misc$palette == null) {
             int[] colors = new int[63 * 3];
             int count = 0;
             for (int id = 1; id < 64; id++) {
@@ -96,8 +96,8 @@ public abstract class MapTextureManagerMixin {
                     colors[count++] = MapColor.getColorFromPackedId(id * 4 + brightness);
                 }
             }
-            recte$palette = Arrays.copyOf(colors, count);
+            recte$misc$palette = Arrays.copyOf(colors, count);
         }
-        return recte$palette;
+        return recte$misc$palette;
     }
 }

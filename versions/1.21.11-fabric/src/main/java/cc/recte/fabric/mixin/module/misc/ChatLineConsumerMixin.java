@@ -16,9 +16,9 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class ChatLineConsumerMixin {
     @WrapOperation(method = "accept", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;handleMessage(IFLnet/minecraft/util/FormattedCharSequence;)Z"))
-    private boolean recte$animateEntry(ChatComponent.ChatGraphicsAccess access, int y, float opacity,
-                                       FormattedCharSequence text, Operation<Boolean> original,
-                                       @Local(argsOnly = true) GuiMessage.Line line) {
+    private boolean recte$misc$animateEntry(ChatComponent.ChatGraphicsAccess access, int y, float opacity,
+                                            FormattedCharSequence text, Operation<Boolean> original,
+                                            @Local(argsOnly = true) GuiMessage.Line line) {
         CustomChat chat = CustomChat.active();
         if (chat == null) {
             return original.call(access, y, opacity, text);

@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(MapRenderer.class)
 public abstract class MapRendererMixin {
     @Inject(method = "extractRenderState", at = @At("TAIL"))
-    private void recte$hideMarkers(MapId mapId, MapItemSavedData data, MapRenderState state, CallbackInfo ci) {
+    private void recte$misc$hideMarkers(MapId mapId, MapItemSavedData data, MapRenderState state, CallbackInfo ci) {
         MapArt mapArt = MapArt.active();
         if (mapArt != null && mapArt.hidesMarkers(mapId.id())) {
             state.decorations.clear();
