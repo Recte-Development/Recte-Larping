@@ -1,10 +1,13 @@
 package cc.recte.fabric.platform;
 
 import cc.recte.Recte;
+import cc.recte.platform.EffectView;
 import cc.recte.platform.Fonts;
 import cc.recte.platform.Input;
+import cc.recte.platform.ItemView;
 import cc.recte.platform.Keys;
 import cc.recte.platform.Platform;
+import cc.recte.platform.PlayerView;
 import cc.recte.platform.ScreenBridge;
 import cc.recte.platform.Sounds;
 import cc.recte.platform.Textures;
@@ -18,10 +21,15 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Util;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
 
 public final class FabricPlatform implements Platform {
     private final Path configDir = FabricLoader.getInstance().getConfigDir().resolve(Recte.MOD_ID);
@@ -95,6 +103,30 @@ public final class FabricPlatform implements Platform {
     @Override
     public void openFolder(Path folder) {
         Util.getPlatform().openPath(folder);
+    }
+
+    @Override
+    public @Nullable PlayerView player() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        return player == null ? null : new FabricPlayerView(player);
+    }
+
+    @Override
+    public @Nullable ItemView previewItem(String id) {
+        return BuiltInRegistries.ITEM.getOptional(Identifier.tryParse(id))
+                .map(item -> FabricItemView.of(new ItemStack(item)))
+                .orElse(null);
+    }
+
+    @Override
+    public @Nullable EffectView previewEffect(String id, int amplifier, int durationTicks) {
+        Identifier key = Identifier.tryParse(id);
+        if (key == null) {
+            return null;
+        }
+        return BuiltInRegistries.MOB_EFFECT.get(key)
+                .map(effect -> new FabricEffectView(new MobEffectInstance(effect, durationTicks, amplifier)))
+                .orElse(null);
     }
 
     private static void playSound(String event, float volume, float pitch) {
