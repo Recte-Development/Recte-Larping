@@ -19,12 +19,12 @@ public final class RecteForge {
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
         Minecraft minecraft = Minecraft.getMinecraft();
-        ForgePlatform platform = new ForgePlatform(minecraft);
-        Recte.init(platform);
         // In game only, so typing Right Shift into a text field does not queue a press for later.
         KeyBinding clickGui = new KeyBinding("key.recte.click_gui", KeyConflictContext.IN_GAME, Keyboard.KEY_RSHIFT,
                 "key.categories.recte");
         ClientRegistry.registerKeyBinding(clickGui);
+        ForgePlatform platform = new ForgePlatform(minecraft, clickGui);
+        Recte.init(platform);
         MinecraftForge.EVENT_BUS.register(new ClientEvents(minecraft, platform, clickGui));
         initialized = true;
     }

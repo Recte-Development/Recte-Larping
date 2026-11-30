@@ -43,5 +43,13 @@ public interface Renderer {
 
     void scale(float x, float y);
 
+    /**
+     * Rotates later drawing clockwise on screen (y points down) around the current origin, until the enclosing
+     * {@link #popTransform}. Clips stay axis-aligned in GUI pixels.
+     */
+    default void rotate(float radians) {
+        throw new UnsupportedOperationException(getClass().getName() + " cannot rotate yet");
+    }
+
     void popTransform();
 }

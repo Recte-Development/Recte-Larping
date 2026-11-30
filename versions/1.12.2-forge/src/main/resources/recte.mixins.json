@@ -11,6 +11,11 @@
     "module.misc.EntityRendererMixin",
     "module.misc.GuiNewChatMixin",
     "module.misc.MapItemRendererInstanceMixin",
-    "module.misc.MapItemRendererMixin"
+    "module.misc.MapItemRendererMixin",
+    "module.player.LayerArmorBaseMixin",
+    "module.player.EntityLivingBaseMixin",
+    "module.player.ItemRendererMixin",
+    "module.player.EntityItemMixin",
+    "module.player.RenderEntityItemMixin"
   ]
 }

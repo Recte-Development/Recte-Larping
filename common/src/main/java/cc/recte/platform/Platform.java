@@ -20,4 +20,10 @@ public interface Platform {
 
     /** Frames rendered in the last second, as Minecraft counts them. */
     int fps();
+
+    /** Framebuffer pixels per GUI pixel: Minecraft's current GUI scale. */
+    float guiScale();
+
+    /** The key currently bound to the click GUI keybind (a {@link Keys} code), so the GUI can close on it too. */
+    int clickGuiKey();
 }

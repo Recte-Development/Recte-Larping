@@ -14,7 +14,12 @@
     "module.misc.ChatLineConsumerMixin",
     "module.misc.GuiMessageMixin",
     "module.misc.MapRendererMixin",
-    "module.misc.MapTextureManagerMixin"
+    "module.misc.MapTextureManagerMixin",
+    "module.player.HumanoidArmorLayerMixin",
+    "module.player.ItemInHandRendererMixin",
+    "module.player.LivingEntityMixin",
+    "module.player.ItemEntityMixin",
+    "module.player.ItemEntityRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1
