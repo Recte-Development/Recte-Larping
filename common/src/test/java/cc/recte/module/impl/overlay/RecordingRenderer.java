@@ -1,6 +1,7 @@
 package cc.recte.module.impl.overlay;
 
 import cc.recte.platform.FontRole;
+import cc.recte.platform.Fonts;
 import cc.recte.platform.Renderer;
 import cc.recte.platform.Texture;
 
@@ -11,6 +12,19 @@ import java.util.List;
 
 /** Records draw calls with the scale in effect when they were made. */
 public final class RecordingRenderer implements Renderer {
+    /** Every character is 9 units wide at the 9-unit em of the HUD font, and lines are 11 units tall. */
+    public static final Fonts FONTS = new Fonts() {
+        @Override
+        public float width(FontRole font, String text) {
+            return text.length() * font.size();
+        }
+
+        @Override
+        public float lineHeight(FontRole font) {
+            return 11;
+        }
+    };
+
     public final List<Call> calls = new ArrayList<Call>();
     private final Deque<Float> savedScales = new ArrayDeque<Float>();
     private float scale = 1;
