@@ -74,6 +74,7 @@ public final class SplashRenderer extends GlRenderer {
         }
         LoadedTexture texture = new LoadedTexture(GL11.glGenTextures(), image.getWidth(), image.getHeight());
         textures.add(texture);
+        flush();
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture.id);
         upload(pixels(image), texture.width, texture.height, ALL_MIP_LEVELS);
         return texture;
@@ -89,16 +90,16 @@ public final class SplashRenderer extends GlRenderer {
     }
 
     @Override
-    protected void begin(int mode) {
+    protected void beginColored() {
         GL11.glDisable(GL11.GL_TEXTURE_2D);
-        GL11.glBegin(mode);
+        GL11.glBegin(GL11.GL_TRIANGLES);
     }
 
     @Override
-    protected void beginTextured(int mode, int texture) {
+    protected void beginTextured(int texture) {
         GL11.glEnable(GL11.GL_TEXTURE_2D);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
-        GL11.glBegin(mode);
+        GL11.glBegin(GL11.GL_TRIANGLES);
     }
 
     @Override
@@ -115,7 +116,7 @@ public final class SplashRenderer extends GlRenderer {
     }
 
     @Override
-    protected void end() {
+    protected void endBatch() {
         GL11.glEnd();
     }
 

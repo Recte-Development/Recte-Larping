@@ -1,0 +1,267 @@
+package cc.recte.forge.platform;
+
+import cc.recte.platform.Texture;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class GlRendererTest {
+    private static final int WHITE = 0xFFFFFFFF;
+    private static final float EPSILON = 1e-3f;
+
+    @Test
+    void rectIsTwoCounterClockwiseTrianglesOverItsCorners() {
+        Recorder renderer = new Recorder();
+        renderer.rect(10, 20, 30, 40, WHITE);
+        renderer.flush();
+
+        assertEquals(6, renderer.vertices.size());
+        renderer.assertCounterClockwise();
+        renderer.assertBounds(10, 20, 40, 60);
+    }
+
+    @Test
+    void transformsComposeInTheOrderTheyAreApplied() {
+        Recorder renderer = new Recorder();
+        renderer.translate(100, 50);
+        renderer.rotate((float) (Math.PI / 2));
+        renderer.scale(2, 1);
+        renderer.rect(0, 0, 10, 20, WHITE);
+        renderer.flush();
+
+        // Scaled to 20 x 20, turned a quarter clockwise on screen, then moved to (100, 50).
+        renderer.assertCorners(new float[][] {{100, 50}, {100, 70}, {80, 50}, {80, 70}});
+        renderer.assertCounterClockwise();
+    }
+
+    @Test
+    void popTransformRestoresWhatPushSaved() {
+        Recorder renderer = new Recorder();
+        renderer.translate(3, 4);
+        renderer.pushTransform();
+        renderer.translate(50, 50);
+        renderer.rotate(1);
+        renderer.scale(5, 5);
+        renderer.popTransform();
+        renderer.rect(0, 0, 1, 1, WHITE);
+        renderer.flush();
+
+        renderer.assertBounds(3, 4, 4, 5);
+    }
+
+    @Test
+    void mirroringTransformsStillEmitCounterClockwiseTriangles() {
+        Recorder renderer = new Recorder();
+        renderer.scale(-1, 1);
+        renderer.rotate(0.3f);
+        renderer.rect(0, 0, 10, 10, WHITE);
+        renderer.roundedRect(0, 0, 10, 10, 4, WHITE);
+        renderer.roundedOutline(0, 0, 10, 10, 4, 1, WHITE);
+        renderer.circle(5, 5, 3, WHITE);
+        renderer.flush();
+
+        renderer.assertCounterClockwise();
+    }
+
+    @Test
+    void roundedShapesStayCounterClockwiseUnderRotation() {
+        Recorder renderer = new Recorder();
+        renderer.translate(40, 40);
+        renderer.rotate(2.5f);
+        renderer.roundedRect(-10, -5, 20, 10, 3, WHITE);
+        renderer.roundedOutline(-10, -5, 20, 10, 3, 0.25f, WHITE);
+        renderer.flush();
+
+        renderer.assertCounterClockwise();
+    }
+
+    @Test
+    void edgeRampSpansOneFramebufferPixelWhateverTheScale() {
+        // Scale factor 2: a framebuffer pixel is half a GUI pixel, so the ramp reaches a quarter outside the edge.
+        Recorder renderer = new Recorder();
+        renderer.scale(4, 4);
+        renderer.roundedRect(0, 0, 10, 10, 0, WHITE);
+        renderer.flush();
+
+        renderer.assertBounds(-0.25f, -0.25f, 40.25f, 40.25f);
+    }
+
+    @Test
+    void drawsShareABatchUntilTheTextureOrClipChanges() {
+        Recorder renderer = new Recorder();
+        Texture first = new FakeTexture(7);
+        Texture second = new FakeTexture(9);
+        renderer.rect(0, 0, 1, 1, WHITE);
+        renderer.horizontalGradient(0, 0, 1, 1, WHITE, 0);
+        renderer.pushTransform();
+        renderer.rotate(1);
+        renderer.roundedRect(0, 0, 4, 4, 1, WHITE);
+        renderer.popTransform();
+        renderer.texture(first, 0, 0, 1, 1, WHITE);
+        renderer.texture(first, 2, 0, 1, 1, WHITE);
+        renderer.texture(second, 0, 0, 1, 1, WHITE);
+        renderer.rect(0, 0, 1, 1, WHITE);
+        renderer.pushClip(0, 0, 5, 5);
+        renderer.rect(0, 0, 1, 1, WHITE);
+        renderer.popClip();
+        renderer.finishFrame();
+
+        assertEquals(Arrays.asList("colored", "texture 7", "texture 9", "colored", "colored"), renderer.batches);
+        assertEquals(5, renderer.ended);
+    }
+
+    @Test
+    void transparentDrawsAddNothing() {
+        Recorder renderer = new Recorder();
+        renderer.rect(0, 0, 10, 10, 0x00FFFFFF);
+        renderer.roundedRect(0, 0, 10, 10, 2, 0);
+        renderer.texture(new FakeTexture(1), 0, 0, 10, 10, 0x00FFFFFF);
+        renderer.finishFrame();
+
+        assertTrue(renderer.batches.isEmpty());
+    }
+
+    @Test
+    void clipsIgnoreTheTransformAndIntersectWithTheEnclosingClip() {
+        Recorder renderer = new Recorder();
+        renderer.translate(50, 50);
+        renderer.scale(3, 3);
+        renderer.pushClip(10, 10, 20, 20);
+        renderer.pushClip(20, 0, 100, 25);
+        renderer.popClip();
+        renderer.popClip();
+
+        assertArrayEquals(new int[] {20, 20, 60, 60}, renderer.scissors.get(0));
+        assertArrayEquals(new int[] {40, 20, 60, 50}, renderer.scissors.get(1));
+        assertArrayEquals(new int[] {20, 20, 60, 60}, renderer.scissors.get(2));
+        assertNull(renderer.scissors.get(3));
+    }
+
+    @Test
+    void finishFrameTurnsALeftoverClipOffAndThrows() {
+        Recorder renderer = new Recorder();
+        renderer.pushClip(0, 0, 10, 10);
+
+        assertThrows(IllegalStateException.class, renderer::finishFrame);
+        assertNull(renderer.scissors.get(renderer.scissors.size() - 1));
+    }
+
+    /** Records what reaches GL, at GUI scale 2. */
+    private static final class Recorder extends GlRenderer {
+        final List<float[]> vertices = new ArrayList<float[]>();
+        final List<String> batches = new ArrayList<String>();
+        final List<int[]> scissors = new ArrayList<int[]>();
+        int ended;
+
+        Recorder() {
+            startFrame(2, 480);
+        }
+
+        @Override
+        protected void beginColored() {
+            batches.add("colored");
+        }
+
+        @Override
+        protected void beginTextured(int texture) {
+            batches.add("texture " + texture);
+        }
+
+        @Override
+        protected void vertex(float x, float y, int argb) {
+            vertices.add(new float[] {x, y});
+        }
+
+        @Override
+        protected void vertex(float x, float y, float u, float v, int argb) {
+            vertices.add(new float[] {x, y});
+        }
+
+        @Override
+        protected void endBatch() {
+            ended++;
+        }
+
+        @Override
+        protected void bindTexture(int texture) {
+            throw new AssertionError("No uploads expected");
+        }
+
+        @Override
+        protected int textureId(Texture texture) {
+            return ((FakeTexture) texture).id;
+        }
+
+        @Override
+        protected void scissor(int[] clip) {
+            scissors.add(clip);
+        }
+
+        /** Counter-clockwise on screen, where y points down, means a negative cross product. */
+        void assertCounterClockwise() {
+            assertEquals(0, vertices.size() % 3);
+            for (int i = 0; i < vertices.size(); i += 3) {
+                float[] p0 = vertices.get(i);
+                float[] p1 = vertices.get(i + 1);
+                float[] p2 = vertices.get(i + 2);
+                float cross = (p1[0] - p0[0]) * (p2[1] - p0[1]) - (p2[0] - p0[0]) * (p1[1] - p0[1]);
+                assertTrue(cross <= EPSILON, "triangle " + i / 3 + " is clockwise on screen");
+            }
+        }
+
+        void assertBounds(float minX, float minY, float maxX, float maxY) {
+            float[] bounds = {Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
+            for (float[] vertex : vertices) {
+                bounds[0] = Math.min(bounds[0], vertex[0]);
+                bounds[1] = Math.min(bounds[1], vertex[1]);
+                bounds[2] = Math.max(bounds[2], vertex[0]);
+                bounds[3] = Math.max(bounds[3], vertex[1]);
+            }
+            assertArrayEquals(new float[] {minX, minY, maxX, maxY}, bounds, EPSILON);
+        }
+
+        /** Every vertex sits on one of the corners, and every corner is used. */
+        void assertCorners(float[][] corners) {
+            boolean[] used = new boolean[corners.length];
+            for (float[] vertex : vertices) {
+                boolean matched = false;
+                for (int i = 0; i < corners.length; i++) {
+                    if (Math.abs(vertex[0] - corners[i][0]) < EPSILON && Math.abs(vertex[1] - corners[i][1]) < EPSILON) {
+                        used[i] = true;
+                        matched = true;
+                    }
+                }
+                assertTrue(matched, "vertex " + Arrays.toString(vertex) + " is not a corner");
+            }
+            for (int i = 0; i < corners.length; i++) {
+                assertTrue(used[i], "corner " + Arrays.toString(corners[i]) + " is not drawn");
+            }
+        }
+    }
+
+    private static final class FakeTexture implements Texture {
+        final int id;
+
+        FakeTexture(int id) {
+            this.id = id;
+        }
+
+        @Override
+        public int width() {
+            return 1;
+        }
+
+        @Override
+        public int height() {
+            return 1;
+        }
+    }
+}

@@ -19,15 +19,18 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 
 /**
- * Turns {@link Renderer} calls into colored and textured primitives in screen space; subclasses submit them to GL.
- * Rounded shapes get anti-aliased edges from a one-framebuffer-pixel alpha ramp along their outline. Every primitive
- * is wound counter-clockwise on screen, so back-face culling never removes it.
+ * Turns {@link Renderer} calls into triangles under the current transform and hands them to a subclass in batches:
+ * consecutive draws share one batch until the texture or the clip changes. Rounded shapes are built in local space
+ * with a one-framebuffer-pixel alpha ramp along their outline, which anti-aliases them. Triangles reach the subclass
+ * counter-clockwise on screen, also under mirroring transforms, so back-face culling never removes them.
  */
 abstract class GlRenderer implements Renderer {
     static final int ALL_MIP_LEVELS = 1000;
     /** {@link FontAtlas} pads glyphs for linear filtering on the base level and the first mipmap level only. */
     private static final int FONT_MIP_LEVELS = 1;
     private static final int MAX_RINGS = 4;
+    private static final int NO_BATCH = -2;
+    private static final int COLORED = -1;
 
     private final Deque<float[]> transforms = new ArrayDeque<float[]>();
     private final Deque<int[]> clips = new ArrayDeque<int[]>();
@@ -40,59 +43,80 @@ abstract class GlRenderer implements Renderer {
     private float[] directionX = new float[0];
     private float[] directionY = new float[0];
     private IntBuffer pageUpload;
-    private float translateX;
-    private float translateY;
-    private float scaleX = 1;
-    private float scaleY = 1;
+    // Local to screen GUI pixels: screen x = a x + c y + e, screen y = b x + d y + f.
+    private float a = 1;
+    private float b;
+    private float c;
+    private float d = 1;
+    private float e;
+    private float f;
     private int scaleFactor = 1;
     private int framebufferHeight;
-    /** One framebuffer pixel in GUI pixels. */
+    /** One framebuffer pixel in screen GUI pixels. */
     private float pixel = 1;
+    /** {@link #NO_BATCH}, {@link #COLORED}, or the texture of the open textured batch. */
+    private int batch = NO_BATCH;
 
-    /** Starts a batch of untextured primitives in the GL mode, with a color per vertex. */
-    protected abstract void begin(int mode);
+    /** Starts a batch of colored triangles. */
+    protected abstract void beginColored();
 
-    /** Starts a batch of textured primitives in the GL mode; vertex colors multiply the texture. */
-    protected abstract void beginTextured(int mode, int texture);
+    /** Starts a batch of textured triangles; vertex colors multiply the texture. */
+    protected abstract void beginTextured(int texture);
 
     protected abstract void vertex(float x, float y, int argb);
 
     protected abstract void vertex(float x, float y, float u, float v, int argb);
 
-    /** Draws the batch and restores the state its begin call changed. */
-    protected abstract void end();
+    /** Draws the batch and restores the GL state it changed. */
+    protected abstract void endBatch();
 
     /** Binds the texture outside a batch, for uploads. */
     protected abstract void bindTexture(int texture);
 
     protected abstract int textureId(Texture texture);
 
+    /** Limits drawing to the clip, in framebuffer pixels from the top left; null turns the limit off. */
+    protected void scissor(int[] clip) {
+        if (clip == null) {
+            GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            return;
+        }
+        GL11.glEnable(GL11.GL_SCISSOR_TEST);
+        GL11.glScissor(clip[0], framebufferHeight - clip[3], clip[2] - clip[0], clip[3] - clip[1]);
+    }
+
     /** Resets the transform for a frame drawn at the GUI scale into a framebuffer of the given height. */
     protected final void startFrame(int scaleFactor, int framebufferHeight) {
         this.scaleFactor = scaleFactor;
         this.framebufferHeight = framebufferHeight;
         pixel = 1f / scaleFactor;
-        translateX = 0;
-        translateY = 0;
-        scaleX = 1;
-        scaleY = 1;
+        setTransform(1, 0, 0, 1, 0, 0);
     }
 
     /**
-     * Ends the frame. A push without its pop is a bug in the screen that drew the frame, so after turning a leftover
-     * clip off this throws instead of letting the clip or transform leak into the next frame.
+     * Draws what is still batched and ends the frame. A push without its pop is a bug in the screen that drew the
+     * frame, so after turning a leftover clip off this throws instead of letting it leak into the next frame.
      */
     protected final void finishFrame() {
+        flush();
         boolean clipsLeft = !clips.isEmpty();
         boolean transformsLeft = !transforms.isEmpty();
         clips.clear();
         transforms.clear();
         if (clipsLeft) {
-            GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            scissor(null);
         }
         if (clipsLeft || transformsLeft) {
             throw new IllegalStateException("Frame ended with " + (clipsLeft ? "a pushClip" : "a pushTransform")
                     + " that was never popped");
+        }
+    }
+
+    /** Draws the open batch, if any. */
+    protected final void flush() {
+        if (batch != NO_BATCH) {
+            batch = NO_BATCH;
+            endBatch();
         }
     }
 
@@ -113,12 +137,13 @@ abstract class GlRenderer implements Renderer {
 
     @Override
     public void roundedRect(float x, float y, float width, float height, float radius, int argb) {
-        float edge = pixel / 2;
+        float localPixel = localPixel();
+        float edge = localPixel / 2;
         ringOffsets[0] = -edge;
         ringOffsets[1] = edge;
         ringAlphas[0] = 0;
         ringAlphas[1] = 1;
-        roundedShape(x, y, width, height, radius, argb, 2, true);
+        roundedShape(x, y, width, height, radius, argb, 2, true, localPixel);
     }
 
     @Override
@@ -126,25 +151,25 @@ abstract class GlRenderer implements Renderer {
         if (thickness <= 0) {
             return;
         }
-        float stroke = thickness * Math.min(Math.abs(scaleX), Math.abs(scaleY));
-        float edge = pixel / 2;
+        float localPixel = localPixel();
+        float edge = localPixel / 2;
         ringOffsets[0] = -edge;
-        ringOffsets[3] = stroke + edge;
+        ringOffsets[3] = thickness + edge;
         ringAlphas[0] = 0;
         ringAlphas[3] = 0;
-        if (stroke >= pixel) {
+        if (thickness >= localPixel) {
             ringOffsets[1] = edge;
-            ringOffsets[2] = stroke - edge;
+            ringOffsets[2] = thickness - edge;
             ringAlphas[1] = 1;
             ringAlphas[2] = 1;
         } else {
             // A stroke thinner than a pixel peaks below full alpha, so it covers as much as its thickness.
-            ringOffsets[1] = stroke / 2;
-            ringOffsets[2] = stroke / 2;
-            ringAlphas[1] = 2 * stroke / (stroke + pixel);
+            ringOffsets[1] = thickness / 2;
+            ringOffsets[2] = thickness / 2;
+            ringAlphas[1] = 2 * thickness / (thickness + localPixel);
             ringAlphas[2] = ringAlphas[1];
         }
-        roundedShape(x, y, width, height, radius, argb, 4, false);
+        roundedShape(x, y, width, height, radius, argb, 4, false, localPixel);
     }
 
     @Override
@@ -163,9 +188,8 @@ abstract class GlRenderer implements Renderer {
         if (width <= 0 || height <= 0 || tintArgb >>> 24 == 0) {
             return;
         }
-        beginTextured(GL11.GL_QUADS, textureId(texture));
-        texturedQuad(screenX(x), screenY(y), screenX(x + width), screenY(y + height), u0, v0, u1, v1, tintArgb);
-        end();
+        textured(textureId(texture));
+        texturedQuad(x, y, x + width, y + height, u0, v0, u1, v1, tintArgb);
     }
 
     @Override
@@ -180,17 +204,22 @@ abstract class GlRenderer implements Renderer {
             atlas.glyph(codePoint);
             i += Character.charCount(codePoint);
         }
-        // Whole framebuffer pixels, so unscaled text keeps the same sharpness wherever it is drawn.
-        float originX = Math.round(screenX(x) * scaleFactor) / (float) scaleFactor;
-        float originY = Math.round(screenY(y) * scaleFactor) / (float) scaleFactor;
-        if (shadow) {
-            glyphs(atlas, text, originX + scaleX, originY + scaleY, (argb & 0xFCFCFC) >> 2 | argb & 0xFF000000);
+        if (b == 0 && c == 0 && a != 0 && d != 0) {
+            // Whole framebuffer pixels, so unrotated text keeps the same sharpness wherever it is drawn.
+            float screenX = a * x + e;
+            float screenY = d * y + f;
+            x += (Math.round(screenX * scaleFactor) / (float) scaleFactor - screenX) / a;
+            y += (Math.round(screenY * scaleFactor) / (float) scaleFactor - screenY) / d;
         }
-        glyphs(atlas, text, originX, originY, argb);
+        if (shadow) {
+            glyphs(atlas, text, x + 1, y + 1, (argb & 0xFCFCFC) >> 2 | argb & 0xFF000000);
+        }
+        glyphs(atlas, text, x, y, argb);
     }
 
     @Override
     public void pushClip(float x, float y, float width, float height) {
+        flush();
         int left = Math.round(x * scaleFactor);
         int top = Math.round(y * scaleFactor);
         int right = Math.max(left, Math.round((x + width) * scaleFactor));
@@ -209,39 +238,41 @@ abstract class GlRenderer implements Renderer {
 
     @Override
     public void popClip() {
+        flush();
         clips.pop();
-        int[] enclosing = clips.peek();
-        if (enclosing == null) {
-            GL11.glDisable(GL11.GL_SCISSOR_TEST);
-        } else {
-            scissor(enclosing);
-        }
+        scissor(clips.peek());
     }
 
     @Override
     public void pushTransform() {
-        transforms.push(new float[] {translateX, translateY, scaleX, scaleY});
+        transforms.push(new float[] {a, b, c, d, e, f});
     }
 
     @Override
     public void translate(float x, float y) {
-        translateX += x * scaleX;
-        translateY += y * scaleY;
+        e += a * x + c * y;
+        f += b * x + d * y;
     }
 
     @Override
     public void scale(float x, float y) {
-        scaleX *= x;
-        scaleY *= y;
+        a *= x;
+        b *= x;
+        c *= y;
+        d *= y;
+    }
+
+    @Override
+    public void rotate(float radians) {
+        float cos = (float) Math.cos(radians);
+        float sin = (float) Math.sin(radians);
+        setTransform(a * cos + c * sin, b * cos + d * sin, c * cos - a * sin, d * cos - b * sin, e, f);
     }
 
     @Override
     public void popTransform() {
         float[] saved = transforms.pop();
-        translateX = saved[0];
-        translateY = saved[1];
-        scaleX = saved[2];
-        scaleY = saved[3];
+        setTransform(saved[0], saved[1], saved[2], saved[3], saved[4], saved[5]);
     }
 
     /** Deletes the font page textures, for renderers whose textures GlStateManager never bound. */
@@ -277,17 +308,60 @@ abstract class GlRenderer implements Renderer {
         return pixels;
     }
 
-    private float screenX(float x) {
-        return translateX + scaleX * x;
+    private void setTransform(float a, float b, float c, float d, float e, float f) {
+        this.a = a;
+        this.b = b;
+        this.c = c;
+        this.d = d;
+        this.e = e;
+        this.f = f;
     }
 
-    private float screenY(float y) {
-        return translateY + scaleY * y;
+    /** One framebuffer pixel in local units, for a transform that scales both axes alike; 0 if it collapses. */
+    private float localPixel() {
+        float determinant = Math.abs(a * d - b * c);
+        return determinant == 0 ? 0 : pixel / (float) Math.sqrt(determinant);
     }
 
-    private void scissor(int[] clip) {
-        GL11.glEnable(GL11.GL_SCISSOR_TEST);
-        GL11.glScissor(clip[0], framebufferHeight - clip[3], clip[2] - clip[0], clip[3] - clip[1]);
+    private void colored() {
+        if (batch != COLORED) {
+            flush();
+            batch = COLORED;
+            beginColored();
+        }
+    }
+
+    private void textured(int texture) {
+        if (batch != texture) {
+            flush();
+            batch = texture;
+            beginTextured(texture);
+        }
+    }
+
+    /** A triangle in local coordinates, counter-clockwise on screen when the transform does not mirror. */
+    private void triangle(float x0, float y0, int argb0, float x1, float y1, int argb1, float x2, float y2,
+                          int argb2) {
+        vertex(a * x0 + c * y0 + e, b * x0 + d * y0 + f, argb0);
+        if (a * d - b * c < 0) {
+            vertex(a * x2 + c * y2 + e, b * x2 + d * y2 + f, argb2);
+            vertex(a * x1 + c * y1 + e, b * x1 + d * y1 + f, argb1);
+        } else {
+            vertex(a * x1 + c * y1 + e, b * x1 + d * y1 + f, argb1);
+            vertex(a * x2 + c * y2 + e, b * x2 + d * y2 + f, argb2);
+        }
+    }
+
+    private void texturedTriangle(float x0, float y0, float u0, float v0, float x1, float y1, float u1, float v1,
+                                  float x2, float y2, float u2, float v2, int argb) {
+        vertex(a * x0 + c * y0 + e, b * x0 + d * y0 + f, u0, v0, argb);
+        if (a * d - b * c < 0) {
+            vertex(a * x2 + c * y2 + e, b * x2 + d * y2 + f, u2, v2, argb);
+            vertex(a * x1 + c * y1 + e, b * x1 + d * y1 + f, u1, v1, argb);
+        } else {
+            vertex(a * x1 + c * y1 + e, b * x1 + d * y1 + f, u1, v1, argb);
+            vertex(a * x2 + c * y2 + e, b * x2 + d * y2 + f, u2, v2, argb);
+        }
     }
 
     /** Colors at the top-left, top-right, bottom-right and bottom-left corners. */
@@ -296,89 +370,39 @@ abstract class GlRenderer implements Renderer {
         if (width <= 0 || height <= 0 || (topLeft | topRight | bottomRight | bottomLeft) >>> 24 == 0) {
             return;
         }
-        float x0 = screenX(x);
-        float y0 = screenY(y);
-        float x1 = screenX(x + width);
-        float y1 = screenY(y + height);
-        if (x1 < x0) {
-            float swap = x0;
-            x0 = x1;
-            x1 = swap;
-            int left = topLeft;
-            topLeft = topRight;
-            topRight = left;
-            left = bottomLeft;
-            bottomLeft = bottomRight;
-            bottomRight = left;
-        }
-        if (y1 < y0) {
-            float swap = y0;
-            y0 = y1;
-            y1 = swap;
-            int top = topLeft;
-            topLeft = bottomLeft;
-            bottomLeft = top;
-            top = topRight;
-            topRight = bottomRight;
-            bottomRight = top;
-        }
-        begin(GL11.GL_QUADS);
-        vertex(x0, y1, bottomLeft);
-        vertex(x1, y1, bottomRight);
-        vertex(x1, y0, topRight);
-        vertex(x0, y0, topLeft);
-        end();
+        colored();
+        float right = x + width;
+        float bottom = y + height;
+        triangle(x, bottom, bottomLeft, right, bottom, bottomRight, right, y, topRight);
+        triangle(x, bottom, bottomLeft, right, y, topRight, x, y, topLeft);
     }
 
-    /** Screen-space corners; a mirrored transform swaps them, so they are swapped back with their UVs. */
     private void texturedQuad(float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1,
                               int argb) {
-        if (x1 < x0) {
-            float swap = x0;
-            x0 = x1;
-            x1 = swap;
-            swap = u0;
-            u0 = u1;
-            u1 = swap;
-        }
-        if (y1 < y0) {
-            float swap = y0;
-            y0 = y1;
-            y1 = swap;
-            swap = v0;
-            v0 = v1;
-            v1 = swap;
-        }
-        vertex(x0, y1, u0, v1, argb);
-        vertex(x1, y1, u1, v1, argb);
-        vertex(x1, y0, u1, v0, argb);
-        vertex(x0, y0, u0, v0, argb);
+        texturedTriangle(x0, y1, u0, v1, x1, y1, u1, v1, x1, y0, u1, v0, argb);
+        texturedTriangle(x0, y1, u0, v1, x1, y0, u1, v0, x0, y0, u0, v0, argb);
     }
 
-    private void glyphs(FontAtlas atlas, String text, float originX, float originY, int argb) {
-        int batchPage = -1;
+    private void glyphs(FontAtlas atlas, String text, float x, float y, int argb) {
+        int page = -1;
+        int texture = 0;
         float pen = 0;
         for (int i = 0; i < text.length(); ) {
             int codePoint = text.codePointAt(i);
             i += Character.charCount(codePoint);
             Glyph glyph = atlas.glyph(codePoint);
             if (glyph.width() > 0) {
-                if (glyph.page() != batchPage) {
-                    if (batchPage != -1) {
-                        end();
-                    }
-                    batchPage = glyph.page();
-                    beginTextured(GL11.GL_QUADS, pageTexture(atlas.page(batchPage)));
+                if (glyph.page() != page) {
+                    page = glyph.page();
+                    texture = pageTexture(atlas.page(page));
                 }
-                float x0 = originX + scaleX * (pen + glyph.xOffset());
-                float y0 = originY + scaleY * glyph.yOffset();
-                texturedQuad(x0, y0, x0 + scaleX * glyph.width(), y0 + scaleY * glyph.height(),
+                textured(texture);
+                float x0 = x + pen + glyph.xOffset();
+                float y0 = y + glyph.yOffset();
+                texturedQuad(x0, y0, x0 + glyph.width(), y0 + glyph.height(),
                         glyph.u0(), glyph.v0(), glyph.u1(), glyph.v1(), argb);
             }
             pen += glyph.advance();
-        }
-        if (batchPage != -1) {
-            end();
         }
     }
 
@@ -397,6 +421,8 @@ abstract class GlRenderer implements Renderer {
             pageUpload.clear();
             pageUpload.put(argb);
             pageUpload.flip();
+            // The open batch may be drawing with the texture this upload binds over.
+            flush();
             bindTexture(texture.id);
             upload(pageUpload, page.width(), page.height(), FONT_MIP_LEVELS);
             texture.version = version;
@@ -406,40 +432,35 @@ abstract class GlRenderer implements Renderer {
 
     /**
      * Fills or strokes a rounded rectangle from rings of its outline: {@link #ringOffsets} are the rings' inward
-     * distances from the outline in screen GUI pixels, outermost first, and {@link #ringAlphas} scale the color's
-     * alpha on each. Neighboring rings are joined by bands; a fill also fans the innermost ring from the center.
+     * distances from the outline in local units, outermost first, and {@link #ringAlphas} scale the color's alpha on
+     * each. Neighboring rings are joined by bands; a fill also fans the innermost ring from the center.
      */
     private void roundedShape(float x, float y, float width, float height, float radius, int argb, int rings,
-                              boolean fill) {
-        if (width <= 0 || height <= 0 || argb >>> 24 == 0) {
+                              boolean fill, float localPixel) {
+        if (width <= 0 || height <= 0 || argb >>> 24 == 0 || localPixel == 0) {
             return;
         }
-        float x0 = Math.min(screenX(x), screenX(x + width));
-        float x1 = Math.max(screenX(x), screenX(x + width));
-        float y0 = Math.min(screenY(y), screenY(y + height));
-        float y1 = Math.max(screenY(y), screenY(y + height));
-        float corner = Math.max(0, Math.min(radius * Math.min(Math.abs(scaleX), Math.abs(scaleY)),
-                Math.min(x1 - x0, y1 - y0) / 2));
-        int segments = cornerSegments((corner + pixel) * scaleFactor);
+        float x1 = x + width;
+        float y1 = y + height;
+        float corner = Math.max(0, Math.min(radius, Math.min(width, height) / 2));
+        int segments = cornerSegments((corner + localPixel) / localPixel);
         int points = 4 * (segments + 1);
         prepareRings(segments, points);
         for (int ring = 0; ring < rings; ring++) {
-            outline(x0, y0, x1, y1, corner, ringOffsets[ring], segments, ringX[ring], ringY[ring]);
+            outline(x, y, x1, y1, corner, ringOffsets[ring], segments, ringX[ring], ringY[ring]);
             ringColors[ring] = Math.round((argb >>> 24) * ringAlphas[ring]) << 24 | argb & 0xFFFFFF;
         }
 
-        begin(GL11.GL_TRIANGLES);
+        colored();
         if (fill) {
-            float centerX = (x0 + x1) / 2;
-            float centerY = (y0 + y1) / 2;
+            float centerX = (x + x1) / 2;
+            float centerY = (y + y1) / 2;
             float[] innerX = ringX[rings - 1];
             float[] innerY = ringY[rings - 1];
             int color = ringColors[rings - 1];
             for (int i = 0; i < points; i++) {
                 int next = (i + 1) % points;
-                vertex(centerX, centerY, color);
-                vertex(innerX[i], innerY[i], color);
-                vertex(innerX[next], innerY[next], color);
+                triangle(centerX, centerY, color, innerX[i], innerY[i], color, innerX[next], innerY[next], color);
             }
         }
         for (int ring = 0; ring + 1 < rings; ring++) {
@@ -451,15 +472,12 @@ abstract class GlRenderer implements Renderer {
             int innerColor = ringColors[ring + 1];
             for (int i = 0; i < points; i++) {
                 int next = (i + 1) % points;
-                vertex(innerX[i], innerY[i], innerColor);
-                vertex(outerX[i], outerY[i], outerColor);
-                vertex(outerX[next], outerY[next], outerColor);
-                vertex(innerX[i], innerY[i], innerColor);
-                vertex(outerX[next], outerY[next], outerColor);
-                vertex(innerX[next], innerY[next], innerColor);
+                triangle(innerX[i], innerY[i], innerColor, outerX[i], outerY[i], outerColor,
+                        outerX[next], outerY[next], outerColor);
+                triangle(innerX[i], innerY[i], innerColor, outerX[next], outerY[next], outerColor,
+                        innerX[next], innerY[next], innerColor);
             }
         }
-        end();
     }
 
     /**
