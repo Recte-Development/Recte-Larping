@@ -58,8 +58,8 @@ public final class MapArt extends Module {
     private String lastScanProblem;
 
     public MapArt() {
-        super("Map Art", "Put your own image on any map by its ID: save it as config/recte/mapart/<id>.png. "
-                + "It gets scaled to 128x128 and only you can see it", Category.VISUALS);
+        super("Map Art", "Put your own image on any map by its ID: config/recte/mapart/<id>.png. Only you can see it",
+                Category.VISUALS);
         // The reference client calls the module Maparts.
         addSearchAliases("Maparts");
         dither.visibleWhen(() -> style.is("Map Colors"));
