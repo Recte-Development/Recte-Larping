@@ -80,8 +80,8 @@ public abstract class SettingWidget<S extends Setting<?>> extends Widget {
             canvas.roundedRect(x, y, width, height, Theme.RADIUS_CONTROL + 1f,
                     Colors.withAlpha(Theme.TEXT, 0.028 * hovered));
         }
-        canvas.text(FONT, canvas.ellipsize(FONT, setting.name(), labelWidth), x + 4f, centeredTextY(canvas, y, height),
-                Theme.TEXT);
+        canvas.text(FONT, canvas.ellipsize(FONT, setting.displayName(), labelWidth), x + 4f,
+                centeredTextY(canvas, y, height), Theme.TEXT);
         return hovered;
     }
 

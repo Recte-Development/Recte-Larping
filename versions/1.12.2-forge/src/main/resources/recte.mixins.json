@@ -8,6 +8,19 @@
     "MinecraftMixin",
     "SplashProgressMixin",
     "SplashThreadMixin",
-    "module.overlay.CrosshairMixin"
+    "module.cosmetic.CapeLocationMixin",
+    "module.cosmetic.LayerArmorBaseMixin",
+    "module.cosmetic.LayerCapeMixin",
+    "module.cosmetic.LayerCustomHeadMixin",
+    "module.cosmetic.LayerElytraMixin",
+    "module.cosmetic.ModelDragonAccessor",
+    "module.cosmetic.RenderPlayerMixin",
+    "module.cosmetic.ThreadDownloadImageDataAccessor",
+    "module.overlay.CrosshairMixin",
+    "module.player.EntityItemMixin",
+    "module.player.EntityLivingBaseMixin",
+    "module.player.ItemRendererMixin",
+    "module.player.LayerArmorBaseMixin",
+    "module.player.RenderEntityItemMixin"
   ]
 }

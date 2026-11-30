@@ -34,11 +34,6 @@ import java.util.Map;
 public final class ClickGuiScreen extends UiScreen {
     /** The reference's default interface scale: 80% of what GUI scale 2 would show. */
     private static final float UNIT_SCALE = 0.8f;
-    /** The reference's layout on Minecraft's smallest window; smaller screens shrink the units to keep it. */
-    private static final float MIN_UNITS_WIDE = 534f;
-    private static final float MIN_UNITS_HIGH = 300f;
-    /** The default key that opens the click GUI also closes it, as in the reference. */
-    private static final int CLOSE_KEY = Keys.RIGHT_SHIFT;
     private static final String STATE_TAB = "tab";
     private static final String STATE_SCROLL = "scroll";
 
@@ -98,13 +93,30 @@ public final class ClickGuiScreen extends UiScreen {
 
     @Override
     protected void init() {
-        scale = Math.min(UNIT_SCALE, Math.min(width / MIN_UNITS_WIDE, height / MIN_UNITS_HIGH));
-        unitsWide = (int) Math.ceil(width / scale);
-        unitsHigh = (int) Math.ceil(height / scale);
+        float guiScale = platform.guiScale();
+        float framebufferWidth = width * guiScale;
+        float framebufferHeight = height * guiScale;
+        float unit = unitPixels(framebufferWidth, framebufferHeight);
+        scale = unit / guiScale;
+        unitsWide = (int) Math.ceil(framebufferWidth / unit);
+        unitsHigh = (int) Math.ceil(framebufferHeight / unit);
         if (!opened) {
             opened = true;
             openness.animateTo(1.0, Theme.OPEN_MS);
         }
+    }
+
+    /**
+     * Framebuffer pixels per unit, whatever the GUI scale: 80% of what GUI scale 2 gives (GUI scale 1 on windows
+     * under 640 by 480). Windows a little too narrow for the inspector panel get exactly enough units for it.
+     */
+    static float unitPixels(float framebufferWidth, float framebufferHeight) {
+        float unit = (framebufferWidth >= 640f && framebufferHeight >= 480f ? 2f : 1f) * UNIT_SCALE;
+        float wideUnit = framebufferWidth / ClickGuiLayout.WIDE_MIN_WIDTH;
+        if (Math.ceil(framebufferWidth / unit) < ClickGuiLayout.WIDE_MIN_WIDTH && wideUnit >= 1.5f && wideUnit < unit) {
+            return wideUnit;
+        }
+        return unit;
     }
 
     /** The modules the list shows: the tab's in registration order, or every match while searching. */
@@ -126,15 +138,19 @@ public final class ClickGuiScreen extends UiScreen {
     }
 
     /**
-     * Modules whose name or description contains every word of the query, ignoring case; those whose name holds
-     * every word come first. Otherwise in the given order.
+     * Modules whose name, search aliases or description contain every word of the query, ignoring case; those whose
+     * name or aliases hold every word come first. Otherwise in the given order.
      */
     static List<Module> search(List<Module> modules, String query) {
         String[] words = query.trim().toLowerCase(Locale.ROOT).split("\\s+");
         List<Module> byName = new ArrayList<Module>();
         List<Module> byDescription = new ArrayList<Module>();
         for (Module module : modules) {
-            String name = module.name().toLowerCase(Locale.ROOT);
+            StringBuilder names = new StringBuilder(module.name());
+            for (String alias : module.searchAliases()) {
+                names.append('\n').append(alias);
+            }
+            String name = names.toString().toLowerCase(Locale.ROOT);
             String description = module.description().toLowerCase(Locale.ROOT);
             boolean inName = true;
             boolean anywhere = true;
@@ -439,7 +455,8 @@ public final class ClickGuiScreen extends UiScreen {
             }
             return true;
         }
-        if (key == CLOSE_KEY && !inspector.capturesKeyboard()) {
+        int clickGuiKey = platform.clickGuiKey();
+        if (clickGuiKey != Keys.NONE && key == clickGuiKey && !inspector.capturesKeyboard()) {
             startClosing();
             return true;
         }

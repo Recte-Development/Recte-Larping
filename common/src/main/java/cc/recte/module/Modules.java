@@ -1,8 +1,16 @@
 package cc.recte.module;
 
+import cc.recte.module.impl.Capes;
 import cc.recte.module.impl.ClickPulse;
 import cc.recte.module.impl.CustomCrosshair;
+import cc.recte.module.impl.Hats;
+import cc.recte.module.impl.HeadlessKorblox;
+import cc.recte.module.impl.HideArmour;
 import cc.recte.module.impl.Hud;
+import cc.recte.module.impl.ItemPhysic;
+import cc.recte.module.impl.SwingAnimation;
+import cc.recte.module.impl.ViewModel;
+import cc.recte.module.impl.Wings;
 
 /** Every module, in click GUI order. */
 public final class Modules {
@@ -10,6 +18,14 @@ public final class Modules {
     }
 
     public static void registerAll(ModuleManager manager) {
+        manager.register(new HideArmour());
+        manager.register(new ViewModel());
+        manager.register(new SwingAnimation());
+        manager.register(new ItemPhysic());
+        manager.register(new Capes());
+        manager.register(new Wings());
+        manager.register(new Hats());
+        manager.register(new HeadlessKorblox());
         manager.register(new CustomCrosshair());
         manager.register(new ClickPulse());
         manager.register(new Hud());
