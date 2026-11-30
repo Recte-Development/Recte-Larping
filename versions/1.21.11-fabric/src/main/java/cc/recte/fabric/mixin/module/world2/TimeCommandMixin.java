@@ -1,0 +1,16 @@
+package cc.recte.fabric.mixin.module.world2;
+
+import cc.recte.fabric.world2.TimeCommand;
+import net.minecraft.client.Minecraft;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(Minecraft.class)
+public abstract class TimeCommandMixin {
+    @Inject(method = "<init>", at = @At("TAIL"))
+    private void recte$world2$registerTimeCommand(CallbackInfo ci) {
+        TimeCommand.register();
+    }
+}
