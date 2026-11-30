@@ -238,6 +238,11 @@ public final class GuiGraphicsRenderer implements Renderer {
     }
 
     @Override
+    public void rotate(float radians) {
+        graphics.pose().rotate(radians);
+    }
+
+    @Override
     public void popTransform() {
         graphics.pose().popMatrix();
     }
