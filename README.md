@@ -12,6 +12,43 @@ Recte is a client-only Minecraft mod: a custom main menu and loading screen, a c
 
 ## Modules
 
+Right Shift opens the click GUI; rebind it under Controls, in the Recte section. Settings are saved to `config/recte/config.json`. Cosmetics are drawn only on your own client: other players don't see them.
+
+Visuals tab:
+
+- **Custom Chat**: stacks repeated messages, adds timestamps and entry animations, and restyles the chat.
+- **Menu Background**: your own PNG or JPG behind the main menu, from `config/recte/backgrounds/`.
+- **Block Overlay**: restyles the outline and fill of the block you aim at.
+- **CustomCrosshair**: a crosshair shape, color and spin of your choice in place of vanilla's.
+- **HUD**: a watermark with frame rate and clock, and the list of enabled modules.
+- **SmoothCamera**: smooths how the camera follows you. It never changes where you look.
+- **Map Art**: your own image on a map with a given ID, from `config/recte/mapart/<id>.png`.
+
+Cosmetics tab:
+
+- **SwingAnimation**: swing and block-hit animation styles.
+- **ViewModel**: size, position and rotation of the item in each hand, and swing speed.
+- **Player Trail**: a fading trail and copies of your player behind you.
+- **Click Pulse**: a ring from the crosshair when you click.
+- **JumpFX**: effects when you jump and land.
+- **Hats**: a crown, halo, cone or Shakespeare bust.
+- **Wings**: glowing wings or Ender Dragon wings.
+- **Headless Korblox**: hides your head and swaps a leg for a bone leg.
+- **Hide Armour**: hides worn armour.
+- **Ambient Particles**: sparkles and comets around you.
+- **Item Physic**: dropped items lie flat, float in water and tumble.
+- **Capes**: any official cape, downloaded from Mojang's texture server.
+- **Walk Style**: walking animation styles, in third person.
+- **Emotes**: hold B for the emote wheel. Floss is included.
+- **Idle Emote**: plays an emote once you have stood still for a while.
+- **Astral Weapon Trails**: glowing trails behind your sword swings.
+- **Celestial Weather**: meteors, stardust, and glowing rain and snow.
+- **Fog**: soft distance fog that leaves the sky clear.
+- **KillFX**: a finisher effect when a player you hit dies.
+- **Line Glyphs**: animated lines around you.
+- **No Block Rotation**: stops block textures from being randomly rotated.
+- **Motion Blur**: blur while the camera moves.
+
 ## Building
 
 Gradle runs on JDK 25. `common` and the Forge versions compile with JDK 8 and the Fabric version with JDK 21, which Gradle picks up as toolchains, so install all three.

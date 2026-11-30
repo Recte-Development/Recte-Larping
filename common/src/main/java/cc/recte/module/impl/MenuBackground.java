@@ -117,10 +117,13 @@ public final class MenuBackground extends Module {
      * loading a newly chosen image and keeps showing the previous one until it is ready.
      */
     public boolean draw(Canvas canvas, int width, int height, boolean mainMenu) {
+        return draw(canvas, Recte.platform().textures(), width, height, mainMenu);
+    }
+
+    boolean draw(Canvas canvas, Textures textures, int width, int height, boolean mainMenu) {
         if (!isEnabled() || !mainMenu && showOn.is(MAIN_MENU)) {
             return false;
         }
-        Textures textures = Recte.platform().textures();
         update(textures);
         if (texture == null) {
             return false;
@@ -174,7 +177,17 @@ public final class MenuBackground extends Module {
             LOGGER.warn("Could not load the menu background " + name + "; trying again in 30 seconds", e.getCause());
             return;
         }
-        Texture created = textures.create(decoded.width, decoded.height, decoded.argb);
+        Texture created;
+        try {
+            created = textures.create(decoded.width, decoded.height, decoded.argb);
+        } catch (RuntimeException e) {
+            // Platforms refuse images over the GPU's texture limit and report GL out-of-memory as exceptions.
+            failedName = name;
+            failedAt = System.nanoTime();
+            LOGGER.warn("Could not upload the menu background " + name + " (" + decoded.width + "x" + decoded.height
+                    + "); trying again in 30 seconds", e);
+            return;
+        }
         release(textures);
         texture = created;
         shownName = name;

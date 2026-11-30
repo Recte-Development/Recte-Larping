@@ -1,5 +1,7 @@
 package cc.recte.module.impl;
 
+import cc.recte.platform.Texture;
+import cc.recte.platform.Textures;
 import cc.recte.setting.ModeSetting;
 import cc.recte.setting.Setting;
 import org.junit.jupiter.api.Test;
@@ -18,6 +20,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -87,6 +90,47 @@ class MenuBackgroundTest {
         new MenuBackground(missing);
 
         assertTrue(Files.isDirectory(missing));
+    }
+
+    @Test
+    void aFailedUploadIsRecordedInsteadOfCrashingAndIsNotRetriedAtOnce() throws IOException, InterruptedException {
+        ImageIO.write(new BufferedImage(4, 4, BufferedImage.TYPE_INT_ARGB), "png", folder.resolve("wall.png").toFile());
+        MenuBackground module = new MenuBackground(folder);
+        ((ModeSetting) setting(module, "Image")).set("wall.png");
+        module.setEnabled(true);
+        RefusingTextures textures = new RefusingTextures();
+
+        long deadline = System.nanoTime() + 5_000_000_000L;
+        while (textures.creates == 0 && System.nanoTime() < deadline) {
+            assertFalse(module.draw(null, textures, 320, 180, true));
+            Thread.sleep(5);
+        }
+        for (int frame = 0; frame < 50; frame++) {
+            assertFalse(module.draw(null, textures, 320, 180, true));
+        }
+
+        assertEquals(1, textures.creates);
+    }
+
+    /** Refuses every upload, as a platform does for an image over the GPU's texture limit. */
+    private static final class RefusingTextures implements Textures {
+        int creates;
+
+        @Override
+        public Texture get(String path) {
+            throw new AssertionError("Menu Background loads no bundled textures");
+        }
+
+        @Override
+        public Texture create(int width, int height, int[] argb) {
+            creates++;
+            throw new IllegalArgumentException("Texture of " + width + "x" + height + " exceeds the GPU's limit");
+        }
+
+        @Override
+        public void release(Texture texture) {
+            throw new AssertionError("Nothing was created to release");
+        }
     }
 
     private static Setting<?> setting(MenuBackground module, String name) {
