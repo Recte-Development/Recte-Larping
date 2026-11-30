@@ -27,8 +27,9 @@ public abstract class WorldColorLightmapMixin {
     @Shadow
     private boolean lightmapUpdateNeeded;
 
+    /** Filled at the head of every update, before any texel reads it: Mixin 0.7 cannot merge an array literal. */
     @Unique
-    private final float[] recte$world2$tint = {1, 1, 1};
+    private final float[] recte$world2$tint = new float[3];
     @Unique
     private final float[] recte$world2$nextTint = new float[3];
 
