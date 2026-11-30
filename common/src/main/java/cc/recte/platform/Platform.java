@@ -26,4 +26,18 @@ public interface Platform {
 
     /** The key currently bound to the click GUI keybind (a {@link Keys} code), so the GUI can close on it too. */
     int clickGuiKey();
+
+    default Sounds sounds() {
+        throw new UnsupportedOperationException(getClass().getName() + " has no sounds yet");
+    }
+
+    /** Opens the folder in the system file manager. */
+    default void openFolder(Path folder) {
+        throw new UnsupportedOperationException(getClass().getName() + " cannot open folders yet");
+    }
+
+    /** The local player, or null while no world is loaded. */
+    default PlayerView player() {
+        throw new UnsupportedOperationException(getClass().getName() + " has no player view yet");
+    }
 }
