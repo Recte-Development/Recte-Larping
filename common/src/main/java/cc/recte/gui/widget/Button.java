@@ -64,6 +64,7 @@ public final class Button extends Widget {
             return false;
         }
         flash.snap(1.0);
+        GuiSounds.play(GuiSounds.Sound.CLICK);
         action.run();
         return true;
     }

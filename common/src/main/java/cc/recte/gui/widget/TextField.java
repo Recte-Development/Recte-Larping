@@ -285,6 +285,7 @@ public final class TextField extends Widget {
         }
         text = text.substring(0, start) + inserted + text.substring(end);
         caret = anchor = start + inserted.length();
+        GuiSounds.play(GuiSounds.Sound.TYPING);
         onChange.accept(text);
     }
 

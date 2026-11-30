@@ -19,14 +19,22 @@ class ClickGuiLayoutTest {
             "800, 479, 0.8",
     })
     void unitsAreEightyPercentOfGuiScaleTwo(float width, float height, float unitPixels) {
-        assertEquals(unitPixels, ClickGuiScreen.unitPixels(width, height), 1e-6f);
+        assertEquals(unitPixels, ClickGuiScreen.unitPixels(width, height, 1f), 1e-6f);
     }
 
     @Test
     void windowsJustShortOfTheWideLayoutGetExactlyItsWidth() {
-        assertEquals(1200f / ClickGuiLayout.WIDE_MIN_WIDTH, ClickGuiScreen.unitPixels(1200, 700), 1e-6f);
-        assertEquals(1.5f, ClickGuiScreen.unitPixels(1149, 700), 1e-6f);
-        assertEquals(1.6f, ClickGuiScreen.unitPixels(1148, 700), 1e-6f);
+        assertEquals(1200f / ClickGuiLayout.WIDE_MIN_WIDTH, ClickGuiScreen.unitPixels(1200, 700, 1f), 1e-6f);
+        assertEquals(1.5f, ClickGuiScreen.unitPixels(1149, 700, 1f), 1e-6f);
+        assertEquals(1.6f, ClickGuiScreen.unitPixels(1148, 700, 1f), 1e-6f);
+    }
+
+    @Test
+    void theClickUiScaleGrowsUnitsUntilTheScreenIs640By360Units() {
+        assertEquals(0.8f, ClickGuiScreen.unitPixels(1920, 1080, 0.5f), 1e-6f);
+        assertEquals(2.4f, ClickGuiScreen.unitPixels(1920, 1080, 1.5f), 1e-6f);
+        assertEquals(3f, ClickGuiScreen.unitPixels(1920, 1080, 2f), 1e-6f);
+        assertEquals(1.6f, ClickGuiScreen.unitPixels(1000, 560, 2f), 1e-6f);
     }
 
     @Test

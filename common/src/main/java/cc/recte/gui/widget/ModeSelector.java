@@ -102,9 +102,13 @@ public final class ModeSelector extends SettingWidget<ModeSetting> {
                 int index = firstVisible + (int) ((mouseY - popupY) / ITEM_HEIGHT);
                 if (index < setting.options().size()) {
                     setting.set(setting.options().get(index));
+                    GuiSounds.play(GuiSounds.Sound.CLICK);
+                    open = false;
+                    return true;
                 }
             }
             open = false;
+            GuiSounds.play(GuiSounds.Sound.SETTINGS_CLOSE);
             return true;
         }
         if (!inBox(mouseX, mouseY)) {
@@ -112,6 +116,7 @@ public final class ModeSelector extends SettingWidget<ModeSetting> {
         }
         if (button == 0) {
             open = true;
+            GuiSounds.play(GuiSounds.Sound.SETTINGS_OPEN);
             int selected = setting.options().indexOf(setting.get());
             firstVisible = Math.max(0, Math.min(selected - visibleCount() / 2,
                     setting.options().size() - visibleCount()));
@@ -120,6 +125,7 @@ public final class ModeSelector extends SettingWidget<ModeSetting> {
         if (button == 1) {
             List<String> options = setting.options();
             setting.set(options.get((options.indexOf(setting.get()) + 1) % options.size()));
+            GuiSounds.play(GuiSounds.Sound.CLICK);
             return true;
         }
         return false;
@@ -144,6 +150,7 @@ public final class ModeSelector extends SettingWidget<ModeSetting> {
     public boolean keyPressed(int key) {
         if (open && key == Keys.ESCAPE) {
             open = false;
+            GuiSounds.play(GuiSounds.Sound.SETTINGS_CLOSE);
             return true;
         }
         return false;

@@ -156,6 +156,11 @@ public final class Canvas implements Renderer {
         target.scale(x, y);
     }
 
+    @Override
+    public void blurBehind(float x, float y, float width, float height, float cornerRadius, float blurRadius) {
+        target.blurBehind(x, y, width, height, cornerRadius, blurRadius);
+    }
+
     /** Clockwise on screen around the current origin, until the enclosing {@link #popTransform}. */
     @Override
     public void rotate(float radians) {
