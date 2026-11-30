@@ -1,6 +1,7 @@
 package cc.recte.fabric.mixin.module.chams;
 
 import cc.recte.fabric.chams.CrystalRenderer;
+import cc.recte.fabric.chams.CrystalStateAccess;
 import cc.recte.module.impl.CrystalChams;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -18,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Crystal Chams' size, bob, base and colors on the vanilla end crystal. */
+/** Crystal Chams' size, bob, base and colors on the vanilla end crystal, and the id Crystal View reads. */
 @Mixin(EndCrystalRenderer.class)
 public abstract class CrystalRendererMixin {
     private static final String recte$chams$SUBMIT =
@@ -63,6 +64,7 @@ public abstract class CrystalRendererMixin {
             + "Lnet/minecraft/client/renderer/entity/state/EndCrystalRenderState;F)V", at = @At("TAIL"))
     private void recte$chams$base(EndCrystal crystal, EndCrystalRenderState state, float partialTick,
                                   CallbackInfo ci) {
+        ((CrystalStateAccess) state).recte$chams$id(crystal.getId());
         CrystalChams chams = CrystalChams.enabled();
         Boolean showsBase = chams == null ? null : chams.showsBase();
         if (showsBase != null) {

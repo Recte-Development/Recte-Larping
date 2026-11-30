@@ -45,6 +45,9 @@ public final class CrystalRenderer {
                                      EndCrystalRenderState state, PoseStack poseStack, RenderType renderType,
                                      int light, int overlay, int outlineColor,
                                      ModelFeatureRenderer.CrumblingOverlay crumbling, Runnable original) {
+        if (CrystalViewRenderer.hidesModel(state)) {
+            return;
+        }
         CrystalChams chams = CrystalChams.enabled();
         if (chams == null) {
             original.run();

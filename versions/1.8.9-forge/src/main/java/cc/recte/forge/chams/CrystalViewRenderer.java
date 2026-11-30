@@ -1,6 +1,5 @@
 package cc.recte.forge.chams;
 
-import cc.recte.Recte;
 import cc.recte.forge.mixin.module.chams.ModelEnderCrystalAccessor;
 import cc.recte.module.impl.CrystalView;
 import cc.recte.module.impl.chams.CrystalBuffer;
@@ -53,7 +52,7 @@ public final class CrystalViewRenderer {
             return;
         }
         long now = System.nanoTime();
-        view.beginFrame();
+        view.beginFrame(mc.theWorld);
         for (Entity entity : mc.theWorld.loadedEntityList) {
             if (entity instanceof EntityEnderCrystal) {
                 view.track(entity.getEntityId(), entity,
@@ -100,25 +99,9 @@ public final class CrystalViewRenderer {
                 && view.nearCrystal(x, y, z, System.nanoTime());
     }
 
+    /** Chime and Amethyst, the vanilla pop sounds; 1.8.9 has no amethyst, so they play the nearest vanilla sounds. */
     private static void playPop(String sound, double x, double y, double z, float volume, float pitch) {
-        String event;
-        switch (sound) {
-            case "Shatter":
-                event = Recte.MOD_ID + ":chams.pop.shatter";
-                break;
-            case "Kill Pop":
-                event = Recte.MOD_ID + ":chams.pop.burst";
-                break;
-            case "Chime":
-                event = "note.harp";
-                break;
-            case "Amethyst":
-                event = "dig.glass";
-                break;
-            default:
-                // Crystal and Glass use sounds Recte may not ship; see the module's status.
-                return;
-        }
+        String event = sound.equals("Chime") ? "note.harp" : "dig.glass";
         Minecraft.getMinecraft().getSoundHandler().playSound(new PositionedSoundRecord(new ResourceLocation(event),
                 volume, pitch, (float) x, (float) y, (float) z));
     }

@@ -24,6 +24,9 @@ public final class CrystalRenderer {
     /** In place of the vanilla model's render call; the outline pass of glowing crystals keeps vanilla's colors. */
     public static void drawVanilla(ModelBase model, Entity crystal, float limbSwing, float spin, float bob,
                                    float headYaw, float headPitch, float scale, boolean outlinePass) {
+        if (CrystalViewRenderer.hidesModel(crystal)) {
+            return;
+        }
         CrystalChams chams = CrystalChams.enabled();
         if (chams == null) {
             model.render(crystal, limbSwing, spin, bob, headYaw, headPitch, scale);

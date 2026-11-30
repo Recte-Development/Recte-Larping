@@ -1,6 +1,7 @@
 package cc.recte.fabric.mixin.module.chams;
 
 import cc.recte.fabric.chams.CrystalRenderer;
+import cc.recte.fabric.chams.CrystalViewRenderer;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
@@ -12,6 +13,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ChamsBootstrapMixin {
     @Inject(method = "<init>", at = @At("TAIL"))
     private void recte$chams$registerWorldPass(CallbackInfo ci) {
+        WorldRenderEvents.END_EXTRACTION.register(CrystalViewRenderer::track);
         WorldRenderEvents.END_MAIN.register(CrystalRenderer::drawModels);
+        WorldRenderEvents.END_MAIN.register(CrystalViewRenderer::draw);
     }
 }

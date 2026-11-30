@@ -74,6 +74,7 @@ public final class CrystalView extends Module {
     private final List<double[]> explosions = new ArrayList<double[]>();
     private final List<Pop> pops = new ArrayList<Pop>();
     private final List<Afterimage> afterimages = new ArrayList<Afterimage>();
+    private Object world;
     /** Crystals already there when the effect starts appear at once instead of growing in. */
     private boolean fresh = true;
     private String unavailable = "";
@@ -124,7 +125,31 @@ public final class CrystalView extends Module {
 
     @Override
     public String status() {
-        return unavailable;
+        if (!unavailable.isEmpty()) {
+            return unavailable;
+        }
+        String file = importedSound();
+        return file == null ? "" : "The " + popSound.get() + " pop sound needs imported/" + file
+                + ", which Recte cannot load yet";
+    }
+
+    /**
+     * The file under {@code <config>/imported/} the chosen pop sound plays, or null for none or a vanilla sound.
+     * Recte does not ship these: their terms do not cover redistribution.
+     */
+    private String importedSound() {
+        switch (popSound.get()) {
+            case "Shatter":
+                return "sounds/crystal/shatter.ogg";
+            case "Kill Pop":
+                return "sounds/crystal/burst.ogg";
+            case "Crystal":
+                return "sounds/hit/clarity_crystal.ogg";
+            case "Glass":
+                return "sounds/hit/clarity_glass2.ogg";
+            default:
+                return null;
+        }
     }
 
     /** Called by a version that cannot draw the effect, or cannot play the pop sound, with the reason. */
@@ -155,8 +180,15 @@ public final class CrystalView extends Module {
         return hideVanillaParticles.isOn();
     }
 
-    /** Starts a frame: every crystal counts as gone until {@link #track} sees it again. */
-    public void beginFrame() {
+    /**
+     * Starts a frame: every crystal counts as gone until {@link #track} sees it again. A new world starts over, so
+     * the old world's crystals do not pop.
+     */
+    public void beginFrame(Object world) {
+        if (world != this.world) {
+            clear();
+            this.world = world;
+        }
         for (Tracked crystal : tracked.values()) {
             crystal.seen = false;
         }
@@ -275,7 +307,7 @@ public final class CrystalView extends Module {
         if (popEffect.isOn()) {
             afterimages.add(new Afterimage(crystal, now));
         }
-        if (!popSound.is("None")) {
+        if (!popSound.is("None") && importedSound() == null) {
             sounds.play(popSound.get(), crystal.x, crystal.y, crystal.z, volume.floatValue(),
                     (float) (0.94 + 0.12 * Math.random()));
         }
