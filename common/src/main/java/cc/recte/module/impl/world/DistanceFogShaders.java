@@ -2,8 +2,9 @@ package cc.recte.module.impl.world;
 
 /**
  * GLSL for the Fog module's full-screen pass, in the core dialect (1.21.11, a fragment shader for vanilla's
- * {@code core/screenquad} vertex shader) and the legacy GLSL 120 dialect. Both read the depth buffer with standard
- * depth (cleared to 1) and take the same parameters, filled by {@code Fog.passParameters}:
+ * {@code core/screenquad} vertex shader) and the legacy GLSL 120 dialect (with {@link FullscreenQuad#LEGACY_VERTEX}).
+ * Both read the depth buffer with standard depth (cleared to 1) and take the same parameters, filled by
+ * {@code Fog.passParameters}:
  * <ul>
  *     <li>{@code InverseViewProjection}: NDC to world position relative to the camera</li>
  *     <li>{@code Camera}: camera height above sea level, 1 / fog height, translucent step flag, unused</li>
@@ -85,16 +86,6 @@ public final class DistanceFogShaders {
             "        discard;",
             "    }",
             "    fragColor = fog(texCoord, depth, depth >= 1.0);",
-            "}",
-            "");
-
-    /** Draws a quad with corners at (-1, -1) and (1, 1) given as vertex positions. */
-    public static final String LEGACY_VERTEX = String.join("\n",
-            "#version 120",
-            "varying vec2 texCoord;",
-            "void main() {",
-            "    gl_Position = vec4(gl_Vertex.xy, 0.0, 1.0);",
-            "    texCoord = gl_Vertex.xy * 0.5 + 0.5;",
             "}",
             "");
 

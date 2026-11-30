@@ -4,6 +4,7 @@ import cc.recte.Recte;
 import cc.recte.module.impl.Fog;
 import cc.recte.module.impl.world.DistanceFogShaders;
 import cc.recte.module.impl.world.EnabledModules;
+import cc.recte.module.impl.world.FullscreenQuad;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.WorldClient;
@@ -245,7 +246,7 @@ public abstract class FogPassMixin {
             return recte$program > 0;
         }
         recte$program = -1;
-        int vertex = recte$compile(GL20.GL_VERTEX_SHADER, DistanceFogShaders.LEGACY_VERTEX);
+        int vertex = recte$compile(GL20.GL_VERTEX_SHADER, FullscreenQuad.LEGACY_VERTEX);
         int fragment = recte$compile(GL20.GL_FRAGMENT_SHADER, DistanceFogShaders.LEGACY_FRAGMENT);
         if (vertex != 0 && fragment != 0) {
             int program = GL20.glCreateProgram();
