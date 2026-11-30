@@ -31,6 +31,7 @@ import cc.recte.module.impl.PlayerTrail;
 import cc.recte.module.impl.SkinChanger;
 import cc.recte.module.impl.SmoothCamera;
 import cc.recte.module.impl.SwingAnimation;
+import cc.recte.module.impl.SwordSkins;
 import cc.recte.module.impl.ViewModel;
 import cc.recte.module.impl.WalkStyle;
 import cc.recte.module.impl.Wings;
@@ -50,6 +51,7 @@ public final class Modules {
         manager.register(new MapArt());
         manager.register(new SwingAnimation());
         manager.register(new ViewModel());
+        manager.register(new SwordSkins());
         manager.register(new PlayerTrail());
         manager.register(new ClickPulse());
         manager.register(new JumpFx());

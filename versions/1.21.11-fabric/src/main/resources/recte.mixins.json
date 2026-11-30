@@ -23,6 +23,8 @@
     "module.cosmetic.ElytraLayerMixin",
     "module.cosmetic.HumanoidArmorLayerMixin",
     "module.cosmetic.ItemInHandLayerMixin",
+    "module.cosmetic.KnifeHandMixin",
+    "module.cosmetic.KnifeSwingMixin",
     "module.cosmetic.LevelRendererMixin",
     "module.cosmetic.LivingEntityRendererAccessor",
     "module.cosmetic.ModelPartAccessor",
