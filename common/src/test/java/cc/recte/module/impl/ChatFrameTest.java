@@ -1,7 +1,6 @@
-package cc.recte.module.impl.misc;
+package cc.recte.module.impl;
 
-import cc.recte.module.impl.CustomChat;
-import cc.recte.module.impl.ModuleSettings;
+import cc.recte.module.impl.misc.ChatFrame;
 import cc.recte.platform.Renderer;
 import org.junit.jupiter.api.Test;
 
