@@ -18,8 +18,8 @@ public abstract class HumanoidArmorLayerMixin {
     // The descriptor names the erased HumanoidRenderState method, not the bridge RenderLayer calls through.
     @Inject(method = "submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;"
             + "ILnet/minecraft/client/renderer/entity/state/HumanoidRenderState;FF)V", at = @At("HEAD"), cancellable = true)
-    private void recte$hideArmour(PoseStack poseStack, SubmitNodeCollector collector, int light,
-                                  HumanoidRenderState state, float yRot, float xRot, CallbackInfo ci) {
+    private void recte$player$hideArmour(PoseStack poseStack, SubmitNodeCollector collector, int light,
+                                         HumanoidRenderState state, float yRot, float xRot, CallbackInfo ci) {
         if (!(state instanceof AvatarRenderState avatar)) {
             return;
         }

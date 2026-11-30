@@ -1,16 +1,19 @@
 package cc.recte.module.impl;
 
+import cc.recte.module.impl.player.ChatHandEditor;
 import cc.recte.module.impl.player.FirstPersonHands;
 import cc.recte.module.impl.player.Transform;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import static cc.recte.module.impl.SettingValues.number;
 import static cc.recte.module.impl.SettingValues.set;
 import static cc.recte.module.impl.player.Points.apply;
 import static cc.recte.module.impl.player.Points.mirror;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
@@ -108,5 +111,28 @@ class ViewModelTest {
 
         assertNotNull(FirstPersonHands.handOffset(false, false));
         assertEquals(3, FirstPersonHands.swingDuration(6));
+    }
+
+    @Test
+    void editsItsHandsInChatOnlyWhileEnabledWithChatOpen() {
+        ViewModel viewModel = new ViewModel();
+        ViewModel.setChatOpen(true);
+        assertNull(ViewModel.chatEditor());
+
+        viewModel.setEnabled(true);
+        ChatHandEditor editor = ViewModel.chatEditor();
+        editor.bounds().beginFrame(1, 1, 256, 256);
+        editor.bounds().add(false, false, 0.25f, -0.25f, -1);
+        editor.bounds().add(false, false, 0.75f, -0.75f, -1);
+        editor.mouseClicked(192, 192, 0);
+        editor.mouseDragged(256, 192, 0);
+        assertEquals(0.5, number(viewModel, "Main X"), 1e-9);
+
+        ViewModel.setChatOpen(false);
+        assertNull(ViewModel.chatEditor());
+        ViewModel.setChatOpen(true);
+        assertFalse(editor.isDragging());
+        viewModel.setEnabled(false);
+        assertNull(ViewModel.chatEditor());
     }
 }

@@ -50,6 +50,13 @@ public final class ModelAnimation {
         }
     }
 
+    /** The same in the left arm's frame, for props held in both hands. */
+    public void followLeftForearm() {
+        if (rig != null) {
+            rig.followForearm(1);
+        }
+    }
+
     static void read(ModelBiped model, ModelPose pose) {
         read(pose, ModelPose.HEAD, model.bipedHead);
         read(pose, ModelPose.BODY, model.bipedBody);

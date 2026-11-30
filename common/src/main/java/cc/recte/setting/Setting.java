@@ -18,6 +18,7 @@ public abstract class Setting<T> {
     private final List<Runnable> listeners = new ArrayList<Runnable>();
     private Condition visibility = ALWAYS;
     private String displayName;
+    private String section = "";
     private T value;
 
     protected Setting(String name, String description, T defaultValue) {
@@ -82,6 +83,20 @@ public abstract class Setting<T> {
 
     public final boolean isVisible() {
         return visibility.holds();
+    }
+
+    /**
+     * Shows the setting under a section header in the GUI, like the reference's "Main hand" and "Offhand" groups;
+     * consecutive settings in the same section share one header.
+     */
+    public final Setting<T> inSection(String title) {
+        this.section = title;
+        return this;
+    }
+
+    /** The section header shown above the setting, or "" for none. */
+    public final String section() {
+        return section;
     }
 
     protected T normalize(T value) {

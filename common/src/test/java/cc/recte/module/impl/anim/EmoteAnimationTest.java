@@ -140,12 +140,64 @@ class EmoteAnimationTest {
 
     @Test
     void listsWhatItDoesNotPlay() {
-        EmoteAnimation emote = emote("", move(0, "prop", "x", 1), move(0, "head", "bend", 1),
-                move(0, "rightArm", "scale", 1), "{\"tick\":0,\"easing\":\"INOUTSINE\",\"rightArm\":{\"bend\":1}}");
+        EmoteAnimation emote = emote("", move(0, "tail", "x", 1), move(0, "head", "bend", 1),
+                move(0, "rightArm", "scale", 1), move(0, "tool", "hold", 1),
+                "{\"tick\":0,\"easing\":\"INOUTSINE\",\"rightArm\":{\"bend\":1}}");
 
-        assertEquals(new TreeSet<String>(Arrays.asList("easing INOUTSINE", "head.bend", "prop", "rightArm.scale")),
-                emote.ignored());
+        assertEquals(new TreeSet<String>(Arrays.asList(
+                "easing INOUTSINE", "head.bend", "rightArm.scale", "tail", "tool.hold")), emote.ignored());
         assertEquals(DEGREE, value(emote, 0, 0, ModelPose.RIGHT_ARM, EmoteAnimation.BEND), 1e-6f);
+    }
+
+    @Test
+    void propChannelsConvertAnglesAndSpreadButKeepPositionsScaleAndHold() {
+        EmoteAnimation emote = emote("", move(0, "prop", "x", 2), move(0, "prop", "pitch", 90),
+                move(0, "prop", "spread", 90), move(0, "prop", "scale", 0.5), move(0, "prop", "hold", 1),
+                move(0, "tool", "yaw", 45));
+
+        assertEquals(new TreeSet<String>(), emote.ignored());
+        assertEquals(2f, value(emote, 0, 0, EmoteAnimation.PROP, ModelPose.X), 1e-6f);
+        assertEquals(90 * DEGREE, value(emote, 0, 0, EmoteAnimation.PROP, ModelPose.X_ROT), 1e-6f);
+        assertEquals(90 * DEGREE, value(emote, 0, 0, EmoteAnimation.PROP, EmoteAnimation.SPREAD), 1e-6f);
+        assertEquals(0.5f, value(emote, 0, 0, EmoteAnimation.PROP, EmoteAnimation.SCALE), 1e-6f);
+        assertEquals(1f, value(emote, 0, 0, EmoteAnimation.PROP, EmoteAnimation.HOLD), 1e-6f);
+        assertEquals(45 * DEGREE, value(emote, 0, 0, EmoteAnimation.TOOL, ModelPose.Y_ROT), 1e-6f);
+    }
+
+    @Test
+    void scaleStartsAtFullSizeBeforeItsFirstKeyframe() {
+        EmoteAnimation emote = emote("", move(10, "prop", "scale", 0));
+
+        assertEquals(1f, value(emote, 0, 0, EmoteAnimation.PROP, EmoteAnimation.SCALE), 1e-6f);
+        assertEquals(0.5f, value(emote, 5, 0, EmoteAnimation.PROP, EmoteAnimation.SCALE), 1e-6f);
+    }
+
+    @Test
+    void loopProgressRunsFromTheReturnTickAndIsNegativeBeforeIt() {
+        EmoteAnimation spray = emote("\"endTick\":51,\"isLoop\":true,\"returnTick\":20");
+
+        assertEquals(-0.625f, spray.loopProgress(0, 0f), 1e-6f);
+        assertEquals(0f, spray.loopProgress(20, 0f), 1e-6f);
+        assertEquals(31.5f / 32, spray.loopProgress(51, 0.5f), 1e-6f);
+        assertEquals(0f, spray.loopProgress(52, 0f), 1e-6f);
+        assertEquals(0f, emote("\"endTick\":64").loopProgress(30, 0.5f), 0f);
+    }
+
+    @Test
+    void everyBundledEmoteLoadsWithNothingLeftOut() throws Exception {
+        for (EmoteCatalog.Emote emote : EmoteCatalog.emotes()) {
+            if (!emote.isImported()) {
+                EmoteAnimation animation = emote.animation();
+                assertNotNull(animation, emote.name());
+                assertEquals(new TreeSet<String>(), animation.ignored(), emote.name());
+            }
+        }
+        for (String hit : new String[]{"yart_hit", "vape_hit"}) {
+            EmoteAnimation animation = EmoteCatalog.bundled(hit);
+            assertEquals(new TreeSet<String>(), animation.ignored(), hit);
+            assertTrue(animation.isFinished(65), hit);
+            assertFalse(animation.isFinished(64), hit);
+        }
     }
 
     @Test

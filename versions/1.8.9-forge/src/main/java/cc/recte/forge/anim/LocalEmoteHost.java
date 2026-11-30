@@ -153,4 +153,67 @@ public final class LocalEmoteHost implements EmoteHost {
             music = null;
         }
     }
+
+    @Override
+    public void fadeOutMusic() {
+        if (music != null) {
+            music.fadeOut();
+        }
+    }
+
+    @Override
+    public boolean usingMainHand() {
+        return local().isUsingItem();
+    }
+
+    @Override
+    public boolean crouching() {
+        return local().isSneaking();
+    }
+
+    @Override
+    public float headYaw() {
+        return local().rotationYawHead;
+    }
+
+    @Override
+    public float scale() {
+        return 1f;
+    }
+
+    @Override
+    public double x() {
+        return local().posX;
+    }
+
+    @Override
+    public double y() {
+        return local().posY;
+    }
+
+    @Override
+    public double z() {
+        return local().posZ;
+    }
+
+    @Override
+    public double motionX() {
+        return local().motionX;
+    }
+
+    @Override
+    public double motionY() {
+        return local().motionY;
+    }
+
+    @Override
+    public double motionZ() {
+        return local().motionZ;
+    }
+
+    @Override
+    public boolean canAct() {
+        Minecraft minecraft = Minecraft.getMinecraft();
+        return minecraft.currentScreen == null && minecraft.inGameHasFocus;
+    }
 }

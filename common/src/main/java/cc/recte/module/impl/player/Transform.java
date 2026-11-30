@@ -67,6 +67,14 @@ public final class Transform {
         return this;
     }
 
+    /** Replaces the matrix with the buffer's first 16 floats, column-major, as glGetFloat writes a matrix. */
+    public Transform load(FloatBuffer columnMajor) {
+        for (int i = 0; i < 16; i++) {
+            m[i] = columnMajor.get(i);
+        }
+        return this;
+    }
+
     /** The element at the row and column, both 0..3. */
     public float get(int row, int column) {
         return m[column * 4 + row];

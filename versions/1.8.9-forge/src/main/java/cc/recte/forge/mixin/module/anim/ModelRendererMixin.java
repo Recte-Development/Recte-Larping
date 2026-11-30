@@ -16,28 +16,28 @@ public abstract class ModelRendererMixin implements LimbPart {
     @Shadow
     private int textureOffsetY;
     @Unique
-    private boolean recte$skipsBox;
+    private boolean recte$anim$skipsBox;
 
     @Override
-    public int recte$textureU() {
+    public int recte$anim$textureU() {
         return textureOffsetX;
     }
 
     @Override
-    public int recte$textureV() {
+    public int recte$anim$textureV() {
         return textureOffsetY;
     }
 
     @Override
-    public void recte$skipBox(boolean skip) {
-        recte$skipsBox = skip;
+    public void recte$anim$skipBox(boolean skip) {
+        recte$anim$skipsBox = skip;
     }
 
     /** The compiled box; children draw after it either way. */
     @Redirect(method = "render(F)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GlStateManager;callList(I)V"))
-    private void recte$drawBox(int list) {
-        if (!recte$skipsBox) {
+    private void recte$anim$drawBox(int list) {
+        if (!recte$anim$skipsBox) {
             GlStateManager.callList(list);
         }
     }

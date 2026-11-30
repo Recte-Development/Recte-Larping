@@ -13,14 +13,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(HumanoidModel.class)
 public abstract class HumanoidModelMixin {
     @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V", at = @At("HEAD"))
-    private void recte$straighten(HumanoidRenderState state, CallbackInfo ci) {
+    private void recte$anim$straighten(HumanoidRenderState state, CallbackInfo ci) {
         if ((Object) this instanceof RiggedModel rigged) {
-            rigged.recte$straighten();
+            rigged.recte$anim$straighten();
         }
     }
 
     @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V", at = @At("TAIL"))
-    private void recte$animate(HumanoidRenderState state, CallbackInfo ci) {
+    private void recte$anim$animate(HumanoidRenderState state, CallbackInfo ci) {
         AvatarAnimation.pose((HumanoidModel<?>) (Object) this, state);
     }
 }

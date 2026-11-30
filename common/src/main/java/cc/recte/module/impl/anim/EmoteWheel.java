@@ -96,7 +96,7 @@ public final class EmoteWheel extends UiScreen {
             commit();
             return;
         }
-        drawsWedges = prepareWedges(platform, renderer);
+        drawsWedges = prepareWedges(platform);
         double progress = open.value();
         scale = Math.min(1f, (Math.min(width, height) - 24) / 328f);
         point(mouseX, mouseY);
@@ -182,19 +182,22 @@ public final class EmoteWheel extends UiScreen {
         renderer.pushTransform();
         renderer.translate(Math.round(Math.sin(angle) * radius), Math.round(-Math.cos(angle) * radius));
         renderer.scale(iconSize, iconSize);
-        if (emote == null) {
+        Texture icon = emote == null || emotes.slotProblem(slot) != null ? null
+                : emote.icon(platform.textures());
+        if (icon == null) {
             int color = Colors.lerp(Colors.lerp(Theme.TEXT_MUTED, Theme.TEXT_SECONDARY, hovering), SURFACE,
                     0.25 * dimmed);
             color = Colors.multiplyAlpha(color, iconAlpha);
-            renderer.rect(-5, -9, 11, 1, color);
-            renderer.rect(0, -14, 1, 11, color);
-            String label = EmoteCatalog.EMPTY;
-            renderer.text(FontRole.UI_HELP, label, -platform.fonts().width(FontRole.UI_HELP, label) / 2f, 4, color,
-                    false);
+            if (emote == null) {
+                renderer.rect(-5, -9, 11, 1, color);
+                renderer.rect(0, -14, 1, 11, color);
+            }
+            String label = emote == null ? EmoteCatalog.EMPTY : emote.name();
+            renderer.text(FontRole.UI_HELP, label, -platform.fonts().width(FontRole.UI_HELP, label) / 2f,
+                    emote == null ? 4 : -4, color, false);
         } else {
             int tint = Colors.lerp(Colors.lerp(0xFFEDEDED, 0xFFFFFFFF, hovering), 0xFFA6A6A6, dimmed);
-            renderer.texture(platform.textures().get(emote.icon()), -25, -25, 50, 50,
-                    Colors.multiplyAlpha(tint, iconAlpha));
+            renderer.texture(icon, -25, -25, 50, 50, Colors.multiplyAlpha(tint, iconAlpha));
         }
         renderer.popTransform();
     }
@@ -259,8 +262,10 @@ public final class EmoteWheel extends UiScreen {
         if (hovered >= 0) {
             title = emotes.slot(hovered);
             boolean empty = EmoteCatalog.EMPTY.equals(title);
-            caption = empty ? "No emote" : title.equals(emotes.playing()) ? "Replay" : "Play";
-            titleColor = empty ? Theme.TEXT_MUTED : Theme.ACCENT;
+            boolean unavailable = emotes.slotProblem(hovered) != null;
+            caption = empty ? "No emote" : unavailable ? "Unavailable"
+                    : title.equals(emotes.playing()) ? "Replay" : "Play";
+            titleColor = empty || unavailable ? Theme.TEXT_MUTED : Theme.ACCENT;
         } else {
             title = emotes.isPlaying() ? "Stop" : "Cancel";
             caption = emotes.isPlaying() ? emotes.playing() : "Emotes";
@@ -310,10 +315,10 @@ public final class EmoteWheel extends UiScreen {
     }
 
     /**
-     * Makes the wedge masks for the current GUI scale, the first time it is seen. Without textures from pixels or
-     * rotation, which not every version offers yet, the wheel draws plain round slot markers instead.
+     * Makes the wedge masks for the current GUI scale, the first time it is seen. If the texture cannot be made,
+     * the wheel draws plain round slot markers instead.
      */
-    private static boolean prepareWedges(Platform platform, Renderer renderer) {
+    private static boolean prepareWedges(Platform platform) {
         if (wedgesUnavailable) {
             return false;
         }
@@ -322,12 +327,6 @@ public final class EmoteWheel extends UiScreen {
             return true;
         }
         try {
-            renderer.pushTransform();
-            try {
-                renderer.rotate(0f);
-            } finally {
-                renderer.popTransform();
-            }
             Texture made = platform.textures().create(WheelWedge.WIDTH * density,
                     WheelWedge.HEIGHT * density * WheelWedge.LAYERS, WheelWedge.pixels(density));
             if (wedges != null) {
@@ -336,9 +335,9 @@ public final class EmoteWheel extends UiScreen {
             wedges = made;
             wedgeDensity = density;
             return true;
-        } catch (UnsupportedOperationException e) {
+        } catch (RuntimeException e) {
             wedgesUnavailable = true;
-            LOGGER.warn("Emote wheel draws plain slot markers: {}", e.getMessage());
+            LOGGER.warn("Emote wheel draws plain slot markers", e);
             return false;
         }
     }
