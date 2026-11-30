@@ -61,7 +61,7 @@ public final class LimbRig {
             }
             uppers[limb] = new ModelPart(List.of(box.upper(joint)), upperChildren);
             uppers[limb].visible = false;
-            ((ModelPartAccessor) (Object) limbs[limb]).recte$children().put("recte_bend", uppers[limb]);
+            ((ModelPartAccessor) (Object) limbs[limb]).recte$anim$children().put("recte_bend", uppers[limb]);
         }
     }
 
@@ -152,7 +152,7 @@ public final class LimbRig {
 
         /** Null unless the part is one box with a size. */
         static Box of(ModelPart part) {
-            List<ModelPart.Cube> cubes = ((ModelPartAccessor) (Object) part).recte$cubes();
+            List<ModelPart.Cube> cubes = ((ModelPartAccessor) (Object) part).recte$anim$cubes();
             if (cubes.size() != 1) {
                 return null;
             }

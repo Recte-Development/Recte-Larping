@@ -5,13 +5,13 @@ import cc.recte.module.impl.anim.EmoteSample;
 /** Implemented on every player render state: the local player's emote and walk style for its models to apply. */
 public interface AnimatedAvatar {
     /** 0 unless the local player emotes. */
-    float recte$emoteWeight();
+    float recte$anim$emoteWeight();
 
-    void recte$setEmoteWeight(float weight);
+    void recte$anim$setEmoteWeight(float weight);
 
-    EmoteSample recte$emoteSample();
+    EmoteSample recte$anim$emoteSample();
 
-    boolean recte$walks();
+    boolean recte$anim$walks();
 
-    void recte$setWalks(boolean walks);
+    void recte$anim$setWalks(boolean walks);
 }

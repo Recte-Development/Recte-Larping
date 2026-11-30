@@ -34,9 +34,9 @@ public final class AvatarAnimation {
         boolean self = avatar == minecraft.player;
         Emotes emotes = Recte.modules().get(Emotes.class);
         float weight = self ? emotes.weight(partialTick) : 0f;
-        animated.recte$setEmoteWeight(weight);
+        animated.recte$anim$setEmoteWeight(weight);
         if (weight > 0f) {
-            emotes.sample(partialTick, animated.recte$emoteSample());
+            emotes.sample(partialTick, animated.recte$anim$emoteSample());
             // A screen's own player preview, such as the inventory's, keeps the pose it gave the player.
             Screen screen = minecraft.screen;
             if (screen == null || screen instanceof ChatScreen || emotes.isWheelOpen()) {
@@ -46,7 +46,7 @@ public final class AvatarAnimation {
             }
         }
         WalkStyle walk = Recte.modules().get(WalkStyle.class);
-        animated.recte$setWalks(self && weight <= 0f && walk.isEnabled()
+        animated.recte$anim$setWalks(self && weight <= 0f && walk.isEnabled()
                 && !minecraft.options.getCameraType().isFirstPerson()
                 && !state.isPassenger && !state.isFallFlying && !state.isVisuallySwimming);
     }
@@ -54,11 +54,11 @@ public final class AvatarAnimation {
     /** Right after the body's rotation, before the model is flipped and scaled. */
     public static void moveWholeBody(AvatarRenderState state, PoseStack poseStack) {
         AnimatedAvatar animated = (AnimatedAvatar) state;
-        float weight = animated.recte$emoteWeight();
+        float weight = animated.recte$anim$emoteWeight();
         if (weight <= 0f) {
             return;
         }
-        EmoteSample sample = animated.recte$emoteSample();
+        EmoteSample sample = animated.recte$anim$emoteSample();
         poseStack.translate(sample.wholeBody(ModelPose.X, weight),
                 sample.wholeBody(ModelPose.Y, weight) + EmoteSample.WHOLE_BODY_PIVOT,
                 sample.wholeBody(ModelPose.Z, weight));
@@ -73,8 +73,8 @@ public final class AvatarAnimation {
         if (!(state instanceof AnimatedAvatar animated)) {
             return;
         }
-        float weight = animated.recte$emoteWeight();
-        if (weight <= 0f && !animated.recte$walks()) {
+        float weight = animated.recte$anim$emoteWeight();
+        if (weight <= 0f && !animated.recte$anim$walks()) {
             return;
         }
         read(ModelPose.HEAD, model.head);
@@ -85,7 +85,7 @@ public final class AvatarAnimation {
         read(ModelPose.LEFT_LEG, model.leftLeg);
         boolean bent;
         if (weight > 0f) {
-            EmoteSample sample = animated.recte$emoteSample();
+            EmoteSample sample = animated.recte$anim$emoteSample();
             sample.applyTo(POSE, weight);
             bent = sample.bends(weight, BENDS);
         } else {
@@ -99,7 +99,7 @@ public final class AvatarAnimation {
         write(ModelPose.RIGHT_LEG, model.rightLeg);
         write(ModelPose.LEFT_LEG, model.leftLeg);
         if (bent && model instanceof RiggedModel rigged) {
-            rigged.recte$bend(BENDS);
+            rigged.recte$anim$bend(BENDS);
         }
     }
 

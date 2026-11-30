@@ -9,38 +9,38 @@ import org.spongepowered.asm.mixin.Unique;
 @Mixin(AvatarRenderState.class)
 public abstract class AvatarRenderStateMixin implements AnimatedAvatar {
     @Unique
-    private float recte$emoteWeight;
+    private float recte$anim$emoteWeight;
     @Unique
-    private EmoteSample recte$emoteSample;
+    private EmoteSample recte$anim$emoteSample;
     @Unique
-    private boolean recte$walks;
+    private boolean recte$anim$walks;
 
     @Override
-    public float recte$emoteWeight() {
-        return recte$emoteWeight;
+    public float recte$anim$emoteWeight() {
+        return recte$anim$emoteWeight;
     }
 
     @Override
-    public void recte$setEmoteWeight(float weight) {
-        recte$emoteWeight = weight;
+    public void recte$anim$setEmoteWeight(float weight) {
+        recte$anim$emoteWeight = weight;
     }
 
     /** Made on first use: render states are new every frame, and only the local player's emotes. */
     @Override
-    public EmoteSample recte$emoteSample() {
-        if (recte$emoteSample == null) {
-            recte$emoteSample = new EmoteSample();
+    public EmoteSample recte$anim$emoteSample() {
+        if (recte$anim$emoteSample == null) {
+            recte$anim$emoteSample = new EmoteSample();
         }
-        return recte$emoteSample;
+        return recte$anim$emoteSample;
     }
 
     @Override
-    public boolean recte$walks() {
-        return recte$walks;
+    public boolean recte$anim$walks() {
+        return recte$anim$walks;
     }
 
     @Override
-    public void recte$setWalks(boolean walks) {
-        recte$walks = walks;
+    public void recte$anim$setWalks(boolean walks) {
+        recte$anim$walks = walks;
     }
 }

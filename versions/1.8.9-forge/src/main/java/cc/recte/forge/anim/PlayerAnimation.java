@@ -109,7 +109,7 @@ public final class PlayerAnimation {
         if (entity != animated) {
             return;
         }
-        ModelAnimation animation = ((AnimatedModel) model).recte$animation();
+        ModelAnimation animation = ((AnimatedModel) model).recte$anim$animation();
         POSE.copyFrom(animation.remember());
         boolean bent;
         if (emoteWeight > 0f) {

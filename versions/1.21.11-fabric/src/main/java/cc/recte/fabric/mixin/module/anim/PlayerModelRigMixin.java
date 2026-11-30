@@ -16,34 +16,34 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class PlayerModelRigMixin implements RiggedModel {
     /** Built on the first bend, so models nobody bends keep their vanilla parts only. */
     @Unique
-    private LimbRig recte$rig;
+    private LimbRig recte$anim$rig;
 
     @Override
-    public void recte$bend(float[] bends) {
-        if (recte$rig == null) {
-            recte$rig = new LimbRig((PlayerModel) (Object) this);
+    public void recte$anim$bend(float[] bends) {
+        if (recte$anim$rig == null) {
+            recte$anim$rig = new LimbRig((PlayerModel) (Object) this);
         }
-        recte$rig.bend(bends);
+        recte$anim$rig.bend(bends);
     }
 
     @Override
-    public void recte$straighten() {
-        if (recte$rig != null) {
-            recte$rig.straighten();
+    public void recte$anim$straighten() {
+        if (recte$anim$rig != null) {
+            recte$anim$rig.straighten();
         }
     }
 
     @Override
-    public void recte$followForearm(HumanoidArm arm, PoseStack poseStack) {
-        if (recte$rig != null) {
-            recte$rig.followForearm(arm, poseStack);
+    public void recte$anim$followForearm(HumanoidArm arm, PoseStack poseStack) {
+        if (recte$anim$rig != null) {
+            recte$anim$rig.followForearm(arm, poseStack);
         }
     }
 
     @Inject(method = "translateToHand(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lnet/minecraft/world/entity/HumanoidArm;Lcom/mojang/blaze3d/vertex/PoseStack;)V",
             at = @At("RETURN"))
-    private void recte$holdInBentHand(AvatarRenderState state, HumanoidArm arm, PoseStack poseStack,
+    private void recte$anim$holdInBentHand(AvatarRenderState state, HumanoidArm arm, PoseStack poseStack,
                                       CallbackInfo ci) {
-        recte$followForearm(arm, poseStack);
+        recte$anim$followForearm(arm, poseStack);
     }
 }

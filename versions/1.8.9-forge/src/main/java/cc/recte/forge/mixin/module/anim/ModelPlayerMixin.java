@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ModelPlayer.class)
 public abstract class ModelPlayerMixin {
     @Inject(method = "postRenderArm(F)V", at = @At("RETURN"))
-    private void recte$holdInBentHand(float scale, CallbackInfo ci) {
-        ((AnimatedModel) (Object) this).recte$animation().followRightForearm();
+    private void recte$anim$holdInBentHand(float scale, CallbackInfo ci) {
+        ((AnimatedModel) (Object) this).recte$anim$animation().followRightForearm();
     }
 }
