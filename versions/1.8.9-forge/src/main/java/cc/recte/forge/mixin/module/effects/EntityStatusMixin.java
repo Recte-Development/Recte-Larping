@@ -14,12 +14,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(NetHandlerPlayClient.class)
 public abstract class EntityStatusMixin {
-    private static final byte DEATH = 3;
+    private static final byte recte$effects$DEATH = 3;
 
     @Inject(method = "handleEntityStatus", at = @At("TAIL"))
-    private void recte$observeDeath(S19PacketEntityStatus packet, CallbackInfo ci) {
+    private void recte$effects$observeDeath(S19PacketEntityStatus packet, CallbackInfo ci) {
         Entity entity = packet.getEntity(Minecraft.getMinecraft().theWorld);
-        if (entity instanceof EntityOtherPlayerMP && packet.getOpCode() == DEATH) {
+        if (entity instanceof EntityOtherPlayerMP && packet.getOpCode() == recte$effects$DEATH) {
             ForgeEffectWorld.INSTANCE.onCombat(CombatEvent.Kind.DIED, entity.getEntityId());
         }
     }
