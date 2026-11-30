@@ -1,5 +1,9 @@
 package cc.recte;
 
+import cc.recte.event.EventBus;
+import cc.recte.event.HudRenderEvent;
+import cc.recte.event.KeyEvent;
+import cc.recte.event.TickEvent;
 import cc.recte.gui.UiScreen;
 import cc.recte.module.Module;
 import cc.recte.module.ModuleManager;
@@ -18,6 +22,7 @@ public final class Recte {
     public static final String NAME = "Recte";
 
     private static final ModuleManager MODULES = new ModuleManager();
+    private static final EventBus EVENTS = new EventBus();
     private static Platform platform;
 
     private Recte() {
@@ -40,6 +45,11 @@ public final class Recte {
         return MODULES;
     }
 
+    /** Tick, HUD render and key events, posted by the hooks below. */
+    public static EventBus events() {
+        return EVENTS;
+    }
+
     /** Every client tick (20 per second), in menus and in game. */
     public static void onTick() {
         for (Module module : MODULES.all()) {
@@ -47,18 +57,22 @@ public final class Recte {
                 module.onTick();
             }
         }
+        EVENTS.post(new TickEvent());
     }
 
     /** Key press or release while no screen is open. Key is a {@link cc.recte.platform.Keys} code. */
     public static void onKey(int key, boolean pressed) {
-        if (!pressed || key == Keys.NONE) {
+        if (key == Keys.NONE) {
             return;
         }
-        for (Module module : MODULES.all()) {
-            if (module.keybind().key() == key) {
-                module.toggle();
+        if (pressed) {
+            for (Module module : MODULES.all()) {
+                if (module.keybind().key() == key) {
+                    module.toggle();
+                }
             }
         }
+        EVENTS.post(new KeyEvent(key, pressed));
     }
 
     /** Mouse button press or release while no screen is open. Buttons: 0 left, 1 right, 2 middle. */
@@ -77,6 +91,7 @@ public final class Recte {
                 module.onHudRender(renderer, partialTicks, width, height);
             }
         }
+        EVENTS.post(new HudRenderEvent(renderer, partialTicks, width, height));
     }
 
     /** A new main menu, shown in place of Minecraft's title screen. */
