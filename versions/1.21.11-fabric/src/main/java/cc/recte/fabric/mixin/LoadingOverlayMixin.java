@@ -67,9 +67,10 @@ public abstract class LoadingOverlayMixin {
 
         currentProgress = Mth.clamp(currentProgress * 0.95F + reload.getActualProgress() * 0.05F, 0.0F, 1.0F);
         Platform platform = Recte.platform();
-        Recte.renderLoadingScreen(new GuiGraphicsRenderer(graphics, alpha), platform.fonts(),
-                platform.textures().get("textures/logo.png"), graphics.guiWidth(), graphics.guiHeight(),
-                currentProgress);
+        GuiGraphicsRenderer renderer = new GuiGraphicsRenderer(graphics, alpha);
+        Recte.renderLoadingScreen(renderer, platform.fonts(), platform.textures().get("textures/logo.png"),
+                graphics.guiWidth(), graphics.guiHeight(), currentProgress);
+        renderer.flush();
         if (fadeOutSeconds >= 2.0F) {
             minecraft.setOverlay(null);
         }
