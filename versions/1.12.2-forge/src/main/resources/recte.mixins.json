@@ -7,7 +7,9 @@
   "client": [
     "MinecraftMixin",
     "module.cosmetic.CapeLocationMixin",
+    "module.cosmetic.LayerArmorBaseMixin",
     "module.cosmetic.LayerCapeMixin",
+    "module.cosmetic.LayerCustomHeadMixin",
     "module.cosmetic.LayerElytraMixin",
     "module.cosmetic.ModelDragonAccessor",
     "module.cosmetic.RenderPlayerMixin",

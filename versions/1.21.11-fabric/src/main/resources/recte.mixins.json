@@ -9,7 +9,8 @@
     "module.cosmetic.CapeLayerMixin",
     "module.cosmetic.CapeSkinMixin",
     "module.cosmetic.ElytraLayerMixin",
-    "module.cosmetic.LivingEntityRendererAccessor"
+    "module.cosmetic.LivingEntityRendererAccessor",
+    "module.cosmetic.PlayerModelMixin"
   ],
   "injectors": {
     "defaultRequire": 1
