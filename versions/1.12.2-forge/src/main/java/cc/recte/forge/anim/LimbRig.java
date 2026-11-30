@@ -58,9 +58,9 @@ final class LimbRig {
         int width = Math.round(box.posX2 - box.posX1);
         int depth = Math.round(box.posZ2 - box.posZ1);
         // The top face lies the box's inflation above its stored corner.
-        float inflation = box.posY1 - (float) ((ModelBoxAccessor) box).recte$quads()[2].vertexPositions[0].vector3D.y;
-        int u = ((LimbPart) part).recte$textureU();
-        int v = ((LimbPart) part).recte$textureV();
+        float inflation = box.posY1 - (float) ((ModelBoxAccessor) box).recte$anim$quads()[2].vertexPositions[0].vector3D.y;
+        int u = ((LimbPart) part).recte$anim$textureU();
+        int v = ((LimbPart) part).recte$anim$textureV();
 
         ModelRenderer upper = childOf(model, part);
         upper.cubeList.add(new ModelBox(upper, u, v, box.posX1, box.posY1, box.posZ1, width,
@@ -74,7 +74,7 @@ final class LimbRig {
                 width, lowerHeight, depth, inflation, part.mirror);
         ModelBox end = new ModelBox(lower, u, v, box.posX1, top - joint, box.posZ1, width, lowerHeight, depth,
                 inflation, part.mirror);
-        ((ModelBoxAccessor) sides).recte$quads()[END_FACE] = ((ModelBoxAccessor) end).recte$quads()[END_FACE];
+        ((ModelBoxAccessor) sides).recte$anim$quads()[END_FACE] = ((ModelBoxAccessor) end).recte$anim$quads()[END_FACE];
         lower.cubeList.add(sides);
         upper.addChild(lower);
         upper.showModel = false;
@@ -95,7 +95,7 @@ final class LimbRig {
     void bend(float[] bends) {
         for (int i = 0; i < parts.length; i++) {
             if (uppers[i] != null) {
-                ((LimbPart) parts[i]).recte$skipBox(true);
+                ((LimbPart) parts[i]).recte$anim$skipBox(true);
                 uppers[i].showModel = true;
                 joints[i].rotateAngleX = bends[i % ModelPose.LIMBS];
             }
@@ -109,7 +109,7 @@ final class LimbRig {
         }
         for (int i = 0; i < parts.length; i++) {
             if (uppers[i] != null) {
-                ((LimbPart) parts[i]).recte$skipBox(false);
+                ((LimbPart) parts[i]).recte$anim$skipBox(false);
                 uppers[i].showModel = false;
             }
         }

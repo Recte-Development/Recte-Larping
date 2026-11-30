@@ -15,12 +15,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EmotePlayerTest {
     private static final EmoteCatalog.Emote FLOSS = EmoteCatalog.byName("Floss");
+    private static final EmoteCatalog.Emote MAYBACH_BOUNCE = EmoteCatalog.byName("Maybach Bounce");
 
     private final FakeEmoteHost host = new FakeEmoteHost();
     private final EmotePlayer player = new EmotePlayer();
 
     private void play(boolean thirdPerson) {
-        assertTrue(player.play(FLOSS, host, thirdPerson, () -> 0.3));
+        assertTrue(player.play(FLOSS, FLOSS.animation(), host, thirdPerson, () -> 0.3));
     }
 
     private void tick(int times) {
@@ -139,9 +140,21 @@ class EmotePlayerTest {
         assertEquals(EmoteHost.THIRD_PERSON_FRONT, host.camera);
     }
 
+    @ParameterizedTest(name = "from camera {0}")
+    @ValueSource(ints = {EmoteHost.FIRST_PERSON, EmoteHost.THIRD_PERSON_BACK})
+    void propEmotesTurnTheCameraToFaceThePlayerAndBack(int camera) {
+        host.camera = camera;
+        assertTrue(player.play(MAYBACH_BOUNCE, MAYBACH_BOUNCE.animation(), host, true, () -> 0.0));
+        assertEquals(EmoteHost.THIRD_PERSON_FRONT, host.camera);
+
+        player.stop("test", host);
+
+        assertEquals(camera, host.camera);
+    }
+
     @Test
     void idleEmotesKeepTheCameraAndPlayNoSong() {
-        assertTrue(player.startIdle(FLOSS, host));
+        assertTrue(player.startIdle(FLOSS, FLOSS.animation(), host));
 
         assertTrue(player.isIdle());
         assertEquals(EmoteHost.FIRST_PERSON, host.camera);
@@ -155,9 +168,11 @@ class EmotePlayerTest {
         assertTrue(host.musicPlaying);
 
         player.stop("test", host);
+        assertTrue(host.musicFading);
+        tick(4);
         assertFalse(host.musicPlaying);
 
-        assertTrue(player.play(FLOSS, host, false, () -> 0.0));
+        assertTrue(player.play(FLOSS, FLOSS.animation(), host, false, () -> 0.0));
         assertEquals(1, host.songs.size());
     }
 

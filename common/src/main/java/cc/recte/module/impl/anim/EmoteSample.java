@@ -47,4 +47,10 @@ public final class EmoteSample {
         float value = values[EmoteAnimation.WHOLE_BODY * EmoteAnimation.AXES + axis];
         return Float.isNaN(value) ? 0f : value * weight;
     }
+
+    /** A {@link EmoteAnimation#PROP} or {@link EmoteAnimation#TOOL} channel, or the fallback where not animated. */
+    public float prop(int part, int axis, float fallback) {
+        float value = values[part * EmoteAnimation.AXES + axis];
+        return Float.isNaN(value) ? fallback : value;
+    }
 }
