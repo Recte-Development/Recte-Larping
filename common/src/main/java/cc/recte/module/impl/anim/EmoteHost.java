@@ -4,9 +4,10 @@ import java.util.function.DoubleSupplier;
 
 /**
  * The local player and the client as emotes see them. Versions implement it over the game and hand it to
- * {@link cc.recte.module.impl.Emotes#tick} and {@link cc.recte.module.impl.IdleEmote#tick} every client tick.
- * The player's state, from {@link #isAlive} to {@link #horizontalSpeedSquared}, is only asked while
- * {@link #player} is not null; the camera and music also outside a world.
+ * {@link cc.recte.module.impl.Emotes#tick}, {@link cc.recte.module.impl.IdleEmote#tick} and
+ * {@link cc.recte.module.impl.Yart#tick} every client tick. The player's state, from {@link #isAlive} to
+ * {@link #motionZ}, is only asked while {@link #player} is not null; the camera, music and {@link #canAct} also
+ * outside a world.
  */
 public interface EmoteHost {
     int FIRST_PERSON = 0;
@@ -58,6 +59,34 @@ public interface EmoteHost {
     /** Horizontal velocity squared, in blocks per tick. */
     double horizontalSpeedSquared();
 
+    /** Using an item held in the main hand; on versions without an off hand, any use. */
+    boolean usingMainHand();
+
+    /** Shown crouching, which lowers the model. */
+    boolean crouching();
+
+    /** The head's yaw in degrees, which a player's body follows. */
+    float headYaw();
+
+    /** The model's scale, 1 on versions without player scaling. */
+    float scale();
+
+    double x();
+
+    double y();
+
+    double z();
+
+    /** Velocity in blocks per tick. */
+    double motionX();
+
+    double motionY();
+
+    double motionZ();
+
+    /** No screen covers the game and its window has focus, so keys are meant for it. */
+    boolean canAct();
+
     /** {@link #FIRST_PERSON}, {@link #THIRD_PERSON_BACK} or {@link #THIRD_PERSON_FRONT}. */
     int cameraMode();
 
@@ -69,6 +98,9 @@ public interface EmoteHost {
      */
     boolean playMusic(String sound, DoubleSupplier volume);
 
-    /** Stops the song started by {@link #playMusic}, if one plays. */
+    /** Stops the song started by {@link #playMusic} at once, if one plays. */
     void stopMusic();
+
+    /** Fades the song out over 4 ticks (80, 60, 40 and 20% of its volume), then stops it. */
+    void fadeOutMusic();
 }

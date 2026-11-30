@@ -3,6 +3,8 @@ package cc.recte.fabric.anim;
 import cc.recte.Recte;
 import cc.recte.module.impl.Emotes;
 import cc.recte.module.impl.WalkStyle;
+import cc.recte.module.impl.Yart;
+import cc.recte.module.impl.anim.EmoteProp;
 import cc.recte.module.impl.anim.EmoteSample;
 import cc.recte.module.impl.anim.ModelPose;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -15,6 +17,7 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.world.entity.Avatar;
+import net.minecraft.world.entity.Pose;
 
 /**
  * The local player's emote and walk style on the player renderer: chosen per render state at extraction, then
@@ -34,9 +37,10 @@ public final class AvatarAnimation {
         boolean self = avatar == minecraft.player;
         Emotes emotes = Recte.modules().get(Emotes.class);
         float weight = self ? emotes.weight(partialTick) : 0f;
-        animated.recte$anim$setEmoteWeight(weight);
+        animated.recte$anim$setProp(null, 0f);
         if (weight > 0f) {
             emotes.sample(partialTick, animated.recte$anim$emoteSample());
+            animated.recte$anim$setProp(emotes.prop(), emotes.cycle(partialTick));
             // A screen's own player preview, such as the inventory's, keeps the pose it gave the player.
             Screen screen = minecraft.screen;
             if (screen == null || screen instanceof ChatScreen || emotes.isWheelOpen()) {
@@ -44,11 +48,34 @@ public final class AvatarAnimation {
                 state.yRot = 0f;
                 state.xRot = 0f;
             }
+        } else if (self) {
+            weight = sampleYart(state, animated, partialTick);
         }
+        animated.recte$anim$setEmoteWeight(weight);
         WalkStyle walk = Recte.modules().get(WalkStyle.class);
         animated.recte$anim$setWalks(self && weight <= 0f && walk.isEnabled()
                 && !minecraft.options.getCameraType().isFirstPerson()
                 && !state.isPassenger && !state.isFallFlying && !state.isVisuallySwimming);
+    }
+
+    /**
+     * A Yart hit, or a cough nodding the head, while no emote plays. The body turns to where the head looks, as the
+     * hit's head yaw replaces the head's own turn.
+     */
+    private static float sampleYart(AvatarRenderState state, AnimatedAvatar animated, float partialTick) {
+        Yart yart = Recte.modules().get(Yart.class);
+        float weight = yart.weight(partialTick);
+        boolean canNod = !state.hasPose(Pose.SLEEPING) && !state.isVisuallySwimming && !state.isFallFlying;
+        if (weight <= 0f || !yart.sample(partialTick, state.isCrouching, (float) Math.toRadians(state.xRot), canNod,
+                animated.recte$anim$emoteSample())) {
+            return 0f;
+        }
+        EmoteProp prop = yart.hitProp();
+        if (prop != null) {
+            animated.recte$anim$setProp(prop, yart.pose(partialTick));
+            state.bodyRot += weight * state.yRot;
+        }
+        return weight;
     }
 
     /** Right after the body's rotation, before the model is flipped and scaled. */

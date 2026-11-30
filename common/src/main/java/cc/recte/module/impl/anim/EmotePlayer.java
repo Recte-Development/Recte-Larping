@@ -8,7 +8,8 @@ import java.util.function.DoubleSupplier;
 /**
  * Plays one emote at a time on the local player. It blends in over 3 ticks and out over 4, and stops when the
  * player moves, jumps, sneaks, takes damage, attacks, uses an item or changes pose. An emote from the wheel can
- * switch the camera from first to third person for the dance and back, and start its song.
+ * switch the camera to third person for the dance and back (to the front view when it brings a prop, so the prop
+ * shows), and start its song.
  */
 public final class EmotePlayer {
     private static final float BLEND_IN_TICKS = 3f;
@@ -25,33 +26,39 @@ public final class EmotePlayer {
     private Object world;
     private int lastHurtTime;
     private float startYaw;
-    private boolean cameraSwitched;
+    /** The camera mode the emote switched to and the one to go back to; -1 when it did not switch. */
+    private int switchedCamera = -1;
+    private int cameraBefore;
 
-    /** Starts an emote picked from the wheel, replacing any that plays. False if it cannot load. */
-    public boolean play(EmoteCatalog.Emote emote, EmoteHost host, boolean thirdPerson, DoubleSupplier musicVolume) {
-        if (!start(emote, false, host)) {
+    /** Starts an emote picked from the wheel, replacing any that plays. False without a player. */
+    public boolean play(EmoteCatalog.Emote emote, EmoteAnimation animation, EmoteHost host, boolean thirdPerson,
+                        DoubleSupplier musicVolume) {
+        restoreCamera(host);
+        if (!start(emote, animation, false, host)) {
             return false;
         }
         host.stopMusic();
         if (musicVolume.getAsDouble() > 0 && !host.playMusic(emote.music(), musicVolume)) {
             LOGGER.info("No music for {}: add recte:{} with an emote music resource pack", emote.name(), emote.music());
         }
-        if (thirdPerson && host.cameraMode() == EmoteHost.FIRST_PERSON) {
-            host.setCameraMode(EmoteHost.THIRD_PERSON_BACK);
-            cameraSwitched = true;
+        int camera = host.cameraMode();
+        int wanted = emote.prop() != null ? EmoteHost.THIRD_PERSON_FRONT : EmoteHost.THIRD_PERSON_BACK;
+        if (thirdPerson && camera != wanted && (camera == EmoteHost.FIRST_PERSON || emote.prop() != null)) {
+            cameraBefore = camera;
+            switchedCamera = wanted;
+            host.setCameraMode(wanted);
         }
         return true;
     }
 
     /** Starts a looping emote for standing still, with no song and no camera change. */
-    public boolean startIdle(EmoteCatalog.Emote emote, EmoteHost host) {
-        return start(emote, true, host);
+    public boolean startIdle(EmoteCatalog.Emote emote, EmoteAnimation animation, EmoteHost host) {
+        return start(emote, animation, true, host);
     }
 
-    private boolean start(EmoteCatalog.Emote emote, boolean idle, EmoteHost host) {
-        EmoteAnimation animation = emote.animation();
+    private boolean start(EmoteCatalog.Emote emote, EmoteAnimation animation, boolean idle, EmoteHost host) {
         Object player = host.player();
-        if (animation == null || player == null) {
+        if (player == null) {
             return false;
         }
         this.emote = emote;
@@ -67,7 +74,7 @@ public final class EmotePlayer {
         return true;
     }
 
-    /** Blends the emote out; the song stops and the camera goes back at once. */
+    /** Blends the emote out; the song fades and the camera goes back at once. */
     public void stop(String reason, EmoteHost host) {
         if (animation == null || stopping) {
             return;
@@ -75,7 +82,7 @@ public final class EmotePlayer {
         LOGGER.debug("Stopped {} after {} ticks: {}", emote.name(), ticks, reason);
         stopping = true;
         stopTicks = 0;
-        host.stopMusic();
+        host.fadeOutMusic();
         restoreCamera(host);
     }
 
@@ -99,10 +106,10 @@ public final class EmotePlayer {
 
     /** The camera goes back unless the player picked another view during the emote. */
     private void restoreCamera(EmoteHost host) {
-        if (cameraSwitched && host.cameraMode() == EmoteHost.THIRD_PERSON_BACK) {
-            host.setCameraMode(EmoteHost.FIRST_PERSON);
+        if (switchedCamera >= 0 && host.cameraMode() == switchedCamera) {
+            host.setCameraMode(cameraBefore);
         }
-        cameraSwitched = false;
+        switchedCamera = -1;
     }
 
     public void tick(EmoteHost host) {
@@ -168,6 +175,35 @@ public final class EmotePlayer {
     /** The emote's pose this frame; it holds still while blending out. Only valid while {@link #isEmoting}. */
     public void sample(float partialTicks, EmoteSample out) {
         animation.sample(ticks, stopping ? 0f : partialTicks, out.values);
+    }
+
+    /** The playing emote's prop, or null. */
+    public EmoteProp prop() {
+        return emote == null ? null : emote.prop();
+    }
+
+    /** See {@link EmoteAnimation#loopProgress}; frozen while blending out. */
+    public float cycle(float partialTicks) {
+        return animation.loopProgress(ticks, stopping ? 0f : partialTicks);
+    }
+
+    /** Ticks since the emote started, frozen while blending out. */
+    public float age(float partialTicks) {
+        return ticks + (stopping ? 0f : partialTicks);
+    }
+
+    /** Ticks since the emote began blending out, or 0. */
+    public float stopAge(float partialTicks) {
+        return stopping ? stopTicks + partialTicks : 0f;
+    }
+
+    /** 1, easing to 0 over the blend-out; world props shrink with it, as they have their own way in. */
+    public float fade(float partialTicks) {
+        if (!stopping) {
+            return 1f;
+        }
+        float out = Math.min(1f, (stopTicks + partialTicks) / BLEND_OUT_TICKS);
+        return 1f - out * out * (3f - 2f * out);
     }
 
     /** Playing or blending out. */
