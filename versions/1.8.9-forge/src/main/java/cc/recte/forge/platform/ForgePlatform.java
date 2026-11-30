@@ -1,7 +1,6 @@
 package cc.recte.forge.platform;
 
 import cc.recte.Recte;
-import cc.recte.font.AtlasFonts;
 import cc.recte.platform.Fonts;
 import cc.recte.platform.Input;
 import cc.recte.platform.Keys;
@@ -21,7 +20,7 @@ import java.nio.file.Path;
 /** Minecraft 1.8.9 for common code. Create it on the client thread once the game has started loading mods. */
 public final class ForgePlatform implements Platform {
     private final Path configDir = Loader.instance().getConfigDir().toPath().resolve(Recte.MOD_ID);
-    private final Fonts fonts = new AtlasFonts();
+    private final ForgeFonts fonts;
     private final ForgeTextures textures;
     private final ForgeInput input = new ForgeInput();
     private final GuiRenderer renderer = new GuiRenderer();
@@ -37,6 +36,7 @@ public final class ForgePlatform implements Platform {
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot create the config folder " + configDir, e);
         }
+        fonts = new ForgeFonts(minecraft);
         textures = new ForgeTextures(minecraft.getTextureManager());
         screens = new ForgeScreens(minecraft, renderer);
     }

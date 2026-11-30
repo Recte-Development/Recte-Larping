@@ -8,6 +8,7 @@ import org.lwjgl.opengl.GL11;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 
 /**
@@ -20,6 +21,7 @@ public final class GuiRenderer extends GlRenderer {
     private static final int COLORED_STRIDE = 12;
     private static final int TEXTURED_STRIDE = 20;
     private static final boolean LITTLE_ENDIAN = ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN;
+    private final FloatBuffer matrix = BufferUtils.createFloatBuffer(16);
     private ByteBuffer vertices = BufferUtils.createByteBuffer(1 << 20);
     private IntBuffer words = vertices.asIntBuffer();
     private int vertexCount;
@@ -111,6 +113,24 @@ public final class GuiRenderer extends GlRenderer {
     @Override
     protected void bindTexture(int texture) {
         GlStateManager.bindTexture(texture);
+    }
+
+    /** The font renderer would draw alpha under 4 opaque, as it reads such colors as having no alpha at all. */
+    @Override
+    protected void gameText(String text, float x, float y, int argb, boolean shadow) {
+        if (argb >>> 24 < 4) {
+            return;
+        }
+        flush();
+        GlStateManager.pushMatrix();
+        transformMatrix(matrix);
+        GlStateManager.multMatrix(matrix);
+        GlStateManager.enableBlend();
+        GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        Minecraft.getMinecraft().fontRendererObj.drawString(text, x, y, argb, shadow);
+        GlStateManager.popMatrix();
+        GlStateManager.disableBlend();
+        GlStateManager.color(1, 1, 1, 1);
     }
 
     private void reserve(int count) {

@@ -12,6 +12,7 @@ import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL14;
 
 import java.awt.image.BufferedImage;
+import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -118,6 +119,24 @@ abstract class GlRenderer implements Renderer {
         }
     }
 
+    /** Draws {@link FontRole#MINECRAFT} text; only renderers on the client thread have the game's font. */
+    protected void gameText(String text, float x, float y, int argb, boolean shadow) {
+        throw new UnsupportedOperationException(getClass().getSimpleName() + " cannot draw the game's font");
+    }
+
+    /**
+     * Puts the current transform into the buffer as a column-major 4x4 matrix, ready for {@code glMultMatrix}, for
+     * drawing that goes through GL's matrix stack instead of this renderer's vertices.
+     */
+    protected final void transformMatrix(FloatBuffer matrix) {
+        matrix.clear();
+        matrix.put(a).put(b).put(0).put(0);
+        matrix.put(c).put(d).put(0).put(0);
+        matrix.put(0).put(0).put(1).put(0);
+        matrix.put(e).put(f).put(0).put(1);
+        matrix.flip();
+    }
+
     @Override
     public void rect(float x, float y, float width, float height, int argb) {
         quad(x, y, width, height, argb, argb, argb, argb);
@@ -193,6 +212,10 @@ abstract class GlRenderer implements Renderer {
     @Override
     public void text(FontRole font, String text, float x, float y, int argb, boolean shadow) {
         if (text.isEmpty() || argb >>> 24 == 0) {
+            return;
+        }
+        if (font.isVanilla()) {
+            gameText(text, x, y, argb, shadow);
             return;
         }
         FontAtlas atlas = FontAtlas.of(font);

@@ -3,6 +3,7 @@ package cc.recte.forge.platform;
 import cc.recte.platform.Texture;
 import org.junit.jupiter.api.Test;
 
+import java.nio.FloatBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -40,6 +41,25 @@ class GlRendererTest {
         // Scaled to 20 x 20, turned a quarter clockwise on screen, then moved to (100, 50).
         renderer.assertCorners(new float[][] {{100, 50}, {100, 70}, {80, 50}, {80, 70}});
         renderer.assertCounterClockwise();
+    }
+
+    @Test
+    void transformMatrixPutsLocalPointsWhereTheVerticesGo() {
+        Recorder renderer = new Recorder();
+        renderer.translate(30, 40);
+        renderer.rotate(0.7f);
+        renderer.scale(2, -3);
+        FloatBuffer matrix = FloatBuffer.allocate(16);
+        renderer.transformMatrix(matrix);
+        renderer.rect(5, 7, 1, 1, WHITE);
+        renderer.flush();
+
+        // Column-major, as glMultMatrix reads it. A rect's first vertex is its bottom-left corner, here (5, 8).
+        float x = matrix.get(0) * 5 + matrix.get(4) * 8 + matrix.get(12);
+        float y = matrix.get(1) * 5 + matrix.get(5) * 8 + matrix.get(13);
+        assertArrayEquals(new float[] {x, y}, renderer.vertices.get(0), EPSILON);
+        assertArrayEquals(new float[] {0, 0, 1, 0, 0, 1}, new float[] {matrix.get(2), matrix.get(3), matrix.get(10),
+                matrix.get(11), matrix.get(14), matrix.get(15)}, EPSILON);
     }
 
     @Test
