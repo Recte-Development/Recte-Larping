@@ -130,12 +130,12 @@ class TextFieldTest {
 
     @Test
     void movesOverSurrogatePairsWhole() {
-        type("a😀b");
+        type("a\uD83D\uDE00b");
         press(Keys.LEFT);
         press(Keys.LEFT);
         press(Keys.BACKSPACE);
 
-        assertEquals("😀b", field.text());
+        assertEquals("\uD83D\uDE00b", field.text());
         press(Keys.END);
         press(Keys.LEFT);
         press(Keys.BACKSPACE);
@@ -164,12 +164,12 @@ class TextFieldTest {
     @Test
     void aCharacterThatNeedsTwoCharsDoesNotGoInHalfway() {
         type("012345678");
-        type("😀");
+        type("\uD83D\uDE00");
         assertEquals("012345678", field.text());
 
         press(Keys.BACKSPACE);
-        type("😀");
-        assertEquals("01234567😀", field.text());
+        type("\uD83D\uDE00");
+        assertEquals("01234567\uD83D\uDE00", field.text());
     }
 
     @Test

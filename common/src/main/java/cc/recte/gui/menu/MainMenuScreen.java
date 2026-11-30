@@ -93,7 +93,7 @@ public final class MainMenuScreen extends UiScreen {
             intro = null;
         }
         if (intro == null || intro.isExiting()) {
-            MenuBackdrop.render(canvas, width, height);
+            MenuBackdrop.render(canvas, width, height, true);
             renderLockup(canvas);
             for (MenuButton button : buttons) {
                 button.render(canvas, mouseX, mouseY);

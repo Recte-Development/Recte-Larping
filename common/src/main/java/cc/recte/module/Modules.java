@@ -8,6 +8,7 @@ import cc.recte.module.impl.HeadlessKorblox;
 import cc.recte.module.impl.HideArmour;
 import cc.recte.module.impl.Hud;
 import cc.recte.module.impl.ItemPhysic;
+import cc.recte.module.impl.MenuBackground;
 import cc.recte.module.impl.SwingAnimation;
 import cc.recte.module.impl.ViewModel;
 import cc.recte.module.impl.Wings;
@@ -29,5 +30,6 @@ public final class Modules {
         manager.register(new CustomCrosshair());
         manager.register(new ClickPulse());
         manager.register(new Hud());
+        manager.register(new MenuBackground());
     }
 }
