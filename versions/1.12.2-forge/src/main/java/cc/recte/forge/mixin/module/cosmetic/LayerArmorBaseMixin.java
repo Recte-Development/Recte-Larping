@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class LayerArmorBaseMixin {
     @Inject(method = "renderArmorLayer(Lnet/minecraft/entity/EntityLivingBase;FFFFFFFLnet/minecraft/inventory/EntityEquipmentSlot;)V",
             at = @At("HEAD"), cancellable = true)
-    private void recte$skipHiddenHelmet(EntityLivingBase entity, float limbSwing, float limbSwingAmount,
+    private void recte$cosmetics$skipHiddenHelmet(EntityLivingBase entity, float limbSwing, float limbSwingAmount,
                                         float partialTicks, float ageInTicks, float netHeadYaw, float headPitch,
                                         float scale, EntityEquipmentSlot slot, CallbackInfo ci) {
         if (slot == EntityEquipmentSlot.HEAD && entity instanceof AbstractClientPlayer

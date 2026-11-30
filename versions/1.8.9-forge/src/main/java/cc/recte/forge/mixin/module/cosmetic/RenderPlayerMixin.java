@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(RenderPlayer.class)
 public abstract class RenderPlayerMixin {
     @Inject(method = "<init>(Lnet/minecraft/client/renderer/entity/RenderManager;Z)V", at = @At("RETURN"))
-    private void recte$addCosmeticLayers(RenderManager renderManager, boolean smallArms, CallbackInfo ci) {
+    private void recte$cosmetics$addCosmeticLayers(RenderManager renderManager, boolean smallArms, CallbackInfo ci) {
         RenderPlayer renderer = (RenderPlayer) (Object) this;
         renderer.addLayer(new CosmeticWingsLayer(renderer));
         renderer.addLayer(new CosmeticHatsLayer(renderer));
@@ -25,7 +25,7 @@ public abstract class RenderPlayerMixin {
 
     /** Runs after vanilla made every part visible for this player, before each render of the model. */
     @Inject(method = "setModelVisibilities(Lnet/minecraft/client/entity/AbstractClientPlayer;)V", at = @At("TAIL"))
-    private void recte$hideKorbloxParts(AbstractClientPlayer player, CallbackInfo ci) {
+    private void recte$cosmetics$hideKorbloxParts(AbstractClientPlayer player, CallbackInfo ci) {
         ModelPlayer model = ((RenderPlayer) (Object) this).getMainModel();
         if (CosmeticKorbloxLayer.headLevel(player) != HeadlessKorblox.HEAD_SHOWN) {
             model.bipedHead.showModel = false;

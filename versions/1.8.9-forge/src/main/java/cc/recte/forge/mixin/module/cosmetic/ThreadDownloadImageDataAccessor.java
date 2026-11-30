@@ -8,5 +8,5 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface ThreadDownloadImageDataAccessor {
     /** Null until a download starts; a texture read from its cache file never gets one. */
     @Accessor("imageThread")
-    Thread recte$imageThread();
+    Thread recte$cosmetics$imageThread();
 }

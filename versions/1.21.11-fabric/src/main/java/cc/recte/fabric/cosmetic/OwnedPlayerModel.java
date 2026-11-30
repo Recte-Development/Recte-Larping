@@ -6,5 +6,5 @@ package cc.recte.fabric.cosmetic;
  * hides.
  */
 public interface OwnedPlayerModel {
-    void recte$markOwned();
+    void recte$cosmetics$markOwned();
 }

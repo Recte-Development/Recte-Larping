@@ -15,7 +15,7 @@ public abstract class LayerCapeMixin {
     @Redirect(method = "doRenderLayer(Lnet/minecraft/client/entity/AbstractClientPlayer;FFFFFFF)V",
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/client/entity/AbstractClientPlayer;getItemStackFromSlot(Lnet/minecraft/inventory/EntityEquipmentSlot;)Lnet/minecraft/item/ItemStack;"))
-    private ItemStack recte$chestWithoutReplacedElytra(AbstractClientPlayer player, EntityEquipmentSlot slot) {
+    private ItemStack recte$cosmetics$chestWithoutReplacedElytra(AbstractClientPlayer player, EntityEquipmentSlot slot) {
         return CosmeticWingsLayer.replacesElytra(player) ? ItemStack.EMPTY : player.getItemStackFromSlot(slot);
     }
 }

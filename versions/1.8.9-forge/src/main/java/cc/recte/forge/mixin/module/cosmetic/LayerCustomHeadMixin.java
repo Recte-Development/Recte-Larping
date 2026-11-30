@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class LayerCustomHeadMixin {
     @Inject(method = "doRenderLayer(Lnet/minecraft/entity/EntityLivingBase;FFFFFFF)V", at = @At("HEAD"),
             cancellable = true)
-    private void recte$skipHiddenHead(EntityLivingBase entity, float limbSwing, float limbSwingAmount,
+    private void recte$cosmetics$skipHiddenHead(EntityLivingBase entity, float limbSwing, float limbSwingAmount,
                                       float partialTicks, float ageInTicks, float netHeadYaw, float headPitch,
                                       float scale, CallbackInfo ci) {
         if (entity instanceof AbstractClientPlayer && CosmeticKorbloxLayer.headLevel((AbstractClientPlayer) entity)

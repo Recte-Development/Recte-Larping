@@ -18,19 +18,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(AvatarRenderer.class)
 public abstract class AvatarRendererMixin {
     @Inject(method = "<init>", at = @At("TAIL"))
-    private void recte$addCosmeticLayers(EntityRendererProvider.Context context, boolean slim, CallbackInfo ci) {
+    private void recte$cosmetics$addCosmeticLayers(EntityRendererProvider.Context context, boolean slim, CallbackInfo ci) {
         AvatarRenderer<?> renderer = (AvatarRenderer<?>) (Object) this;
-        ((OwnedPlayerModel) renderer.getModel()).recte$markOwned();
+        ((OwnedPlayerModel) renderer.getModel()).recte$cosmetics$markOwned();
         LivingEntityRendererAccessor layers = (LivingEntityRendererAccessor) renderer;
-        layers.recte$addLayer(new CosmeticWingsLayer(renderer));
-        layers.recte$addLayer(new CosmeticHatsLayer(renderer));
-        layers.recte$addLayer(new CosmeticKorbloxLayer(renderer));
+        layers.recte$cosmetics$addLayer(new CosmeticWingsLayer(renderer));
+        layers.recte$cosmetics$addLayer(new CosmeticHatsLayer(renderer));
+        layers.recte$cosmetics$addLayer(new CosmeticKorbloxLayer(renderer));
     }
 
     /** With Hide Helmets, nothing draws on a hidden head: no helmet, carried block, pumpkin or skull. */
     @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V",
             at = @At("TAIL"))
-    private void recte$clearHiddenHead(Avatar avatar, AvatarRenderState state, float partialTick, CallbackInfo ci) {
+    private void recte$cosmetics$clearHiddenHead(Avatar avatar, AvatarRenderState state, float partialTick, CallbackInfo ci) {
         if (CosmeticKorbloxLayer.headLevel(avatar) == HeadlessKorblox.HEAD_AND_HELMET_HIDDEN) {
             state.headEquipment = ItemStack.EMPTY;
             state.headItem.clear();

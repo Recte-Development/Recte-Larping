@@ -20,34 +20,34 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(PlayerModel.class)
 public abstract class PlayerModelMixin implements OwnedPlayerModel {
     @Unique
-    private boolean recte$owned;
+    private boolean recte$cosmetics$owned;
     @Unique
-    private boolean recte$headHidden;
+    private boolean recte$cosmetics$headHidden;
 
     @Override
-    public void recte$markOwned() {
-        recte$owned = true;
+    public void recte$cosmetics$markOwned() {
+        recte$cosmetics$owned = true;
     }
 
     @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V", at = @At("HEAD"))
-    private void recte$restoreHead(AvatarRenderState state, CallbackInfo ci) {
-        if (recte$headHidden) {
+    private void recte$cosmetics$restoreHead(AvatarRenderState state, CallbackInfo ci) {
+        if (recte$cosmetics$headHidden) {
             ((PlayerModel) (Object) this).head.visible = true;
-            recte$headHidden = false;
+            recte$cosmetics$headHidden = false;
         }
     }
 
     @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V", at = @At("TAIL"))
-    private void recte$hideParts(AvatarRenderState state, CallbackInfo ci) {
+    private void recte$cosmetics$hideParts(AvatarRenderState state, CallbackInfo ci) {
         Entity entity = CosmeticKorbloxLayer.entity(state);
         if (entity == null) {
             return;
         }
         PlayerModel model = (PlayerModel) (Object) this;
-        if (recte$owned && model.head.visible
+        if (recte$cosmetics$owned && model.head.visible
                 && CosmeticKorbloxLayer.headLevel(entity) != HeadlessKorblox.HEAD_SHOWN) {
             model.head.visible = false;
-            recte$headHidden = true;
+            recte$cosmetics$headHidden = true;
         }
         // Armor models hide the spiked leg too, so leggings and boots do not float around the spike.
         if (CosmeticKorbloxLayer.spikesRightLeg(entity)) {

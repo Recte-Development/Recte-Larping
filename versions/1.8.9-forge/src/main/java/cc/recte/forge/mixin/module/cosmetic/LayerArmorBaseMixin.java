@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class LayerArmorBaseMixin {
     @Inject(method = "renderLayer(Lnet/minecraft/entity/EntityLivingBase;FFFFFFFI)V", at = @At("HEAD"),
             cancellable = true)
-    private void recte$skipHiddenHelmet(EntityLivingBase entity, float limbSwing, float limbSwingAmount,
+    private void recte$cosmetics$skipHiddenHelmet(EntityLivingBase entity, float limbSwing, float limbSwingAmount,
                                         float partialTicks, float ageInTicks, float netHeadYaw, float headPitch,
                                         float scale, int armorSlot, CallbackInfo ci) {
         // Slot 4 is the helmet.
