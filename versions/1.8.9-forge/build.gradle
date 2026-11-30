@@ -20,6 +20,13 @@ repositories {
     mavenCentral()
 }
 
+// FML takes a dev mod's assets, mcmod.info and version.properties from the folder its classes are in.
+def devMod = tasks.register("devMod", Sync) {
+    from sourceSets.main.output
+    from project(":common").sourceSets.main.output
+    into layout.buildDirectory.dir("devMod")
+}
+
 unimined.minecraft {
     version project.minecraft_version
     mappings {
@@ -29,6 +36,22 @@ unimined.minecraft {
     minecraftForge {
         loader project.forge_version
         mixinConfig "recte.mixins.json"
+    }
+    runs {
+        config("client") {
+            dependsOn devMod
+            args "--tweakClass", "org.spongepowered.asm.launch.MixinTweaker"
+            // remapJar writes the refmap into the release jar only; the dev game runs on the MCP names the mixins use.
+            jvmArgs "-Dmixin.env.disableRefMap=true"
+            doFirst {
+                def common = project(":common").layout.buildDirectory.get().asFile.toPath()
+                def outputs = sourceSets.main.output.files
+                // FML's mod scan cannot parse the Java 9 module-info in this compile-time annotations jar.
+                classpath = files(devMod) + classpath.filter {
+                    !outputs.contains(it) && !it.toPath().startsWith(common) && !it.name.startsWith("annotations-")
+                }
+            }
+        }
     }
 }
 

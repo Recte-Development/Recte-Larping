@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(NetHandlerPlayClient.class)
 public abstract class TeleportMixin {
     @Inject(method = "handlePlayerPosLook", at = @At("TAIL"))
-    private void recte$observeTeleport(S08PacketPlayerPosLook packet, CallbackInfo ci) {
+    private void recte$effects$observeTeleport(S08PacketPlayerPosLook packet, CallbackInfo ci) {
         ForgeEffectWorld.INSTANCE.onTeleport();
     }
 }

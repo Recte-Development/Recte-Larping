@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Minecraft.class)
 public abstract class EffectBootstrapMixin {
     @Inject(method = "<init>", at = @At("TAIL"))
-    private void recte$registerEffects(CallbackInfo ci) {
+    private void recte$effects$registerEffects(CallbackInfo ci) {
         EffectRenderer.register();
     }
 }
