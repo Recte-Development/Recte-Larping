@@ -2,6 +2,8 @@ package cc.recte.module.impl.misc;
 
 import cc.recte.module.impl.CustomChat;
 import cc.recte.platform.Renderer;
+import cc.recte.theme.Colors;
+import cc.recte.theme.Theme;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -55,10 +57,10 @@ public final class ChatFrame {
         float alpha = visibleFade * chat.entryOpacity(progress);
         if (!restyled) {
             if (!background.equals("None")) {
-                strip(x0 + slide, top, x1 + slide, bottom, opacity * alpha, CustomChat.SURFACE);
+                strip(x0 + slide, top, x1 + slide, bottom, opacity * alpha, Theme.WINDOW);
             }
             if (accentBar) {
-                strip(x0 + slide, top, x0 + slide + 1, bottom, 220 / 255f * alpha, CustomChat.ACCENT);
+                strip(x0 + slide, top, x0 + slide + 1, bottom, 220 / 255f * alpha, Theme.ACCENT);
             }
             return;
         }
@@ -81,12 +83,12 @@ public final class ChatFrame {
             message.alpha = Math.max(message.alpha, alpha);
         }
         if (background.equals("Lines")) {
-            strip(x0 + slide, top, x1 + slide, bottom, opacity * alpha, CustomChat.SURFACE);
+            strip(x0 + slide, top, x1 + slide, bottom, opacity * alpha, Theme.WINDOW);
         }
     }
 
     private void strip(float x0, float top, float x1, float bottom, float alpha, int rgb) {
-        int argb = withAlpha(rgb, alpha);
+        int argb = Colors.withAlpha(rgb, alpha);
         if (argb >>> 24 != 0) {
             strips.add(new Strip(x0, top, x1, bottom, argb));
         }
@@ -101,9 +103,9 @@ public final class ChatFrame {
             float width = panelRight - panelLeft;
             float height = panelBottom - top;
             renderer.roundedRect(panelLeft, top, width, height, radius,
-                    withAlpha(CustomChat.SURFACE, opacity * panelFade));
+                    Colors.withAlpha(Theme.WINDOW, opacity * panelFade));
             if (chat.border()) {
-                int rim = withAlpha(lerp(CustomChat.STRONG_BORDER, CustomChat.ACCENT, 0.15f), 0.8f * panelFade);
+                int rim = Colors.withAlpha(Colors.lerp(Theme.BORDER, Theme.ACCENT, 0.15), 0.8 * panelFade);
                 renderer.roundedOutline(panelLeft, top, width, height, radius, 1 / pixelsPerUnit, rim);
             }
         } else if (!background.equals("Panel")) {
@@ -118,11 +120,11 @@ public final class ChatFrame {
             float height = message.bottom - message.top;
             if (background.equals("Bubbles") && width > 0 && height > 1) {
                 renderer.roundedRect(x, message.top + 0.5f, width, height - 1, Math.min(radius, (height - 1) / 2),
-                        withAlpha(CustomChat.SURFACE, opacity * message.alpha));
+                        Colors.withAlpha(Theme.WINDOW, opacity * message.alpha));
             }
             if (accentBar && height > 2) {
                 renderer.roundedRect(x + unitsPerGuiPixel, message.top + 1, 1.5f * unitsPerGuiPixel, height - 2,
-                        0.75f * unitsPerGuiPixel, withAlpha(CustomChat.ACCENT, 0.9f * message.alpha));
+                        0.75f * unitsPerGuiPixel, Colors.withAlpha(Theme.ACCENT, 0.9 * message.alpha));
             }
         }
     }
@@ -132,21 +134,6 @@ public final class ChatFrame {
         if (panelFade <= VISIBLE && messages.isEmpty()) {
             panelTop.forget();
         }
-    }
-
-    private static int withAlpha(int rgb, float alpha) {
-        int a = Math.round(Math.max(0, Math.min(1, alpha)) * 255);
-        return a << 24 | rgb & 0xFFFFFF;
-    }
-
-    private static int lerp(int from, int to, float t) {
-        int result = 0;
-        for (int shift = 0; shift < 32; shift += 8) {
-            int a = from >>> shift & 0xFF;
-            int b = to >>> shift & 0xFF;
-            result |= Math.round(a + (b - a) * t) << shift;
-        }
-        return result;
     }
 
     /** A rectangle behind one line, or an accent strip beside it. */

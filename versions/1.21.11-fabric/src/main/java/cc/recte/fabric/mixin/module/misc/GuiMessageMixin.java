@@ -2,6 +2,7 @@ package cc.recte.fabric.mixin.module.misc;
 
 import cc.recte.module.impl.CustomChat;
 import cc.recte.module.impl.misc.ChatEntry;
+import cc.recte.theme.Theme;
 import net.minecraft.client.GuiMessage;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
@@ -31,11 +32,11 @@ public abstract class GuiMessageMixin {
         }
         List<FormattedText> parts = new ArrayList<FormattedText>(3);
         if (time != null) {
-            parts.add(FormattedText.of(time, Style.EMPTY.withColor(CustomChat.SECONDARY_TEXT & 0xFFFFFF)));
+            parts.add(FormattedText.of(time, Style.EMPTY.withColor(Theme.TEXT_SECONDARY & 0xFFFFFF)));
         }
         parts.add(content);
         if (repeats != null) {
-            parts.add(FormattedText.of(repeats, Style.EMPTY.withColor(CustomChat.ACCENT & 0xFFFFFF)));
+            parts.add(FormattedText.of(repeats, Style.EMPTY.withColor(Theme.ACCENT & 0xFFFFFF)));
         }
         return FormattedText.composite(parts);
     }

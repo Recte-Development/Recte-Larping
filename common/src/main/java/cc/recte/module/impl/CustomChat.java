@@ -1,5 +1,6 @@
 package cc.recte.module.impl;
 
+import cc.recte.gui.anim.Easing;
 import cc.recte.module.Category;
 import cc.recte.module.Module;
 import cc.recte.module.impl.misc.ChatEntry;
@@ -24,12 +25,6 @@ import java.util.function.Function;
  * do nothing while it is null. Everything here runs on the client thread, where chat messages arrive and render.
  */
 public final class CustomChat extends Module {
-    // The click GUI's dark theme at its default accent.
-    public static final int SURFACE = 0xFF111115;
-    public static final int ACCENT = 0xFFEAEAEA;
-    public static final int SECONDARY_TEXT = 0xFF8E8E98;
-    public static final int STRONG_BORDER = 0xFF242429;
-
     private static final String RECTE = "Recte";
     private static final int LONGER_HISTORY = 1000;
     private static final Map<String, DateTimeFormatter> TIME_FORMATS = new HashMap<String, DateTimeFormatter>();
@@ -278,8 +273,7 @@ public final class CustomChat extends Module {
             return 1;
         }
         float duration = (float) Math.max(1, 8 / Math.max(0.2, animationSpeed.get()));
-        float t = Math.max(0, Math.min(1, ageTicks / duration));
-        return 1 - (1 - t) * (1 - t) * (1 - t);
+        return (float) Easing.CUBIC_OUT.apply(ageTicks / duration);
     }
 
     /** Horizontal offset in chat units of a line whose entry animation is at that progress. */

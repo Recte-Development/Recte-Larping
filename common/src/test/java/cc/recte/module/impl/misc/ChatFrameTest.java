@@ -31,8 +31,8 @@ class ChatFrameTest {
         frame.paint(record(calls));
 
         // Opacity 0.45 of the brightest line; the border is one screen pixel, half a unit at 2 pixels per unit.
-        assertEquals(Arrays.asList("roundedRect -4 0 204 18 6 #73111115",
-                "roundedOutline -4 0 204 18 6 0.5 #CC424246"), calls);
+        assertEquals(Arrays.asList("roundedRect -4 0 204 18 6 #72111115",
+                "roundedOutline -4 0 204 18 6 0.5 #CC414145"), calls);
     }
 
     @Test
@@ -47,8 +47,8 @@ class ChatFrameTest {
         frame.line(-4, 18, 200, 27, 300, 1, SETTLED, true);
         frame.paint(record(calls));
 
-        assertEquals(Arrays.asList("roundedRect -4 0.5 64 17 6 #73111115",
-                "roundedRect -4 18.5 204 8 4 #73111115"), calls);
+        assertEquals(Arrays.asList("roundedRect -4 0.5 64 17 6 #72111115",
+                "roundedRect -4 18.5 204 8 4 #72111115"), calls);
     }
 
     @Test
@@ -78,7 +78,7 @@ class ChatFrameTest {
         frame.line(0, 0, 200, 9, 50, 1, SETTLED, true);
         frame.paint(record(calls));
 
-        assertEquals(Arrays.asList("rect 0 0 200 9 #73111115", "rect 0 0 1 9 #DCEAEAEA"), calls);
+        assertEquals(Arrays.asList("rect 0 0 200 9 #72111115", "rect 0 0 1 9 #DCEAEAEA"), calls);
     }
 
     @Test
@@ -96,7 +96,7 @@ class ChatFrameTest {
         frame.line(-4, 0, 200, 9, 50, 1, SETTLED, true);
         frame.paint(record(calls));
 
-        assertEquals(Arrays.asList("roundedRect -3 1 1.5 7 0.75 #E6EAEAEA"), calls);
+        assertEquals(Arrays.asList("roundedRect -3 1 1.5 7 0.75 #E5EAEAEA"), calls);
     }
 
     /** Records each call as its name and arguments, colors in hex. */
