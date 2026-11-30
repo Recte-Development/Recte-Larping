@@ -11,16 +11,10 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The enabled modules near the top-right corner: a titled card whose rows open and close as modules toggle, or a
- * stepped stack of rows against the nearer screen edge. Drawn at 0.7 GUI pixels per unit, less if it would not fit.
+ * The enabled modules: a titled card whose rows open and close as modules toggle, or a stepped stack of rows
+ * against the nearer screen edge.
  */
 public final class ModuleList {
-    private static final float SCALE = 0.7f;
-    /** Fractions of the free space left of and above the element. */
-    private static final float ANCHOR_X = 0.98f;
-    private static final float ANCHOR_Y = 0.06f;
-    /** Screen margin kept when the list has to shrink to fit. */
-    private static final int FIT_MARGIN = 16;
     /** Screen height, in GUI pixels, columns leave free before they wrap. */
     private static final int SCREEN_INSET = 24;
     private static final float TEXT_SIZE = 13;
@@ -61,11 +55,11 @@ public final class ModuleList {
         lastCardNanos = 0;
     }
 
-    public void drawCard(HudCanvas canvas, List<String> enabled, int screenWidth, int screenHeight, long nanos) {
+    public void drawCard(HudCanvas canvas, List<String> enabled, long nanos) {
         advance(enabled, nanos);
         List<String> names = new ArrayList<String>(openness.keySet());
         Collections.sort(names, String.CASE_INSENSITIVE_ORDER);
-        int perColumn = cardRowsPerColumn(screenHeight);
+        int perColumn = cardRowsPerColumn(canvas.screenHeight(), canvas.chosenScale(HudElement.MODULES));
         int columns = (names.size() + perColumn - 1) / perColumn;
         int columnWidth = 0;
         for (String name : names) {
@@ -85,8 +79,9 @@ public final class ModuleList {
             tallestColumn = Math.max(tallestColumn, columnHeight);
         }
         int height = (int) Math.ceil(ROWS_TOP + tallestColumn + BOTTOM_PADDING);
-        place(canvas, width, height, screenWidth, screenHeight);
+        canvas.place(HudElement.MODULES, width, height);
 
+        canvas.blur(0, 0, width, height, CARD_RADIUS);
         canvas.roundedRect(0, 0, width, height, CARD_RADIUS, CARD);
         canvas.pushClip(0, 0, width, HEADER_HEIGHT);
         canvas.roundedRect(0, 0, width, height, CARD_RADIUS, HudCanvas.TILE);
@@ -115,7 +110,7 @@ public final class ModuleList {
         }
     }
 
-    public void drawRows(HudCanvas canvas, List<String> enabled, int screenWidth, int screenHeight) {
+    public void drawRows(HudCanvas canvas, List<String> enabled) {
         int[] textWidths = new int[enabled.size()];
         final Map<String, Integer> widthByName = new HashMap<String, Integer>();
         for (String name : enabled) {
@@ -134,12 +129,13 @@ public final class ModuleList {
             textWidths[i] = widthByName.get(names.get(i));
             rowWidth = Math.max(rowWidth, textWidths[i] + ROW_PADDING);
         }
-        int perColumn = Math.max(1, (int) ((screenHeight - SCREEN_INSET) / SCALE / ROW_HEIGHT));
+        float scale = canvas.chosenScale(HudElement.MODULES);
+        int perColumn = Math.max(1, (int) ((canvas.screenHeight() - SCREEN_INSET) / scale / ROW_HEIGHT));
         int columns = Math.max(1, (names.size() + perColumn - 1) / perColumn);
         int width = columns * rowWidth + (columns - 1) * ROW_COLUMN_GAP;
         int height = Math.max(MIN_ROWS_HEIGHT, Math.min(perColumn, names.size()) * ROW_HEIGHT);
-        int left = place(canvas, width, height, screenWidth, screenHeight);
-        boolean againstRight = left + Math.round(width * canvas.scale()) / 2 > screenWidth / 2;
+        HudLayout.Bounds bounds = canvas.place(HudElement.MODULES, width, height);
+        boolean againstRight = bounds.x + bounds.width / 2 > canvas.screenWidth() / 2;
         int fade = Colors.lerp(Accent.PRIMARY, 0xFFFFFFFF, 0.45);
 
         for (int i = 0; i < names.size(); i++) {
@@ -149,6 +145,7 @@ public final class ModuleList {
             float columnOffset = column * (rowWidth + ROW_COLUMN_GAP);
             float pillRight = againstRight ? width - columnOffset : columnOffset + pillWidth;
             float pillLeft = pillRight - pillWidth;
+            canvas.blur(pillLeft, y, pillWidth, ROW_HEIGHT, 0);
             canvas.rect(pillLeft, y, pillWidth, ROW_HEIGHT, HudCanvas.TILE);
             canvas.rowGlow(pillLeft, y, pillWidth, ROW_HEIGHT, againstRight);
             canvas.sweep(pillLeft, y, pillWidth, ROW_HEIGHT, 0);
@@ -183,22 +180,13 @@ public final class ModuleList {
     }
 
     /** Rows per card column before the card grows another column. */
-    static int cardRowsPerColumn(int screenHeight) {
-        return Math.max(1, (int) ((screenHeight - SCREEN_INSET) / SCALE - ROWS_TOP - BOTTOM_PADDING) / CARD_ROW_HEIGHT);
+    static int cardRowsPerColumn(int screenHeight, float scale) {
+        return Math.max(1, (int) ((screenHeight - SCREEN_INSET) / Math.max(0.1f, scale) - ROWS_TOP - BOTTOM_PADDING)
+                / CARD_ROW_HEIGHT);
     }
 
     private static List<String> column(List<String> names, int column, int perColumn) {
         return names.subList(column * perColumn, Math.min(names.size(), (column + 1) * perColumn));
-    }
-
-    /** Anchors the element, shrunk to fit the screen; returns its left edge in GUI pixels. */
-    private static int place(HudCanvas canvas, int width, int height, int screenWidth, int screenHeight) {
-        double fit = Math.min((screenWidth - FIT_MARGIN) / (double) width, (screenHeight - FIT_MARGIN) / (double) height);
-        float scale = (float) Math.min(SCALE, Math.max(0.1, Math.min(4, fit)));
-        int x = Math.round(ANCHOR_X * Math.max(0, screenWidth - Math.round(width * scale)));
-        int y = Math.round(ANCHOR_Y * Math.max(0, screenHeight - Math.round(height * scale)));
-        canvas.place(x, y, scale);
-        return x;
     }
 
     /** Lucide's "list": three dots, each before a line, on a 24-unit grid with 2-unit round strokes. */

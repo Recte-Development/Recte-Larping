@@ -1,5 +1,6 @@
 package cc.recte.module.impl.overlay;
 
+import cc.recte.platform.FontRole;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -16,9 +17,10 @@ class ModuleListTest {
 
     @Test
     void cardColumnsHoldAsManyRowsAsTheScreenHeightAllows() {
-        assertEquals(15, ModuleList.cardRowsPerColumn(270));
-        assertEquals(3, ModuleList.cardRowsPerColumn(100));
-        assertEquals(1, ModuleList.cardRowsPerColumn(40));
+        assertEquals(15, ModuleList.cardRowsPerColumn(270, 0.7f));
+        assertEquals(3, ModuleList.cardRowsPerColumn(100, 0.7f));
+        assertEquals(1, ModuleList.cardRowsPerColumn(40, 0.7f));
+        assertEquals(3, ModuleList.cardRowsPerColumn(270, 2f), "a bigger list wraps sooner");
     }
 
     @Test
@@ -59,7 +61,7 @@ class ModuleListTest {
     void rowsOnTheRightHalfStepFromTheRightEdgeWidestFirst() {
         RecordingRenderer renderer = new RecordingRenderer();
 
-        new ModuleList().drawRows(canvas(renderer), Arrays.asList("HUD", "Click Pulse"), 480, 270);
+        new ModuleList().drawRows(canvas(renderer), Arrays.asList("HUD", "Click Pulse"));
 
         List<RecordingRenderer.Call> pills = renderer.calls("rect");
         List<RecordingRenderer.Call> bars = renderer.calls("verticalGradient");
@@ -75,12 +77,13 @@ class ModuleListTest {
 
     private static RecordingRenderer card(ModuleList list, List<String> enabled, long nanos) {
         RecordingRenderer renderer = new RecordingRenderer();
-        list.drawCard(canvas(renderer), enabled, 480, 270, nanos);
+        list.drawCard(canvas(renderer), enabled, nanos);
         return renderer;
     }
 
     private static HudCanvas canvas(RecordingRenderer renderer) {
-        return new HudCanvas(renderer, RecordingRenderer.FONTS, 480, 0, false, false);
+        return new HudCanvas(renderer, RecordingRenderer.FONTS, new HudLayout(), 480, 270, 0, FontRole.MEDIUM, false, false,
+                false);
     }
 
     private static int textAlpha(RecordingRenderer renderer, String text) {
