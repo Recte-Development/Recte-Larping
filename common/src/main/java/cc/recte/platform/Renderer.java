@@ -47,8 +47,26 @@ public interface Renderer {
      * Rotates later drawing clockwise on screen (y points down) around the current origin, until the enclosing
      * {@link #popTransform}. Clips stay axis-aligned in GUI pixels.
      */
-    default void rotate(float radians) {
-        throw new UnsupportedOperationException(getClass().getName() + " cannot rotate yet");
+    void rotate(float radians);
+
+    /** Draws an item's icon, with its count and durability bar as vanilla's hotbar shows them, in a size square. */
+    default void item(ItemView item, float x, float y, float size) {
+        throw new UnsupportedOperationException(getClass().getName() + " cannot draw items yet");
+    }
+
+    /** Draws a status effect's icon in a size square. */
+    default void effectIcon(EffectView effect, float x, float y, float size) {
+        throw new UnsupportedOperationException(getClass().getName() + " cannot draw effect icons yet");
+    }
+
+    /**
+     * Replaces the rounded rectangle with a blur of what was already drawn there this frame, as frosted glass behind
+     * a panel; a rectangle covering the screen with no corner radius blurs the world behind a menu. Like
+     * {@link #rect}, it follows the current transform and clip. The blur radius is in GUI-scaled pixels and spans three
+     * standard deviations of the Gaussian (sigma = blurRadius / 3).
+     */
+    default void blurBehind(float x, float y, float width, float height, float cornerRadius, float blurRadius) {
+        throw new UnsupportedOperationException(getClass().getName() + " cannot blur yet");
     }
 
     void popTransform();

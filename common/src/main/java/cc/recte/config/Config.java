@@ -4,12 +4,14 @@ import cc.recte.Recte;
 import cc.recte.module.Module;
 import cc.recte.module.ModuleManager;
 import cc.recte.platform.Keys;
+import cc.recte.setting.ActionSetting;
 import cc.recte.setting.BooleanSetting;
 import cc.recte.setting.ColorSetting;
 import cc.recte.setting.KeySetting;
 import cc.recte.setting.ModeSetting;
 import cc.recte.setting.NumberSetting;
 import cc.recte.setting.Setting;
+import cc.recte.setting.TextSetting;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
@@ -23,12 +25,15 @@ import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.LongSupplier;
@@ -49,6 +54,7 @@ public final class Config {
     private final ModuleManager modules;
     private final LongSupplier millis;
     private final JsonObject gui = new JsonObject();
+    private final JsonObject savedModules = new JsonObject();
     private boolean dirty;
     private long lastChange;
 
@@ -84,6 +90,26 @@ public final class Config {
     /** Free-form state the click GUI keeps between sessions. Call {@link #markDirty} after changing it. */
     public JsonObject gui() {
         return gui;
+    }
+
+    /**
+     * The live module state in this file's format, {@code {"version":1,"modules":{...}}}, keeping modules and
+     * settings this build does not have. It shares their unchanged entries with this config, so treat it as
+     * read-only.
+     */
+    public JsonObject profile() {
+        JsonObject profile = toJson();
+        profile.remove("gui");
+        return profile;
+    }
+
+    /**
+     * Applies a profile's modules as {@link #load} applies the file: listed modules and settings change, missing ones
+     * keep their current state, and modules this build does not have are kept for writing back. Schedules a save.
+     */
+    public void applyProfile(JsonObject profile) {
+        applyModules(object(profile, "modules"));
+        markDirty();
     }
 
     /** Schedules a save. Module changes call this on their own. */
@@ -133,9 +159,18 @@ public final class Config {
     }
 
     private void apply(JsonObject root) {
-        JsonObject savedModules = object(root, "modules");
+        applyModules(object(root, "modules"));
+        for (Map.Entry<String, JsonElement> entry : object(root, "gui").entrySet()) {
+            gui.add(entry.getKey(), entry.getValue());
+        }
+    }
+
+    private void applyModules(JsonObject applied) {
+        for (Map.Entry<String, JsonElement> entry : applied.entrySet()) {
+            savedModules.add(entry.getKey(), entry.getValue());
+        }
         for (Module module : modules.all()) {
-            JsonObject saved = object(savedModules, module.name());
+            JsonObject saved = object(applied, module.name());
             JsonObject savedSettings = object(saved, "settings");
             for (Setting<?> setting : module.settings()) {
                 decode(setting, savedSettings.get(setting.name()));
@@ -146,9 +181,6 @@ public final class Config {
             if (enabled != null && enabled.isJsonPrimitive() && enabled.getAsJsonPrimitive().isBoolean()) {
                 module.setEnabled(enabled.getAsBoolean());
             }
-        }
-        for (Map.Entry<String, JsonElement> entry : object(root, "gui").entrySet()) {
-            gui.add(entry.getKey(), entry.getValue());
         }
     }
 
@@ -168,6 +200,8 @@ public final class Config {
             ((BooleanSetting) setting).set(value.getAsBoolean());
         } else if (setting instanceof NumberSetting && value.isNumber()) {
             ((NumberSetting) setting).set(value.getAsDouble());
+        } else if (setting instanceof TextSetting && value.isString()) {
+            ((TextSetting) setting).set(value.getAsString());
         } else if (setting instanceof ModeSetting && value.isString()) {
             ((ModeSetting) setting).set(value.getAsString());
         } else if (setting instanceof ColorSetting && value.isString() && COLOR.matcher(value.getAsString()).matches()) {
@@ -183,7 +217,15 @@ public final class Config {
 
     private void write() throws IOException {
         Path temp = file.resolveSibling(file.getFileName() + ".tmp");
-        Files.write(temp, GSON.toJson(toJson()).getBytes(StandardCharsets.UTF_8));
+        ByteBuffer bytes = ByteBuffer.wrap(GSON.toJson(toJson()).getBytes(StandardCharsets.UTF_8));
+        try (FileChannel channel = FileChannel.open(temp, StandardOpenOption.CREATE, StandardOpenOption.WRITE,
+                StandardOpenOption.TRUNCATE_EXISTING)) {
+            while (bytes.hasRemaining()) {
+                channel.write(bytes);
+            }
+            // On disk before the rename, so a power cut cannot leave the renamed file without its data.
+            channel.force(true);
+        }
         try {
             Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE);
         } catch (AtomicMoveNotSupportedException e) {
@@ -191,22 +233,34 @@ public final class Config {
         }
     }
 
+    /**
+     * Starts from what was loaded, so modules and settings this build does not have (another Minecraft version's
+     * jar may share the file) are written back unchanged.
+     */
     private JsonObject toJson() {
-        JsonObject savedModules = new JsonObject();
+        JsonObject written = new JsonObject();
+        for (Map.Entry<String, JsonElement> entry : savedModules.entrySet()) {
+            written.add(entry.getKey(), entry.getValue());
+        }
         for (Module module : modules.all()) {
             JsonObject settings = new JsonObject();
+            for (Map.Entry<String, JsonElement> entry : object(object(savedModules, module.name()), "settings").entrySet()) {
+                settings.add(entry.getKey(), entry.getValue());
+            }
             for (Setting<?> setting : module.settings()) {
-                settings.add(setting.name(), encode(setting));
+                if (!(setting instanceof ActionSetting)) {
+                    settings.add(setting.name(), encode(setting));
+                }
             }
             JsonObject saved = new JsonObject();
             saved.addProperty("enabled", module.isEnabled());
             saved.add("keybind", encode(module.keybind()));
             saved.add("settings", settings);
-            savedModules.add(module.name(), saved);
+            written.add(module.name(), saved);
         }
         JsonObject root = new JsonObject();
         root.addProperty("version", VERSION);
-        root.add("modules", savedModules);
+        root.add("modules", written);
         root.add("gui", gui);
         return root;
     }
@@ -220,6 +274,9 @@ public final class Config {
         }
         if (setting instanceof ModeSetting) {
             return new JsonPrimitive(((ModeSetting) setting).get());
+        }
+        if (setting instanceof TextSetting) {
+            return new JsonPrimitive(((TextSetting) setting).get());
         }
         if (setting instanceof ColorSetting) {
             return new JsonPrimitive(String.format(Locale.ROOT, "#%08X", ((ColorSetting) setting).argb()));

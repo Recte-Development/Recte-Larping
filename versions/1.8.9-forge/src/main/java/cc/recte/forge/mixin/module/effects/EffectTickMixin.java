@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Minecraft.class)
 public abstract class EffectTickMixin {
     @Inject(method = "runTick", at = @At("TAIL"))
-    private void recte$tickEffects(CallbackInfo ci) {
+    private void recte$effects$tickEffects(CallbackInfo ci) {
         ForgeEffectWorld.INSTANCE.tick();
     }
 }

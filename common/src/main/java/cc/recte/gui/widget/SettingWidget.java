@@ -5,12 +5,14 @@ import cc.recte.gui.render.Canvas;
 import cc.recte.platform.FontRole;
 import cc.recte.platform.Fonts;
 import cc.recte.platform.Input;
+import cc.recte.setting.ActionSetting;
 import cc.recte.setting.BooleanSetting;
 import cc.recte.setting.ColorSetting;
 import cc.recte.setting.KeySetting;
 import cc.recte.setting.ModeSetting;
 import cc.recte.setting.NumberSetting;
 import cc.recte.setting.Setting;
+import cc.recte.setting.TextSetting;
 import cc.recte.theme.Colors;
 import cc.recte.theme.Theme;
 
@@ -48,6 +50,12 @@ public abstract class SettingWidget<S extends Setting<?>> extends Widget {
         if (setting instanceof KeySetting) {
             return new KeybindButton((KeySetting) setting);
         }
+        if (setting instanceof TextSetting) {
+            return new TextInput((TextSetting) setting, input, fonts);
+        }
+        if (setting instanceof ActionSetting) {
+            return new ActionButton((ActionSetting) setting);
+        }
         throw new IllegalArgumentException("No widget for " + setting.getClass().getName() + " " + setting.name());
     }
 
@@ -63,6 +71,11 @@ public abstract class SettingWidget<S extends Setting<?>> extends Widget {
     @Override
     public String help() {
         return setting.description();
+    }
+
+    /** The height the row asks its list for; taller rows keep the name and control on their first line. */
+    public float rowHeight() {
+        return Theme.ROW_HEIGHT;
     }
 
     protected final float controlWidth() {
@@ -81,7 +94,7 @@ public abstract class SettingWidget<S extends Setting<?>> extends Widget {
                     Colors.withAlpha(Theme.TEXT, 0.028 * hovered));
         }
         canvas.text(FONT, canvas.ellipsize(FONT, setting.displayName(), labelWidth), x + 4f,
-                centeredTextY(canvas, y, height), Theme.TEXT);
+                centeredTextY(canvas, y, Math.min(height, Theme.ROW_HEIGHT)), Theme.TEXT);
         return hovered;
     }
 

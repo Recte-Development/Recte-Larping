@@ -4,11 +4,13 @@ import cc.recte.module.Category;
 import cc.recte.module.Module;
 import cc.recte.module.ModuleManager;
 import cc.recte.platform.Keys;
+import cc.recte.setting.ActionSetting;
 import cc.recte.setting.BooleanSetting;
 import cc.recte.setting.ColorSetting;
 import cc.recte.setting.KeySetting;
 import cc.recte.setting.ModeSetting;
 import cc.recte.setting.NumberSetting;
+import cc.recte.setting.TextSetting;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
@@ -103,6 +105,26 @@ class ConfigTest {
         assertEquals(Keys.RIGHT_SHIFT, partial.keybind().key());
         assertDefaults(partial);
         assertDefaults(absent);
+    }
+
+    @Test
+    void savingKeepsModulesAndSettingsThisBuildDoesNotHave() throws IOException {
+        write(file(), "{\"modules\": {"
+                + "\"Ghost\": {\"enabled\": true, \"settings\": {\"Glow\": 3}},"
+                + "\"Sample\": {\"enabled\": true, \"settings\": {\"Size\": 4, \"Retired\": \"kept\"}}"
+                + "}}");
+        SampleModule sample = new SampleModule("Sample");
+        Config config = load(sample);
+        sample.size.set(6.0);
+        config.save();
+
+        JsonObject modules = new JsonParser().parse(read(file())).getAsJsonObject().getAsJsonObject("modules");
+        JsonObject ghost = modules.getAsJsonObject("Ghost");
+        assertTrue(ghost.get("enabled").getAsBoolean());
+        assertEquals(3, ghost.getAsJsonObject("settings").get("Glow").getAsInt());
+        JsonObject settings = modules.getAsJsonObject("Sample").getAsJsonObject("settings");
+        assertEquals("kept", settings.get("Retired").getAsString());
+        assertEquals(6, settings.get("Size").getAsInt());
     }
 
     @ParameterizedTest
@@ -244,6 +266,51 @@ class ConfigTest {
         assertEquals("Visuals", json(read(file())).getAsJsonObject("gui").get("tab").getAsString());
     }
 
+    @Test
+    void aProfileRestoresTheStateItWasTakenFrom() {
+        SampleModule module = new SampleModule("Sample");
+        Config config = load(module);
+        module.setEnabled(true);
+        module.keybind().set(Keys.RIGHT_SHIFT);
+        module.size.set(7.5);
+        module.style.set("Round");
+        config.gui().addProperty("tab", "Cosmetics");
+        JsonObject profile = config.profile();
+        assertFalse(profile.has("gui"));
+        assertEquals(1, profile.get("version").getAsInt());
+
+        module.setEnabled(false);
+        module.keybind().set(Keys.NONE);
+        module.size.set(2.0);
+        module.style.set("Flat");
+        config.applyProfile(profile);
+
+        assertTrue(module.isEnabled());
+        assertEquals(Keys.RIGHT_SHIFT, module.keybind().key());
+        assertEquals(7.5, module.size.get(), 0.0);
+        assertEquals("Round", module.style.get());
+    }
+
+    @Test
+    void aProfileLeavesWhatItOmitsAndKeepsModulesThisBuildDoesNotHave() throws IOException {
+        SampleModule listed = new SampleModule("Listed");
+        SampleModule omitted = new SampleModule("Omitted");
+        Config config = load(listed, omitted);
+        listed.flag.set(true);
+        omitted.size.set(3.0);
+
+        config.applyProfile(json("{\"version\": 1, \"modules\": {\"Listed\": {\"settings\": {\"Size\": 4}},"
+                + " \"Ghost\": {\"enabled\": true}}}"));
+
+        assertEquals(4.0, listed.size.get(), 0.0);
+        assertTrue(listed.flag.isOn());
+        assertEquals(3.0, omitted.size.get(), 0.0);
+        now.addAndGet(1000);
+        config.onTick();
+        JsonObject ghost = json(read(file())).getAsJsonObject("modules").getAsJsonObject("Ghost");
+        assertTrue(ghost.get("enabled").getAsBoolean());
+    }
+
     private Config load(Module... modules) {
         ModuleManager manager = new ModuleManager();
         for (Module module : modules) {
@@ -287,6 +354,32 @@ class ConfigTest {
 
     private static JsonObject json(String text) {
         return new JsonParser().parse(text).getAsJsonObject();
+    }
+
+    @Test
+    void savesTextSettingsAndLeavesActionButtonsOut() throws IOException {
+        NotesModule notes = new NotesModule();
+        Config config = load(notes);
+        notes.label.set("base camp");
+        config.save();
+
+        JsonObject settings = new JsonParser().parse(read(file())).getAsJsonObject().getAsJsonObject("modules")
+                .getAsJsonObject("Notes").getAsJsonObject("settings");
+        assertEquals("base camp", settings.get("Label").getAsString());
+        assertFalse(settings.has("Refresh"));
+
+        NotesModule reloaded = new NotesModule();
+        load(reloaded);
+        assertEquals("base camp", reloaded.label.get());
+    }
+
+    private static final class NotesModule extends Module {
+        final TextSetting label = add(new TextSetting("Label", "", "", 32));
+        final ActionSetting refresh = add(new ActionSetting("Refresh", "", () -> { }));
+
+        NotesModule() {
+            super("Notes", "", Category.VISUALS);
+        }
     }
 
     private static final class SampleModule extends Module {

@@ -7,6 +7,7 @@ import cc.recte.module.Category;
 import cc.recte.module.Module;
 import cc.recte.platform.Texture;
 import cc.recte.platform.Textures;
+import cc.recte.setting.ActionSetting;
 import cc.recte.setting.BooleanSetting;
 import cc.recte.setting.ModeSetting;
 import cc.recte.setting.NumberSetting;
@@ -41,7 +42,8 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Shows one of the user's PNG or JPG images from {@code config/recte/backgrounds} as the menu wallpaper, under
- * the side waves: fitted to the screen, faded in and dimmed. The folder is read once, when the game starts.
+ * the side waves: fitted to the screen, faded in and dimmed. The folder is read when the game starts and again on
+ * Refresh images.
  */
 public final class MenuBackground extends Module {
     static final String NONE = "None";
@@ -77,6 +79,8 @@ public final class MenuBackground extends Module {
     private String loadingName;
     private String failedName;
     private long failedAt;
+    /** What went wrong last, for the status line, until the selection changes or a refresh succeeds. */
+    private String problem;
 
     public MenuBackground() {
         this(Recte.platform().configDir().resolve("backgrounds"));
@@ -85,17 +89,11 @@ public final class MenuBackground extends Module {
     MenuBackground(Path folder) {
         super("Menu Background", "Use your own PNG or JPG as the main menu background", Category.VISUALS);
         this.folder = folder;
-        try {
-            Files.createDirectories(folder);
-        } catch (IOException e) {
-            LOGGER.warn("Could not create the menu backgrounds folder " + folder, e);
-        }
-        List<String> options = new ArrayList<String>();
-        options.add(NONE);
-        options.addAll(listImages(folder));
-        image = add(new ModeSetting("Image",
-                "A PNG or JPG from config/recte/backgrounds. Images added there appear after a restart", NONE,
-                options.toArray(new String[0])));
+        image = add(new ModeSetting("Image", "Choose a PNG or JPG from config/recte/backgrounds", NONE, NONE));
+        image.onChange(() -> {
+            problem = null;
+            failedName = null;
+        });
         fit = add(new ModeSetting("Fit",
                 "Fill covers the screen and crops the edges, Fit shows the whole image, Stretch ignores its shape",
                 FILL, FILL, FIT, STRETCH));
@@ -105,6 +103,60 @@ public final class MenuBackground extends Module {
                 MAIN_MENU, MAIN_MENU, "All menus"));
         sideWaves = add(new BooleanSetting("Side Waves", "Keep the menu's monochrome side waves over the image",
                 false));
+        add(new ActionSetting("Refresh images", "Reads config/recte/backgrounds again, for images added or removed",
+                this::refresh));
+        add(new ActionSetting("Open backgrounds folder", "Opens config/recte/backgrounds in your file manager",
+                this::openFolder));
+        refresh();
+    }
+
+    /** Lists the folder's images as the Image options; a chosen image that is gone falls back to None. */
+    private void refresh() {
+        try {
+            Files.createDirectories(folder);
+            List<String> options = new ArrayList<String>();
+            options.add(NONE);
+            options.addAll(listImages(folder));
+            image.setOptions(options);
+            problem = null;
+            failedName = null;
+        } catch (IOException e) {
+            problem = "Could not read the backgrounds folder";
+            LOGGER.warn("Could not read the menu backgrounds folder " + folder, e);
+        }
+    }
+
+    private void openFolder() {
+        try {
+            Files.createDirectories(folder);
+            Recte.platform().openFolder(folder);
+        } catch (IOException | RuntimeException e) {
+            // RuntimeException too: versions without a file manager hook and headless desktops throw unchecked.
+            problem = "Could not open the backgrounds folder";
+            LOGGER.warn("Could not open the menu backgrounds folder " + folder, e);
+        }
+    }
+
+    @Override
+    public String status() {
+        return "Put a PNG or JPG in config/recte/backgrounds, refresh, then pick it under Image.\n" + state();
+    }
+
+    private String state() {
+        if (!isEnabled()) {
+            return "Standard menu background";
+        }
+        if (problem != null) {
+            return problem;
+        }
+        String wanted = image.get();
+        if (NONE.equals(wanted)) {
+            return image.options().size() > 1 ? "Choose an image" : "Add a PNG or JPG to the backgrounds folder";
+        }
+        if (texture != null && wanted.equals(shownName)) {
+            return shownName + " (" + texture.width() + "x" + texture.height() + ")";
+        }
+        return "Loading " + wanted;
     }
 
     /** Whether the menu should still draw its side waves over a drawn image. */
@@ -117,10 +169,13 @@ public final class MenuBackground extends Module {
      * loading a newly chosen image and keeps showing the previous one until it is ready.
      */
     public boolean draw(Canvas canvas, int width, int height, boolean mainMenu) {
+        return draw(canvas, Recte.platform().textures(), width, height, mainMenu);
+    }
+
+    boolean draw(Canvas canvas, Textures textures, int width, int height, boolean mainMenu) {
         if (!isEnabled() || !mainMenu && showOn.is(MAIN_MENU)) {
             return false;
         }
-        Textures textures = Recte.platform().textures();
         update(textures);
         if (texture == null) {
             return false;
@@ -171,13 +226,26 @@ public final class MenuBackground extends Module {
         } catch (CompletionException e) {
             failedName = name;
             failedAt = System.nanoTime();
+            problem = "Could not load " + name + ": " + e.getCause().getMessage();
             LOGGER.warn("Could not load the menu background " + name + "; trying again in 30 seconds", e.getCause());
             return;
         }
-        Texture created = textures.create(decoded.width, decoded.height, decoded.argb);
+        Texture created;
+        try {
+            created = textures.create(decoded.width, decoded.height, decoded.argb);
+        } catch (RuntimeException e) {
+            // Platforms refuse images over the GPU's texture limit and report GL out-of-memory as exceptions.
+            failedName = name;
+            failedAt = System.nanoTime();
+            problem = "Could not upload " + name;
+            LOGGER.warn("Could not upload the menu background " + name + " (" + decoded.width + "x" + decoded.height
+                    + "); trying again in 30 seconds", e);
+            return;
+        }
         release(textures);
         texture = created;
         shownName = name;
+        problem = null;
         fadeIn.snap(0.0);
     }
 
@@ -201,7 +269,7 @@ public final class MenuBackground extends Module {
      * Image file names in the folder, sorted ignoring case, at most 256: regular files named 5 to 128 characters,
      * without path separators, control characters or a leading dot, ending in .png, .jpg or .jpeg.
      */
-    static List<String> listImages(Path folder) {
+    static List<String> listImages(Path folder) throws IOException {
         List<String> names = new ArrayList<String>();
         if (!Files.isDirectory(folder)) {
             return names;
@@ -213,8 +281,8 @@ public final class MenuBackground extends Module {
                     names.add(name);
                 }
             }
-        } catch (IOException | DirectoryIteratorException e) {
-            LOGGER.warn("Could not read the menu backgrounds folder " + folder, e);
+        } catch (DirectoryIteratorException e) {
+            throw e.getCause();
         }
         Collections.sort(names, String.CASE_INSENSITIVE_ORDER);
         return names.size() > MAX_IMAGES ? new ArrayList<String>(names.subList(0, MAX_IMAGES)) : names;

@@ -1,5 +1,6 @@
 package cc.recte;
 
+import cc.recte.event.AttackEvent;
 import cc.recte.event.HudRenderEvent;
 import cc.recte.event.KeyEvent;
 import cc.recte.event.TickEvent;
@@ -25,6 +26,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -90,6 +92,26 @@ class RecteTest {
     }
 
     @Test
+    void attacksReachEnabledModulesBeforeTheEvent() {
+        BOUND.setEnabled(false);
+        SAVED.attacks.clear();
+        BOUND.attacks.clear();
+        List<String> events = new ArrayList<String>();
+        Consumer<AttackEvent> onAttack = event -> events.add(event.targetIsPlayer() + " " + event.x() + " "
+                + event.y() + " " + event.z() + ", module attacks " + SAVED.attacks.size());
+        Recte.events().subscribe(AttackEvent.class, onAttack);
+        try {
+            Recte.onAttack(true, 1.5, 64.0, -2.5);
+        } finally {
+            Recte.events().unsubscribe(AttackEvent.class, onAttack);
+        }
+
+        assertEquals(Collections.singletonList("true 1.5 64.0 -2.5"), SAVED.attacks);
+        assertTrue(BOUND.attacks.isEmpty());
+        assertEquals(Collections.singletonList("true 1.5 64.0 -2.5, module attacks 1"), events);
+    }
+
+    @Test
     void postsEventsAfterEnabledModulesHandledTheHook() {
         BOUND.setEnabled(false);
         BOUND.keybind().set(Keys.A);
@@ -142,6 +164,7 @@ class RecteTest {
     private static final class CountingModule extends Module {
         int ticks;
         int frames;
+        final List<String> attacks = new ArrayList<String>();
 
         CountingModule(String name) {
             super(name, "", Category.VISUALS);
@@ -155,6 +178,11 @@ class RecteTest {
         @Override
         public void onHudRender(Renderer renderer, float partialTicks, int width, int height) {
             frames++;
+        }
+
+        @Override
+        public void onAttack(boolean targetIsPlayer, double x, double y, double z) {
+            attacks.add(targetIsPlayer + " " + x + " " + y + " " + z);
         }
     }
 

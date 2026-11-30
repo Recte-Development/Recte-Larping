@@ -1,5 +1,8 @@
 package cc.recte.module.impl;
 
+import cc.recte.platform.Texture;
+import cc.recte.platform.Textures;
+import cc.recte.setting.ActionSetting;
 import cc.recte.setting.ModeSetting;
 import cc.recte.setting.Setting;
 import org.junit.jupiter.api.Test;
@@ -14,10 +17,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -82,11 +87,91 @@ class MenuBackgroundTest {
     }
 
     @Test
+    void refreshOffersNewImagesAndDropsAChosenImageThatIsGone() throws IOException {
+        MenuBackground module = new MenuBackground(folder);
+        ModeSetting image = (ModeSetting) setting(module, "Image");
+        ActionSetting refresh = (ActionSetting) setting(module, "Refresh images");
+        assertEquals(Collections.singletonList(MenuBackground.NONE), image.options());
+
+        Files.write(folder.resolve("sky.png"), new byte[]{1});
+        refresh.run();
+        assertEquals(Arrays.asList(MenuBackground.NONE, "sky.png"), image.options());
+        image.set("sky.png");
+
+        Files.delete(folder.resolve("sky.png"));
+        refresh.run();
+        assertEquals(Collections.singletonList(MenuBackground.NONE), image.options());
+        assertEquals(MenuBackground.NONE, image.get());
+    }
+
+    @Test
+    void theStatusLineSaysWhatToDoNext() throws IOException {
+        MenuBackground module = new MenuBackground(folder);
+        assertEquals("Standard menu background", lastLine(module.status()));
+
+        module.setEnabled(true);
+        assertEquals("Add a PNG or JPG to the backgrounds folder", lastLine(module.status()));
+
+        Files.write(folder.resolve("sky.png"), new byte[]{1});
+        ((ActionSetting) setting(module, "Refresh images")).run();
+        assertEquals("Choose an image", lastLine(module.status()));
+
+        ((ModeSetting) setting(module, "Image")).set("sky.png");
+        assertEquals("Loading sky.png", lastLine(module.status()));
+    }
+
+    private static String lastLine(String status) {
+        return status.substring(status.lastIndexOf('\n') + 1);
+    }
+
+    @Test
     void createsTheFolderWhenItIsMissing() {
         Path missing = folder.resolve("backgrounds");
         new MenuBackground(missing);
 
         assertTrue(Files.isDirectory(missing));
+    }
+
+    @Test
+    void aFailedUploadIsRecordedInsteadOfCrashingAndIsNotRetriedAtOnce() throws IOException, InterruptedException {
+        ImageIO.write(new BufferedImage(4, 4, BufferedImage.TYPE_INT_ARGB), "png", folder.resolve("wall.png").toFile());
+        MenuBackground module = new MenuBackground(folder);
+        ((ModeSetting) setting(module, "Image")).set("wall.png");
+        module.setEnabled(true);
+        RefusingTextures textures = new RefusingTextures();
+
+        long deadline = System.nanoTime() + 5_000_000_000L;
+        while (textures.creates == 0 && System.nanoTime() < deadline) {
+            assertFalse(module.draw(null, textures, 320, 180, true));
+            Thread.sleep(5);
+        }
+        for (int frame = 0; frame < 50; frame++) {
+            assertFalse(module.draw(null, textures, 320, 180, true));
+        }
+
+        assertEquals(1, textures.creates);
+        assertEquals("Could not upload wall.png", lastLine(module.status()));
+    }
+
+    /** Refuses every upload, as a platform does for an image over the GPU's texture limit. */
+    private static final class RefusingTextures implements Textures {
+        int creates;
+
+        @Override
+        public Texture get(String path) {
+            throw new AssertionError("Menu Background loads no bundled textures");
+        }
+
+        @Override
+        public Texture create(int width, int height, int[] argb) {
+            creates++;
+            throw new IllegalArgumentException("Texture of " + width + "x" + height + " exceeds the GPU's limit");
+        }
+
+        @Override
+        public void release(Texture texture) {
+            throw new AssertionError("Nothing was created to release");
+        }
     }
 
     private static Setting<?> setting(MenuBackground module, String name) {

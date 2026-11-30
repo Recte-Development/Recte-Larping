@@ -2,7 +2,8 @@ package cc.recte.platform;
 
 /**
  * A typeface and size used by the GUI. Platforms load {@code assets/recte/fonts/<file>.ttf} and must handle any
- * constant here by its file and size alone, so new constants need no platform change.
+ * constant here by its file and size alone, so new constants need no platform change. The one exception is
+ * {@link #MINECRAFT}, which platforms draw with the game's own font.
  */
 public enum FontRole {
     REGULAR("regular", 9f),
@@ -26,7 +27,9 @@ public enum FontRole {
     /** The main menu's ASCII intro, in units of its 960 by 600 canvas. */
     ASCII_GLYPH("semibold", 4f),
     ASCII_TAGLINE("medium", 16f),
-    ASCII_PROMPT("medium", 10f);
+    ASCII_PROMPT("medium", 10f),
+    /** The game's own font at its native 8-pixel size, for settings that offer it (HUD and chat fonts). */
+    MINECRAFT("minecraft", 8f);
 
     private final String file;
     private final float size;
@@ -44,5 +47,10 @@ public enum FontRole {
     /** Em size in GUI-scaled pixels. */
     public float size() {
         return size;
+    }
+
+    /** Drawn with the game's font instead of a TTF from Recte's assets. */
+    public boolean isVanilla() {
+        return this == MINECRAFT;
     }
 }

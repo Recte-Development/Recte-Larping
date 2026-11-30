@@ -59,10 +59,31 @@ processResources {
     }
 }
 
+// FML builds a classpath mod's resource pack from the folder its classes are in, so the dev client gets one folder
+// with the classes and assets of both projects instead of their separate outputs.
+def devMod = tasks.register("devMod", Sync) {
+    from(sourceSets.main.output)
+    from(project(":common").sourceSets.main.output)
+    into(layout.buildDirectory.dir("devMod"))
+}
+
+tasks.named("runClient", JavaExec) {
+    def separate = sourceSets.main.output.files + project(":common").tasks.named("jar").get().archiveFile.get().asFile
+    classpath = files(devMod) + classpath.filter { !separate.contains(it) }
+    // The jar's manifest names this tweaker in production; the dev client has no jar.
+    args("--tweakClass", "org.spongepowered.asm.launch.MixinTweaker")
+    // The refmap only exists in the remapped jar, and the dev client runs on the names the mixins use.
+    jvmArgs("-Dmixin.env.disableRefMap=true")
+}
+
 jar {
     from(project(":common").sourceSets.main.output)
     from({ configurations.shade.collect { zipTree(it) } }) {
         exclude "META-INF/*.SF", "META-INF/*.RSA", "META-INF/*.DSA", "META-INF/MANIFEST.MF"
+        // Mixin's MIT text must ship, but at the jar root it would read as Recte's own license.
+        filesMatching("LICENSE.txt") {
+            path = "META-INF/LICENSE-mixin.txt"
+        }
     }
     manifest.attributes(
         "TweakClass": "org.spongepowered.asm.launch.MixinTweaker",

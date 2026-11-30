@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ItemInHandRenderer.class)
 public abstract class HandMixin {
     @Inject(method = "renderHandsWithItems", at = @At("HEAD"))
-    private void recte$beginHands(float partialTicks, PoseStack poseStack, SubmitNodeCollector collector,
+    private void recte$effects$beginHands(float partialTicks, PoseStack poseStack, SubmitNodeCollector collector,
                                   LocalPlayer player, int light, CallbackInfo ci) {
         HandTrails.begin(partialTicks);
     }
@@ -24,20 +24,20 @@ public abstract class HandMixin {
     /** Before the hand pass draws what was submitted, so the trails draw with it. */
     @Inject(method = "renderHandsWithItems", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher;renderAllFeatures()V"))
-    private void recte$submitHandTrails(float partialTicks, PoseStack poseStack, SubmitNodeCollector collector,
+    private void recte$effects$submitHandTrails(float partialTicks, PoseStack poseStack, SubmitNodeCollector collector,
                                         LocalPlayer player, int light, CallbackInfo ci) {
         HandTrails.end(collector);
     }
 
     @Inject(method = "renderArmWithItem", at = @At("HEAD"))
-    private void recte$beginHand(AbstractClientPlayer player, float partialTicks, float pitch, InteractionHand hand,
+    private void recte$effects$beginHand(AbstractClientPlayer player, float partialTicks, float pitch, InteractionHand hand,
                                  float swingProgress, ItemStack stack, float equipProgress, PoseStack poseStack,
                                  SubmitNodeCollector collector, int light, CallbackInfo ci) {
         HandTrails.beginHand(hand, swingProgress, stack);
     }
 
     @Inject(method = "renderArmWithItem", at = @At("RETURN"))
-    private void recte$endHand(AbstractClientPlayer player, float partialTicks, float pitch, InteractionHand hand,
+    private void recte$effects$endHand(AbstractClientPlayer player, float partialTicks, float pitch, InteractionHand hand,
                                float swingProgress, ItemStack stack, float equipProgress, PoseStack poseStack,
                                SubmitNodeCollector collector, int light, CallbackInfo ci) {
         HandTrails.endHand();

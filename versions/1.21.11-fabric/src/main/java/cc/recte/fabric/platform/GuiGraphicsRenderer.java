@@ -2,16 +2,25 @@ package cc.recte.fabric.platform;
 
 import cc.recte.font.FontAtlas;
 import cc.recte.font.Glyph;
+import cc.recte.platform.EffectView;
 import cc.recte.platform.FontRole;
+import cc.recte.platform.ItemView;
 import cc.recte.platform.Renderer;
 import cc.recte.platform.Texture;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
+import org.joml.Matrix3x2fStack;
 import org.joml.Matrix3x2fc;
 
 /**
@@ -20,24 +29,40 @@ import org.joml.Matrix3x2fc;
  * nothing shows until {@link #flush} after the last one.
  */
 public final class GuiGraphicsRenderer implements Renderer {
+    /** Vanilla lays out an item and its decorations in a slot this many GUI pixels wide. */
+    private static final float ITEM_SLOT_SIZE = 16;
+
     private final GuiGraphics graphics;
-    private final float alpha;
     private final QuadBatch batch;
+    private boolean drewThroughVanilla;
 
     public GuiGraphicsRenderer(GuiGraphics graphics) {
-        this(graphics, 1.0F);
-    }
-
-    /** Multiplies the alpha of everything drawn, to fade a whole layer. */
-    public GuiGraphicsRenderer(GuiGraphics graphics, float alpha) {
         this.graphics = graphics;
-        this.alpha = alpha;
         batch = new QuadBatch(graphics);
     }
 
     /** Records what the calls since the last flush drew. */
     public void flush() {
         batch.flush();
+    }
+
+    /**
+     * The frame's graphics, for a caller that submits its own GUI elements. Call {@link #flush} first, so they land
+     * after what was drawn so far.
+     */
+    public GuiGraphics graphics() {
+        return graphics;
+    }
+
+    /** True while no call so far has drawn anything visible. */
+    public boolean isBlank() {
+        return !batch.isUsed() && !drewThroughVanilla;
+    }
+
+    /** Records the batch so far, so that what vanilla draws next lands above it. */
+    private void flushBeforeVanilla() {
+        batch.flush();
+        drewThroughVanilla = true;
     }
 
     @Override
@@ -57,10 +82,6 @@ public final class GuiGraphicsRenderer implements Renderer {
 
     private void quad(float x, float y, float width, float height, int topLeft, int topRight, int bottomLeft,
                       int bottomRight) {
-        topLeft = fade(topLeft);
-        topRight = fade(topRight);
-        bottomLeft = fade(bottomLeft);
-        bottomRight = fade(bottomRight);
         if (width <= 0 || height <= 0 || ARGB.alpha(topLeft | topRight | bottomLeft | bottomRight) == 0) {
             return;
         }
@@ -92,10 +113,9 @@ public final class GuiGraphicsRenderer implements Renderer {
     }
 
     private void shape(float x, float y, float width, float height, float radius, float thickness, int argb) {
-        int color = fade(argb);
         Matrix3x2fc pose = graphics.pose();
         float scale = (float) Math.min(Math.hypot(pose.m00(), pose.m01()), Math.hypot(pose.m10(), pose.m11()));
-        if (width <= 0 || height <= 0 || ARGB.alpha(color) == 0 || scale == 0) {
+        if (width <= 0 || height <= 0 || ARGB.alpha(argb) == 0 || scale == 0) {
             return;
         }
         // One GUI pixel after the pose, so at least one screen pixel, for the edge to fade out in.
@@ -114,7 +134,7 @@ public final class GuiGraphicsRenderer implements Renderer {
             float localY = corner == 0 || corner == 3 ? -halfHeight : halfHeight;
             float px = centerX + localX;
             float py = centerY + localY;
-            batch.roundedVertex(screenX(pose, px, py), screenY(pose, px, py), margin, localX, localY, color,
+            batch.roundedVertex(screenX(pose, px, py), screenY(pose, px, py), margin, localX, localY, argb,
                     radiusSixteenths, thicknessSixteenths);
         }
     }
@@ -132,20 +152,24 @@ public final class GuiGraphicsRenderer implements Renderer {
     @Override
     public void texture(Texture texture, float x, float y, float width, float height,
                         float u0, float v0, float u1, float v1, int tintArgb) {
-        int color = fade(tintArgb);
-        if (width <= 0 || height <= 0 || ARGB.alpha(color) == 0) {
+        if (width <= 0 || height <= 0 || ARGB.alpha(tintArgb) == 0) {
             return;
         }
-        FabricTexture gpuTexture = (FabricTexture) texture;
+        AbstractTexture gpuTexture = texture instanceof SkinTexture skin
+                ? Minecraft.getInstance().getTextureManager().getTexture(skin.path())
+                : (FabricTexture) texture;
         batch.use(QuadsState.Kind.TEXTURED,
                 TextureSetup.singleTexture(gpuTexture.getTextureView(), gpuTexture.getSampler()));
-        texturedQuad(graphics.pose(), x, y, x + width, y + height, u0, v0, u1, v1, color);
+        texturedQuad(graphics.pose(), x, y, x + width, y + height, u0, v0, u1, v1, tintArgb);
     }
 
     @Override
     public void text(FontRole font, String text, float x, float y, int argb, boolean shadow) {
-        int color = fade(argb);
-        if (text.isEmpty() || ARGB.alpha(color) == 0) {
+        if (text.isEmpty() || ARGB.alpha(argb) == 0) {
+            return;
+        }
+        if (font.isVanilla()) {
+            vanillaText(text, x, y, argb, shadow);
             return;
         }
         FontAtlas atlas = FontAtlas.of(font);
@@ -163,9 +187,19 @@ public final class GuiGraphicsRenderer implements Renderer {
         // Only now, with every glyph looked up, may the pages be read.
         if (shadow) {
             // Vanilla's text shadow: one pixel down and right, a quarter as bright.
-            glyphs(atlas, text, x + 1, y + 1, ARGB.scaleRGB(color, 0.25F), firstPage, lastPage);
+            glyphs(atlas, text, x + 1, y + 1, ARGB.scaleRGB(argb, 0.25F), firstPage, lastPage);
         }
-        glyphs(atlas, text, x, y, color, firstPage, lastPage);
+        glyphs(atlas, text, x, y, argb, firstPage, lastPage);
+    }
+
+    private void vanillaText(String text, float x, float y, int argb, boolean shadow) {
+        flushBeforeVanilla();
+        Matrix3x2fStack pose = graphics.pose();
+        pose.pushMatrix();
+        // Vanilla text starts on whole GUI pixels; the translation keeps the fraction.
+        pose.translate(x, y);
+        graphics.drawString(Minecraft.getInstance().font, text, 0, 0, argb, shadow);
+        pose.popMatrix();
     }
 
     /** One textured quad per code point with pixels, page by page. */
@@ -241,12 +275,39 @@ public final class GuiGraphicsRenderer implements Renderer {
     }
 
     @Override
-    public void popTransform() {
-        graphics.pose().popMatrix();
+    public void item(ItemView item, float x, float y, float size) {
+        if (size <= 0) {
+            return;
+        }
+        ItemStack stack = ((FabricItemView) item).stack();
+        flushBeforeVanilla();
+        Matrix3x2fStack pose = graphics.pose();
+        pose.pushMatrix();
+        pose.translate(x, y);
+        pose.scale(size / ITEM_SLOT_SIZE);
+        graphics.renderItem(stack, 0, 0);
+        graphics.renderItemDecorations(Minecraft.getInstance().font, stack, 0, 0);
+        pose.popMatrix();
     }
 
-    private int fade(int argb) {
-        return ARGB.multiplyAlpha(argb, alpha);
+    @Override
+    public void effectIcon(EffectView effect, float x, float y, float size) {
+        if (size <= 0) {
+            return;
+        }
+        Identifier sprite = Gui.getMobEffectSprite(((FabricEffectView) effect).instance().getEffect());
+        flushBeforeVanilla();
+        Matrix3x2fStack pose = graphics.pose();
+        pose.pushMatrix();
+        pose.translate(x, y);
+        pose.scale(size);
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, 0, 0, 1, 1);
+        pose.popMatrix();
+    }
+
+    @Override
+    public void popTransform() {
+        graphics.pose().popMatrix();
     }
 
     private static float screenX(Matrix3x2fc pose, float x, float y) {
