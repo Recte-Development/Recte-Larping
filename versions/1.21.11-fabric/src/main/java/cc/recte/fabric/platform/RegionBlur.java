@@ -30,8 +30,8 @@ import org.lwjgl.system.MemoryStack;
 /**
  * Blurs what the frame holds under the shapes of {@link GuiGraphicsRenderer#blurBehind}. The GUI is drawn at the end
  * of the frame, so a request only records where to blur and how much. {@code GuiRendererMixin} then closes the GUI's
- * render pass right before each such shape, and {@link #blur} copies the framebuffer around the shape and blurs the
- * copy, which the shape draws from.
+ * render pass right before each such shape, and {@link #blur} blurs the framebuffer around the shape into a texture
+ * the size of the frame, which the shape draws from.
  */
 public final class RegionBlur {
     private static final RenderPipeline BOX_BLUR = RenderPipeline.builder(RenderPipelines.POST_PROCESSING_SNIPPET)
@@ -45,7 +45,7 @@ public final class RegionBlur {
     private static final int UNIFORM_SIZE = 16;
     private static final Map<GpuTextureView, Request> WAITING = new IdentityHashMap<>();
     private static final List<GpuTextureView> FRAME_VIEWS = new ArrayList<>();
-    private static @Nullable TextureTarget copy;
+    private static @Nullable TextureTarget blurred;
     private static @Nullable TextureTarget scratch;
     private static @Nullable GpuBuffer sizes;
     private static @Nullable GpuBuffer horizontal;
@@ -58,24 +58,24 @@ public final class RegionBlur {
     private RegionBlur() {
     }
 
-    /** Textures for one blurred shape: a view of the copy that no other shape shares, so the shape draws alone. */
+    /** Textures for one blurred shape: a view of the blurred frame of its own, so its draw stays separate. */
     static TextureSetup backdrop() {
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
-        if (copy == null) {
+        if (blurred == null) {
             GpuDevice device = RenderSystem.getDevice();
-            copy = new TextureTarget("Recte blur", main.width, main.height, false);
+            blurred = new TextureTarget("Recte blur", main.width, main.height, false);
             scratch = new TextureTarget("Recte blur scratch", main.width, main.height, false);
             int usage = GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST;
             sizes = device.createBuffer(() -> "Recte blur sizes", usage, UNIFORM_SIZE);
             horizontal = device.createBuffer(() -> "Recte blur horizontal", usage, UNIFORM_SIZE);
             vertical = device.createBuffer(() -> "Recte blur vertical", usage, UNIFORM_SIZE);
             writeSizes(main.width, main.height);
-        } else if (copy.width != main.width || copy.height != main.height) {
-            copy.resize(main.width, main.height);
+        } else if (blurred.width != main.width || blurred.height != main.height) {
+            blurred.resize(main.width, main.height);
             scratch.resize(main.width, main.height);
             writeSizes(main.width, main.height);
         }
-        GpuTextureView view = RenderSystem.getDevice().createTextureView(copy.getColorTexture());
+        GpuTextureView view = RenderSystem.getDevice().createTextureView(blurred.getColorTexture());
         FRAME_VIEWS.add(view);
         return TextureSetup.singleTexture(view, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
     }
@@ -89,8 +89,8 @@ public final class RegionBlur {
         RenderTarget main = minecraft.getMainRenderTarget();
         int scale = minecraft.getWindow().getGuiScale();
         int boxRadius = BoxBlur.radius(radius * scale / 3);
-        // The copy reaches as far around the area as the passes spread, so none of the area blurs in what lies
-        // outside the copy.
+        // The passes cover as much around the area as they spread, so none of the area takes in what earlier blurs
+        // left in the textures outside.
         int reach = BoxBlur.PASSES * boxRadius;
         int left = Math.max(0, area.left() * scale - reach);
         int right = Math.min(main.width, area.right() * scale + reach);
@@ -111,13 +111,15 @@ public final class RegionBlur {
     public static void blur(TextureSetup textures, RenderTarget target) {
         Request request = WAITING.remove(textures.texure0());
         CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
-        encoder.copyTextureToTexture(target.getColorTexture(), copy.getColorTexture(), 0, request.x(), request.y(),
-                request.x(), request.y(), request.width(), request.height());
         writeDirection(horizontal, 1, 0, request.radius());
         writeDirection(vertical, 0, 1, request.radius());
+        // The first pass reads the frame itself, rather than a copy: copyTextureToTexture takes the far corner of its
+        // source rectangle to be the size, so it only copies rectangles that start at 0, 0.
+        RenderTarget source = target;
         for (int pass = 0; pass < BoxBlur.PASSES; pass++) {
-            boxBlur(encoder, copy, scratch, horizontal, request);
-            boxBlur(encoder, scratch, copy, vertical, request);
+            boxBlur(encoder, source, scratch, horizontal, request);
+            boxBlur(encoder, scratch, blurred, vertical, request);
+            source = blurred;
         }
     }
 
@@ -143,7 +145,7 @@ public final class RegionBlur {
         }
     }
 
-    // Vanilla's box blur shader reads the output size, then the input size; copy and scratch share the frame's.
+    // Vanilla's box blur shader reads the output size, then the input size; all three textures are the frame's size.
     private static void writeSizes(int width, int height) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             ByteBuffer data = Std140Builder.onStack(stack, UNIFORM_SIZE)

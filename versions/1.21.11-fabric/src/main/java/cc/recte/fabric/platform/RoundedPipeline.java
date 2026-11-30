@@ -33,7 +33,7 @@ final class RoundedPipeline {
             .withFragmentShader(SHADER)
             .withVertexFormat(FORMAT, VertexFormat.Mode.QUADS)
             .build();
-    /** The same shapes filled from the framebuffer copy in Sampler0, pixel for pixel, instead of a color. */
+    /** The same shapes filled from the blurred frame in Sampler0, pixel for pixel, instead of a color. */
     static final RenderPipeline BLURRED = RenderPipeline.builder(RenderPipelines.GUI_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(Recte.MOD_ID, "pipeline/rounded_blurred"))
             .withVertexShader(SHADER)
