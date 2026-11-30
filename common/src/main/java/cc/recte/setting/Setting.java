@@ -17,6 +17,7 @@ public abstract class Setting<T> {
     private final T defaultValue;
     private final List<Runnable> listeners = new ArrayList<Runnable>();
     private Condition visibility = ALWAYS;
+    private String displayName;
     private T value;
 
     protected Setting(String name, String description, T defaultValue) {
@@ -26,8 +27,19 @@ public abstract class Setting<T> {
         this.value = defaultValue;
     }
 
+    /** Stable identifier, also the config key. */
     public final String name() {
         return name;
+    }
+
+    /** What the GUI shows; the name unless {@link #displayAs} gave another label. */
+    public final String displayName() {
+        return displayName == null ? name : displayName;
+    }
+
+    /** Shows a different label in the GUI while the config keeps the stable name. */
+    public final void displayAs(String label) {
+        this.displayName = label;
     }
 
     public final String description() {
