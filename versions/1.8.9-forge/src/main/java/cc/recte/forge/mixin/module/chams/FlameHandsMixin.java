@@ -41,19 +41,19 @@ public abstract class FlameHandsMixin {
     @Inject(method = "renderPlayerArm", at = @At("RETURN"))
     private void recte$chams$armFlames(AbstractClientPlayer player, float equipProgress, float swingProgress,
                                        CallbackInfo ci) {
-        FlameHandsRenderer.emit(false, true, false);
+        FlameHandsRenderer.emitFromFist(false, true, false);
     }
 
     @Inject(method = "renderRightArm(Lnet/minecraft/client/renderer/entity/RenderPlayer;)V", at = @At(
             value = "INVOKE", target = "Lnet/minecraft/client/renderer/GlStateManager;popMatrix()V"))
     private void recte$chams$rightMapArmFlames(RenderPlayer renderer, CallbackInfo ci) {
-        FlameHandsRenderer.emit(false, true, true);
+        FlameHandsRenderer.emitFromFist(false, true, true);
     }
 
     @Inject(method = "renderLeftArm(Lnet/minecraft/client/renderer/entity/RenderPlayer;)V", at = @At(
             value = "INVOKE", target = "Lnet/minecraft/client/renderer/GlStateManager;popMatrix()V"))
     private void recte$chams$leftMapArmFlames(RenderPlayer renderer, CallbackInfo ci) {
-        FlameHandsRenderer.emit(true, false, true);
+        FlameHandsRenderer.emitFromFist(true, false, true);
     }
 
     @Inject(method = "renderItemInFirstPerson", at = @At("RETURN"))

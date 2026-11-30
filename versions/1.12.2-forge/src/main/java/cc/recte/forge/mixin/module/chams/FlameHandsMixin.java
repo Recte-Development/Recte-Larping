@@ -45,14 +45,14 @@ public abstract class FlameHandsMixin {
         EntityPlayerSP player = Minecraft.getMinecraft().player;
         boolean mainArm = side == player.getPrimaryHand();
         ItemStack held = mainArm ? player.getHeldItemMainhand() : player.getHeldItemOffhand();
-        FlameHandsRenderer.emit(side == EnumHandSide.LEFT, mainArm, !held.isEmpty());
+        FlameHandsRenderer.emitFromFist(side == EnumHandSide.LEFT, mainArm, !held.isEmpty());
     }
 
     @Inject(method = "renderArm", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/GlStateManager;popMatrix()V"))
     private void recte$chams$mapArmFlames(EnumHandSide side, CallbackInfo ci) {
-        FlameHandsRenderer.emit(side == EnumHandSide.LEFT, side == Minecraft.getMinecraft().player.getPrimaryHand(),
-                true);
+        FlameHandsRenderer.emitFromFist(side == EnumHandSide.LEFT,
+                side == Minecraft.getMinecraft().player.getPrimaryHand(), true);
     }
 
     @Inject(method = "renderItemInFirstPerson(F)V", at = @At("RETURN"))

@@ -65,6 +65,15 @@ public final class FlameHandsRenderer {
     }
 
     /** Where a hand is drawn, with the hand's frame on top of the pose stack. */
+    /** Where an arm is drawn in the player model's frame: {@link #emit} from that arm's fist. */
+    public static void emitFromFist(PoseStack poseStack, SubmitNodeCollector collector, boolean leftArm,
+                                    boolean mainArm, boolean holding) {
+        poseStack.pushPose();
+        poseStack.translate(leftArm ? FlameHands.FIST_X : -FlameHands.FIST_X, FlameHands.FIST_Y, 0);
+        emit(poseStack, collector, leftArm, mainArm, holding);
+        poseStack.popPose();
+    }
+
     public static void emit(PoseStack poseStack, SubmitNodeCollector collector, boolean leftArm, boolean mainArm,
                             boolean holding) {
         FlameHands flames = FlameHands.enabled();

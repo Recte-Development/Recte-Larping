@@ -41,14 +41,14 @@ public abstract class FlameHandsMixin {
         LocalPlayer player = Minecraft.getInstance().player;
         boolean mainArm = arm == player.getMainArm();
         ItemStack held = mainArm ? player.getMainHandItem() : player.getOffhandItem();
-        FlameHandsRenderer.emit(poseStack, collector, arm == HumanoidArm.LEFT, mainArm, !held.isEmpty());
+        FlameHandsRenderer.emitFromFist(poseStack, collector, arm == HumanoidArm.LEFT, mainArm, !held.isEmpty());
     }
 
     @Inject(method = "renderMapHand", at = @At(value = "INVOKE",
             target = "Lcom/mojang/blaze3d/vertex/PoseStack;popPose()V"))
     private void recte$chams$mapArmFlames(PoseStack poseStack, SubmitNodeCollector collector, int light,
                                           HumanoidArm arm, CallbackInfo ci) {
-        FlameHandsRenderer.emit(poseStack, collector, arm == HumanoidArm.LEFT,
+        FlameHandsRenderer.emitFromFist(poseStack, collector, arm == HumanoidArm.LEFT,
                 arm == Minecraft.getInstance().player.getMainArm(), true);
     }
 }

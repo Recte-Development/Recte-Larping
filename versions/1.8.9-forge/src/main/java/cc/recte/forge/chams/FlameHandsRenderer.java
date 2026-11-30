@@ -5,6 +5,7 @@ import cc.recte.module.impl.chams.FlameSprites;
 import cc.recte.module.impl.chams.SpriteBuffer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -61,6 +62,14 @@ public final class FlameHandsRenderer {
         double back = player.motionY * Math.sin(pitchRadians) + ahead * Math.cos(pitchRadians);
         flames.drawHand(leftArm, mainArm, holding, MODEL_VIEW, System.nanoTime() / 1e9, yaw, pitch,
                 (float) sideways, (float) up, (float) back, QUADS);
+    }
+
+    /** Where an arm is drawn in the player model's frame: {@link #emit} from that arm's fist. */
+    public static void emitFromFist(boolean leftArm, boolean mainArm, boolean holding) {
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(leftArm ? FlameHands.FIST_X : -FlameHands.FIST_X, FlameHands.FIST_Y, 0);
+        emit(leftArm, mainArm, holding);
+        GlStateManager.popMatrix();
     }
 
     /** After the hands: draws the frame's flames in view space under the hand projection. */

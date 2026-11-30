@@ -19,6 +19,13 @@ import java.util.Random;
 public final class FlameHands extends Module {
     /** Squared distance in blocks between ticks that counts as a teleport and drops the flames. */
     private static final double TELEPORT_DISTANCE_SQ = 64;
+    /**
+     * The fist of a first-person arm in the player model's frame, in blocks: the shoulder pivot is 5 px out and 2 px
+     * down, and the fist 10 px on along the arm. Arm hooks get the model's frame, whose origin is off screen below
+     * the arm, so an arm's flames start at its fist as an item's start where it is held.
+     */
+    public static final float FIST_X = 5 / 16f;
+    public static final float FIST_Y = 12 / 16f;
 
     private static FlameHands instance;
 
