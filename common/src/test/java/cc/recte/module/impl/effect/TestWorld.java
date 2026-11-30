@@ -20,6 +20,7 @@ public final class TestWorld implements EffectWorld {
     public final List<EffectSound> sounds = new ArrayList<EffectSound>();
     public final List<CombatEvent> events = new ArrayList<CombatEvent>();
     public final List<HitEvent> hits = new ArrayList<HitEvent>();
+    public final List<TrackedEntity> nearby = new ArrayList<TrackedEntity>();
     public final Map<Integer, Avatar> avatars = new HashMap<Integer, Avatar>();
     private final Map<String, List<double[]>> shapes = new HashMap<String, List<double[]>>();
     public int surfaceY = 64;
@@ -161,6 +162,11 @@ public final class TestWorld implements EffectWorld {
     @Override
     public List<HitEvent> hits() {
         return hits;
+    }
+
+    @Override
+    public List<TrackedEntity> nearby() {
+        return nearby;
     }
 
     @Override

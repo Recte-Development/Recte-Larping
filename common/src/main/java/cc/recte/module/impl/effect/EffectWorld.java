@@ -50,6 +50,12 @@ public interface EffectWorld {
      */
     List<HitEvent> hits();
 
+    /**
+     * Living entities and projectiles within 48 blocks of the local player, other than the player, in the order the
+     * version renders them. Fresh each tick.
+     */
+    List<TrackedEntity> nearby();
+
     /** A player by entity id, the local player included, or null if the id is not a player in the world. */
     Avatar avatar(int entityId);
 

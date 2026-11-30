@@ -4,9 +4,10 @@ import cc.recte.module.impl.effect.Avatar;
 import cc.recte.module.impl.effect.CombatEvent;
 import cc.recte.module.impl.effect.EffectSound;
 import cc.recte.module.impl.effect.EffectWorld;
-import cc.recte.module.impl.effect.HitEvent;
 import cc.recte.module.impl.effect.Effects;
+import cc.recte.module.impl.effect.HitEvent;
 import cc.recte.module.impl.effect.PlayerState;
+import cc.recte.module.impl.effect.TrackedEntity;
 import cc.recte.module.impl.effect.VanillaParticle;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -22,9 +23,11 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.entity.player.PlayerSkin;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -45,6 +48,8 @@ public final class FabricEffectWorld implements EffectWorld {
     private final PlayerState player = new PlayerState();
     private final List<CombatEvent> events = new ArrayList<>();
     private final List<HitEvent> hits = new ArrayList<>();
+    private final List<TrackedEntity> nearby = new ArrayList<>();
+    private boolean nearbyFresh;
     private ClientLevel level;
     private int playerId;
     private boolean jumped;
@@ -60,6 +65,7 @@ public final class FabricEffectWorld implements EffectWorld {
             level = null;
             events.clear();
             hits.clear();
+            nearbyFresh = false;
             return;
         }
         boolean fresh = mc.level != level || self.getId() != playerId;
@@ -77,6 +83,7 @@ public final class FabricEffectWorld implements EffectWorld {
         Effects.tick(this);
         events.clear();
         hits.clear();
+        nearbyFresh = false;
     }
 
     /** The local player jumped. */
@@ -252,6 +259,24 @@ public final class FabricEffectWorld implements EffectWorld {
     @Override
     public List<HitEvent> hits() {
         return hits;
+    }
+
+    @Override
+    public List<TrackedEntity> nearby() {
+        if (!nearbyFresh) {
+            nearbyFresh = true;
+            nearby.clear();
+            LocalPlayer self = Minecraft.getInstance().player;
+            for (Entity entity : level.entitiesForRendering()) {
+                boolean living = entity instanceof LivingEntity;
+                boolean projectile = entity instanceof Projectile;
+                if (entity != self && (living || projectile) && entity.distanceToSqr(self) <= 48 * 48) {
+                    nearby.add(new TrackedEntity(entity.getId(), living, projectile, entity.getX(), entity.getY(),
+                            entity.getZ(), entity.xo, entity.yo, entity.zo, entity.getBbWidth(), entity.getBbHeight()));
+                }
+            }
+        }
+        return nearby;
     }
 
     @Override

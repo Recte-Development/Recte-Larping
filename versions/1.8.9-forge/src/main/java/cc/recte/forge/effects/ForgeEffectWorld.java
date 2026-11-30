@@ -4,9 +4,10 @@ import cc.recte.module.impl.effect.Avatar;
 import cc.recte.module.impl.effect.CombatEvent;
 import cc.recte.module.impl.effect.EffectSound;
 import cc.recte.module.impl.effect.EffectWorld;
-import cc.recte.module.impl.effect.HitEvent;
 import cc.recte.module.impl.effect.Effects;
+import cc.recte.module.impl.effect.HitEvent;
 import cc.recte.module.impl.effect.PlayerState;
+import cc.recte.module.impl.effect.TrackedEntity;
 import cc.recte.module.impl.effect.VanillaParticle;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
@@ -15,7 +16,10 @@ import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.IProjectile;
 import net.minecraft.entity.player.EnumPlayerModelParts;
+import net.minecraft.entity.projectile.EntityFireball;
 import net.minecraft.potion.Potion;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.BlockPos;
@@ -35,6 +39,8 @@ public final class ForgeEffectWorld implements EffectWorld {
     private final List<AxisAlignedBB> boxes = new ArrayList<AxisAlignedBB>();
     private final List<CombatEvent> events = new ArrayList<CombatEvent>();
     private final List<HitEvent> hits = new ArrayList<HitEvent>();
+    private final List<TrackedEntity> nearby = new ArrayList<TrackedEntity>();
+    private boolean nearbyFresh;
     private WorldClient world;
     private int playerId;
     private boolean jumped;
@@ -51,6 +57,7 @@ public final class ForgeEffectWorld implements EffectWorld {
             world = null;
             events.clear();
             hits.clear();
+            nearbyFresh = false;
             return;
         }
         boolean fresh = mc.theWorld != world || self.getEntityId() != playerId;
@@ -68,6 +75,7 @@ public final class ForgeEffectWorld implements EffectWorld {
         Effects.tick(this);
         events.clear();
         hits.clear();
+        nearbyFresh = false;
     }
 
     /** The local player jumped. */
@@ -281,6 +289,28 @@ public final class ForgeEffectWorld implements EffectWorld {
     @Override
     public List<HitEvent> hits() {
         return hits;
+    }
+
+    @Override
+    public List<TrackedEntity> nearby() {
+        if (!nearbyFresh) {
+            nearbyFresh = true;
+            nearby.clear();
+            Entity self = Minecraft.getMinecraft().thePlayer;
+            for (Entity entity : world.loadedEntityList) {
+                boolean living = entity instanceof EntityLivingBase;
+                boolean projectile = entity instanceof IProjectile || entity instanceof EntityFireball;
+                double dx = entity.posX - self.posX;
+                double dy = entity.posY - self.posY;
+                double dz = entity.posZ - self.posZ;
+                if (entity != self && (living || projectile) && dx * dx + dy * dy + dz * dz <= 48 * 48) {
+                    nearby.add(new TrackedEntity(entity.getEntityId(), living, projectile, entity.posX, entity.posY,
+                            entity.posZ, entity.lastTickPosX, entity.lastTickPosY, entity.lastTickPosZ, entity.width,
+                            entity.height));
+                }
+            }
+        }
+        return nearby;
     }
 
     @Override

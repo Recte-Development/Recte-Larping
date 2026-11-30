@@ -3,6 +3,7 @@ package cc.recte.module.impl;
 import cc.recte.module.impl.effect.Avatar;
 import cc.recte.module.impl.effect.Mesh;
 import cc.recte.module.impl.effect.TestWorld;
+import cc.recte.module.impl.effect.TrackedEntity;
 import cc.recte.setting.BooleanSetting;
 import cc.recte.setting.ModeSetting;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,6 +31,50 @@ class PlayerTrailTest {
         assertTrue(ribbon.vertexCount() > 0, "the ribbon is drawn");
         for (int i = 0; i < ribbon.vertexCount(); i++) {
             assertTrue(ribbon.x(i) <= 2.1 && ribbon.x(i) >= -0.6, "x " + ribbon.x(i) + " lies on the path walked");
+        }
+    }
+
+    /** Moves a nearby entity three blocks out along +Z, a fifth of a block a tick, as a version would report it. */
+    private void moveOther(boolean living, boolean projectile) {
+        for (int i = 1; i <= 10; i++) {
+            world.nearby.clear();
+            world.nearby.add(new TrackedEntity(9, living, projectile, 0, 64, 3 + 0.2 * i, 0, 64, 3 + 0.2 * (i - 1),
+                    0.6f, 1.8f));
+            trail.tick(world);
+        }
+    }
+
+    @Test
+    void nearbyLivingEntitiesTrailOnlyWithEntitiesOn() {
+        TestWorld.<BooleanSetting>setting(trail, "Player").set(false);
+        moveOther(true, false);
+        assertEquals(0, world.render(trail, 0.5f).buffer(Mesh.Layer.ALPHA).vertexCount(), "Entities is off by default");
+
+        PlayerTrail fresh = new PlayerTrail();
+        TestWorld.<BooleanSetting>setting(fresh, "Trail Particles").set(false);
+        TestWorld.<BooleanSetting>setting(fresh, "Player").set(false);
+        TestWorld.<BooleanSetting>setting(fresh, "Entities").set(true);
+        for (int i = 1; i <= 10; i++) {
+            world.nearby.clear();
+            world.nearby.add(new TrackedEntity(9, true, false, 0, 64, 3 + 0.2 * i, 0, 64, 3 + 0.2 * (i - 1), 0.6f, 1.8f));
+            fresh.tick(world);
+        }
+        Mesh.Buffer ribbon = world.render(fresh, 0.5f).buffer(Mesh.Layer.ALPHA);
+        assertTrue(ribbon.vertexCount() > 0);
+        for (int i = 0; i < ribbon.vertexCount(); i++) {
+            assertTrue(ribbon.z(i) >= 2.5 && ribbon.z(i) <= 5.5, "z " + ribbon.z(i) + " follows the entity");
+        }
+    }
+
+    @Test
+    void projectilesLeaveAThinRibbon() {
+        TestWorld.<BooleanSetting>setting(trail, "Player").set(false);
+        moveOther(false, true);
+
+        Mesh.Buffer ribbon = world.render(trail, 0.5f).buffer(Mesh.Layer.ALPHA);
+        assertTrue(ribbon.vertexCount() > 0, "Projectiles is on by default");
+        for (int i = 0; i < ribbon.vertexCount(); i++) {
+            assertTrue(Math.abs(ribbon.y(i) - 64.15) < 0.2, "the ribbon runs 0.15 above the projectile's position");
         }
     }
 
