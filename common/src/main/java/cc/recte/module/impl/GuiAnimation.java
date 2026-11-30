@@ -160,6 +160,15 @@ public final class GuiAnimation extends Module {
         return (float) perspectiveDistance.animateTo(target, PERSPECTIVE_MS);
     }
 
+    /**
+     * The view was switched for the player rather than with the perspective key, as 3D UI does around a menu: the
+     * camera goes straight to the new perspective's distance instead of easing there.
+     */
+    public void skipPerspectiveEase(int perspective) {
+        lastPerspective = perspective;
+        perspectiveDistance.snap(perspective == FIRST_PERSON ? 0.0 : 1.0);
+    }
+
     /** The field of view to draw the world with, smoothed toward vanilla's when Camera Zoom is on. */
     public float smoothFov(float fov, long nowNanos) {
         if (!cameraZoom.isOn()) {

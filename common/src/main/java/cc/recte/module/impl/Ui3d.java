@@ -24,6 +24,8 @@ public final class Ui3d extends Module {
     private static final double MENU_MARGIN = 8.0;
     /** The turned menu is seen from this many of its half widths away. */
     private static final double FOCAL_HALF_WIDTHS = 3.5;
+    /** A camera nearer the eye than this, in blocks at the player's size, sees the head from inside. */
+    private static final double HEAD_CLEARANCE = 0.45;
     private static final int BACKDROP_TOP = 0xC0101010;
     private static final int BACKDROP_BOTTOM = 0xD0101010;
     private static Ui3d instance;
@@ -60,6 +62,7 @@ public final class Ui3d extends Module {
     private final Animation transition = new Animation(0.0);
     /** The perspective to go back to once the menu closes, or {@link #KEEP} while the view is not taken. */
     private int previousPerspective = KEEP;
+    private boolean hidesPlayer;
 
     public Ui3d() {
         super("3D UI", "Over the shoulder third person with your inventory floating next to you in 3D",
@@ -146,13 +149,12 @@ public final class Ui3d extends Module {
      */
     public Pose cameraPose(boolean menuOpen, double[] camera, float startYaw, float startPitch, double[] feet,
                            double eyeHeight, double boxHeight, double scale, float viewYaw, WorldView world) {
+        hidesPlayer = false;
         if (!isEngaged()) {
             return null;
         }
+        // Even at the transition's first instant: vanilla's third person camera must not show for a frame.
         double shown = progress(menuOpen);
-        if (shown <= 0.001) {
-            return null;
-        }
         double[] start = previousPerspective == GuiAnimation.FIRST_PERSON
                 ? new double[]{feet[0], feet[1] + eyeHeight, feet[2]} : camera;
         double pitch = cameraPitch.get();
@@ -176,9 +178,19 @@ public final class Ui3d extends Module {
             }
         }
         double t = shown;
-        return new Pose(start[0] + (target[0] - start[0]) * t, start[1] + (target[1] - start[1]) * t,
+        Pose pose = new Pose(start[0] + (target[0] - start[0]) * t, start[1] + (target[1] - start[1]) * t,
                 start[2] + (target[2] - start[2]) * t, startYaw + wrapDegrees(viewYaw - startYaw) * t,
                 startPitch + (pitch - startPitch) * t);
+        hidesPlayer = pose.distanceTo(feet[0], feet[1] + eyeHeight, feet[2]) < HEAD_CLEARANCE * scale;
+        return pose;
+    }
+
+    /**
+     * True while the camera {@link #cameraPose} last placed is still inside the player's head, at the start of the
+     * way out and the end of the way back: hooks leave the player's model out then, as first person does.
+     */
+    public boolean hidesPlayer() {
+        return hidesPlayer;
     }
 
     /**

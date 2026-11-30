@@ -71,6 +71,10 @@ public abstract class EntityRendererMixin {
                 : ui.updateCamera(MenuView.isViewAvailable(), MenuView.isMenuOpen(ui), perspective);
         if (switchTo != Ui3d.KEEP) {
             mc.gameSettings.thirdPersonView = switchTo;
+            GuiAnimation animation = GuiAnimation.active();
+            if (animation != null) {
+                animation.skipPerspectiveEase(switchTo);
+            }
         }
     }
 

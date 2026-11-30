@@ -33,6 +33,8 @@ public abstract class CameraMixin {
     private float eyeHeight;
     @Shadow
     private float eyeHeightOld;
+    @Shadow
+    private boolean detached;
     /** The third person distance last asked for, which the first person ease-in pulls back from. */
     @Unique
     private float recte$guiworld$distance = 4.0f;
@@ -91,6 +93,10 @@ public abstract class CameraMixin {
         if (pose != null) {
             setRotation((float) pose.yaw, (float) pose.pitch);
             setPosition(pose.x, pose.y, pose.z);
+            // Vanilla draws the camera entity whenever the camera is detached, also from inside its head.
+            if (ui.hidesPlayer()) {
+                detached = false;
+            }
         }
     }
 }

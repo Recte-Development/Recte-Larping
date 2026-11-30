@@ -111,6 +111,18 @@ class GuiAnimationTest {
     }
 
     @Test
+    void aSwitchMadeForThePlayerSkipsTheEase() {
+        GuiAnimation animation = new GuiAnimation();
+        SettingValues.set(animation, "Perspective Change", true);
+        assertEquals(0f, animation.perspectiveProgress(0, false));
+
+        animation.skipPerspectiveEase(1);
+        assertEquals(1f, animation.perspectiveProgress(1, true));
+        animation.skipPerspectiveEase(0);
+        assertEquals(0f, animation.perspectiveProgress(0, false));
+    }
+
+    @Test
     void smoothCameraTurnsPerspectiveEasingOff() {
         GuiAnimation animation = new GuiAnimation();
         SettingValues.set(animation, "Perspective Change", true);

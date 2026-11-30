@@ -63,7 +63,7 @@ public abstract class GuiScreenMixin implements WarpedScreen {
         recte$guiworld$scale = 1f;
     }
 
-    @ModifyVariable(method = "handleMouseInput", at = @At(value = "STORE", ordinal = 0), ordinal = 0)
+    @ModifyVariable(method = "handleMouseInput", at = @At(value = "STORE", ordinal = 0), index = 1)
     private int recte$guiworld$mouseX(int x) {
         int y = height - Mouse.getEventY() * height / mc.displayHeight - 1;
         recte$guiworld$mappedY = y;
@@ -75,7 +75,7 @@ public abstract class GuiScreenMixin implements WarpedScreen {
         return (int) Math.floor(point[0]);
     }
 
-    @ModifyVariable(method = "handleMouseInput", at = @At(value = "STORE", ordinal = 0), ordinal = 1)
+    @ModifyVariable(method = "handleMouseInput", at = @At(value = "STORE", ordinal = 0), index = 2)
     private int recte$guiworld$mouseY(int y) {
         return recte$guiworld$warp == null && recte$guiworld$scale == 1f ? y : recte$guiworld$mappedY;
     }

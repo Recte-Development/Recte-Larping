@@ -4,6 +4,7 @@ import cc.recte.Recte;
 import cc.recte.fabric.guiworld.GuiWarps;
 import cc.recte.fabric.guiworld.MenuView;
 import cc.recte.fabric.platform.GuiGraphicsRenderer;
+import cc.recte.module.impl.GuiAnimation;
 import cc.recte.module.impl.Ui3d;
 import cc.recte.module.impl.WorldMenu;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -37,6 +38,10 @@ public abstract class GameRendererMixin {
                 : ui.updateCamera(MenuView.isViewAvailable(), MenuView.isMenuOpen(ui), perspective);
         if (switchTo != Ui3d.KEEP) {
             minecraft.options.setCameraType(CameraType.values()[switchTo]);
+            GuiAnimation animation = GuiAnimation.active();
+            if (animation != null) {
+                animation.skipPerspectiveEase(switchTo);
+            }
         }
     }
 

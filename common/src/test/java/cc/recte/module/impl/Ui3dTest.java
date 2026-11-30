@@ -200,6 +200,24 @@ class Ui3dTest {
         assertTrue(length > 0.5);
     }
 
+    @Test
+    void thePlayerIsLeftOutWhileTheCameraIsInsideItsHead() throws InterruptedException {
+        Ui3d ui = new Ui3d();
+        double[] feet = {0, 64, 0};
+        ui.updateCamera(true, true, FIRST);
+
+        Pose leaving = ui.cameraPose(true, new double[]{0, 65.62, 0}, 0, 0, feet, 1.62, 1.8, 1, 0, Walls.NONE);
+        assertTrue(leaving.distanceTo(0, 65.62, 0) < 0.1);
+        assertTrue(ui.hidesPlayer());
+
+        SettingValues.set(ui, "Transition", 0);
+        ui.updateCamera(true, false, BACK);
+        ui.updateCamera(true, true, BACK);
+        waitOut();
+        ui.cameraPose(true, new double[]{0, 65.62, 0}, 0, 0, feet, 1.62, 1.8, 1, 0, Walls.NONE);
+        assertFalse(ui.hidesPlayer());
+    }
+
     private static double sq(double value) {
         return value * value;
     }
