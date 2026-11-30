@@ -49,5 +49,20 @@ public interface Renderer {
      */
     void rotate(float radians);
 
+    /** Draws an item's icon, with its count and durability bar as vanilla's hotbar shows them, in a size square. */
+    default void item(ItemView item, float x, float y, float size) {
+        throw new UnsupportedOperationException(getClass().getName() + " cannot draw items yet");
+    }
+
+    /** Draws a status effect's icon in a size square. */
+    default void effectIcon(EffectView effect, float x, float y, float size) {
+        throw new UnsupportedOperationException(getClass().getName() + " cannot draw effect icons yet");
+    }
+
+    /** Blurs everything already drawn this frame across the whole screen, as menus blur the world behind them. */
+    default void blurBehind(float radius) {
+        throw new UnsupportedOperationException(getClass().getName() + " cannot blur yet");
+    }
+
     void popTransform();
 }
