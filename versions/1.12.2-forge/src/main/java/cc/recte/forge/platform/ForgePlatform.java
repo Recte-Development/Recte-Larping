@@ -1,7 +1,6 @@
 package cc.recte.forge.platform;
 
 import cc.recte.Recte;
-import cc.recte.font.AtlasFonts;
 import cc.recte.platform.EffectView;
 import cc.recte.platform.Fonts;
 import cc.recte.platform.Input;
@@ -30,7 +29,7 @@ import java.nio.file.Path;
 /** Minecraft 1.12.2 for common code. Create it on the client thread once the game has started loading mods. */
 public final class ForgePlatform implements Platform {
     private final Path configDir = Loader.instance().getConfigDir().toPath().resolve(Recte.MOD_ID);
-    private final Fonts fonts = new AtlasFonts();
+    private final ForgeFonts fonts;
     private final ForgeTextures textures;
     private final ForgeInput input = new ForgeInput();
     private final GuiRenderer renderer = new GuiRenderer();
@@ -42,6 +41,7 @@ public final class ForgePlatform implements Platform {
     public ForgePlatform(Minecraft minecraft, KeyBinding clickGui) {
         this.minecraft = minecraft;
         this.clickGui = clickGui;
+        fonts = new ForgeFonts(minecraft);
         try {
             Files.createDirectories(configDir);
         } catch (IOException e) {
