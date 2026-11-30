@@ -21,6 +21,7 @@
     "module.cosmetic.ElytraLayerMixin",
     "module.cosmetic.LivingEntityRendererAccessor",
     "module.cosmetic.PlayerModelMixin",
+    "module.effects.AttackMixin",
     "module.effects.CombatMixin",
     "module.effects.CorpseMixin",
     "module.effects.EffectBootstrapMixin",
