@@ -51,6 +51,24 @@ class ModeSettingTest {
     }
 
     @Test
+    void oldNamesLoadAsTheOptionTheyBecame() {
+        ModeSetting setting = new ModeSetting("Style", "", "Dot", "Dot", "67", "Tung Tung")
+                .aliasOption("6-7", "67")
+                .aliasOption("Custom Image", "Tung Tung");
+        setting.set("6-7");
+        assertEquals("67", setting.get());
+        setting.set("Custom Image");
+        assertEquals("Tung Tung", setting.get());
+        assertEquals(Arrays.asList("Dot", "67", "Tung Tung"), setting.options());
+    }
+
+    @Test
+    void rejectsAnAliasForAnUnknownOption() {
+        ModeSetting setting = new ModeSetting("Style", "", "Dot", "Dot", "67");
+        assertThrows(IllegalArgumentException.class, () -> setting.aliasOption("6-7", "Six Seven"));
+    }
+
+    @Test
     void rejectsADefaultThatIsNotAnOption() {
         assertThrows(IllegalArgumentException.class, () -> new ModeSetting("Style", "", "Hexagon", "Flat", "Round"));
     }

@@ -67,6 +67,7 @@ public final class TextField extends Widget {
     public void setText(String text) {
         this.text = text.length() > maxLength ? text.substring(0, maxLength) : text;
         caret = anchor = this.text.length();
+        scroll = 0f;
     }
 
     public boolean isFocused() {
