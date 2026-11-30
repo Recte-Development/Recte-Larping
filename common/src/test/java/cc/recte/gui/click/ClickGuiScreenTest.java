@@ -16,12 +16,14 @@ import cc.recte.platform.Texture;
 import cc.recte.platform.Textures;
 import cc.recte.platform.VanillaScreen;
 import cc.recte.setting.ActionSetting;
+import cc.recte.setting.BooleanSetting;
 import cc.recte.setting.TextSetting;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -106,6 +108,26 @@ class ClickGuiScreenTest {
         assertTrue(drawnText.contains("Shown text"));
         assertTrue(drawnText.contains("Refresh images"));
         assertFalse(drawnText.contains("Hidden text"));
+    }
+
+    @Test
+    void aSectionTitleHeadsTheFirstVisibleSettingOfEachSection() throws InterruptedException {
+        ClickGuiScreen screen = open(new Module("Fog", "Thins the fog", Category.VISUALS) {
+            {
+                add(new BooleanSetting("Swing", "", true)).inSection("Main hand");
+                add(new BooleanSetting("Scale", "", true)).inSection("Main hand");
+                add(new BooleanSetting("Tilt", "", true)).inSection("Offhand");
+                add(new BooleanSetting("Spin", "", true)).inSection("Never shown").visibleWhen(() -> false);
+            }
+        });
+        type(screen, "fo");
+        renderFor(screen, 20);
+        screen.mouseClicked((396 + 100) * 0.8f, (186 + 14) * 0.8f, 0);
+        renderFor(screen, SETTLE_MILLIS);
+
+        assertEquals(1, Collections.frequency(drawnText, "Main hand"));
+        assertEquals(1, Collections.frequency(drawnText, "Offhand"));
+        assertFalse(drawnText.contains("Never shown"));
     }
 
     @Test
