@@ -5,6 +5,11 @@
   "refmap": "recte.refmap.json",
   "compatibilityLevel": "JAVA_8",
   "client": [
-    "MinecraftMixin"
+    "MinecraftMixin",
+    "module.player.LayerArmorBaseMixin",
+    "module.player.EntityLivingBaseMixin",
+    "module.player.ItemRendererMixin",
+    "module.player.EntityItemMixin",
+    "module.player.RenderEntityItemMixin"
   ]
 }

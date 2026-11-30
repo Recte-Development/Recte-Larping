@@ -46,9 +46,19 @@ class ModuleSearchTest {
         assertEquals(Arrays.asList("Capes", "Wings", "Custom Sky", "Fog"), names(ClickGuiScreen.search(all, "s")));
     }
 
+    @Test
+    void searchAliasesCountAsNames() {
+        Module hideArmour = new SampleModule("Hide Armour", "Hides worn armour", Category.COSMETICS, "No Armor");
+        List<Module> modules = Arrays.asList(fog, hideArmour);
+
+        assertEquals(Arrays.asList("Hide Armour"), names(ClickGuiScreen.search(modules, "armor")));
+        assertEquals(Arrays.asList("Hide Armour"), names(ClickGuiScreen.search(modules, "no hide")));
+    }
+
     private static final class SampleModule extends Module {
-        SampleModule(String name, String description, Category category) {
+        SampleModule(String name, String description, Category category, String... aliases) {
             super(name, description, category);
+            addSearchAliases(aliases);
         }
     }
 }
