@@ -1,5 +1,6 @@
 package cc.recte.forge.mixin.module.cosmetic;
 
+import cc.recte.forge.cosmetic.BodyShapes;
 import cc.recte.forge.cosmetic.CharacterView;
 import cc.recte.forge.cosmetic.CosmeticHatsLayer;
 import cc.recte.forge.cosmetic.CosmeticKorbloxLayer;
@@ -10,12 +11,17 @@ import net.minecraft.client.model.ModelPlayer;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.entity.RenderPlayer;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(RenderPlayer.class)
 public abstract class RenderPlayerMixin {
+    /** Boobs and Butt adds its parts to this renderer's models the first time a player shows them. */
+    @Unique
+    private boolean recte$cosmetics$shapesInstalled;
+
     @Inject(method = "<init>(Lnet/minecraft/client/renderer/entity/RenderManager;Z)V", at = @At("RETURN"))
     private void recte$cosmetics$addCosmeticLayers(RenderManager renderManager, boolean smallArms, CallbackInfo ci) {
         RenderPlayer renderer = (RenderPlayer) (Object) this;
@@ -45,5 +51,21 @@ public abstract class RenderPlayerMixin {
             model.bipedLeftLeg.showModel = false;
             model.bipedLeftLegwear.showModel = false;
         }
+    }
+
+    /** The model and every layer draw this player between here and the return. */
+    @Inject(method = "doRender(Lnet/minecraft/client/entity/AbstractClientPlayer;DDDFF)V", at = @At("HEAD"))
+    private void recte$cosmetics$beginShapes(AbstractClientPlayer player, double x, double y, double z,
+                                             float entityYaw, float partialTicks, CallbackInfo ci) {
+        if (BodyShapes.begin(player, partialTicks) && !recte$cosmetics$shapesInstalled) {
+            BodyShapes.install((RenderPlayer) (Object) this);
+            recte$cosmetics$shapesInstalled = true;
+        }
+    }
+
+    @Inject(method = "doRender(Lnet/minecraft/client/entity/AbstractClientPlayer;DDDFF)V", at = @At("RETURN"))
+    private void recte$cosmetics$endShapes(AbstractClientPlayer player, double x, double y, double z,
+                                           float entityYaw, float partialTicks, CallbackInfo ci) {
+        BodyShapes.end();
     }
 }

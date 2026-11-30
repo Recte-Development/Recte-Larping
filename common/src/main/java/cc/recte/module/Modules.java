@@ -3,6 +3,7 @@ package cc.recte.module;
 import cc.recte.module.impl.AmbientParticles;
 import cc.recte.module.impl.AstralWeaponTrails;
 import cc.recte.module.impl.BlockOverlay;
+import cc.recte.module.impl.BoobsAndButt;
 import cc.recte.module.impl.Capes;
 import cc.recte.module.impl.CelestialWeather;
 import cc.recte.module.impl.ClickPulse;
@@ -65,6 +66,7 @@ public final class Modules {
         manager.register(new IdleEmote(emotes));
         manager.register(new Pets());
         manager.register(new CryptoPets());
+        manager.register(new BoobsAndButt());
         manager.register(new AstralWeaponTrails());
         manager.register(new CelestialWeather());
         manager.register(new Fog());

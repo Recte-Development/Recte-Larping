@@ -22,6 +22,7 @@
     "module.cosmetic.LayerHeldItemMixin",
     "module.cosmetic.ModelDragonAccessor",
     "module.cosmetic.RenderPlayerMixin",
+    "module.cosmetic.RendererLivingEntityAccessor",
     "module.cosmetic.ThreadDownloadImageDataAccessor",
     "module.effects.AttackMixin",
     "module.effects.CorpseMixin",
