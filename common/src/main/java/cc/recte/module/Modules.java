@@ -8,6 +8,7 @@ import cc.recte.module.impl.CelestialWeather;
 import cc.recte.module.impl.ClickPulse;
 import cc.recte.module.impl.CustomChat;
 import cc.recte.module.impl.CustomCrosshair;
+import cc.recte.module.impl.CustomFov;
 import cc.recte.module.impl.Emotes;
 import cc.recte.module.impl.Fog;
 import cc.recte.module.impl.Hats;
@@ -25,10 +26,13 @@ import cc.recte.module.impl.MotionBlur;
 import cc.recte.module.impl.NoBlockRotation;
 import cc.recte.module.impl.PlayerTrail;
 import cc.recte.module.impl.SmoothCamera;
+import cc.recte.module.impl.StretchedRes;
 import cc.recte.module.impl.SwingAnimation;
 import cc.recte.module.impl.ViewModel;
 import cc.recte.module.impl.WalkStyle;
+import cc.recte.module.impl.Waypoints;
 import cc.recte.module.impl.Wings;
+import cc.recte.module.impl.Zoom;
 
 /** Every module, in each tab's order in the reference client's click GUI. */
 public final class Modules {
@@ -36,13 +40,17 @@ public final class Modules {
     }
 
     public static void registerAll(ModuleManager manager) {
+        manager.register(new Zoom());
         manager.register(new CustomChat());
         manager.register(new MenuBackground());
         manager.register(new BlockOverlay());
         manager.register(new CustomCrosshair());
         manager.register(new Hud());
+        manager.register(new StretchedRes());
         manager.register(new SmoothCamera());
+        manager.register(new Waypoints());
         manager.register(new MapArt());
+        manager.register(new CustomFov());
         manager.register(new SwingAnimation());
         manager.register(new ViewModel());
         manager.register(new PlayerTrail());
