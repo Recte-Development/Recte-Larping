@@ -4,6 +4,7 @@ import cc.recte.gui.UiScreen;
 import cc.recte.module.Module;
 import cc.recte.module.ModuleManager;
 import cc.recte.module.Modules;
+import cc.recte.platform.Fonts;
 import cc.recte.platform.Keys;
 import cc.recte.platform.Platform;
 import cc.recte.platform.Renderer;
@@ -55,6 +56,10 @@ public final class Recte {
         }
     }
 
+    /** Mouse button press or release while no screen is open. Buttons: 0 left, 1 right, 2 middle. */
+    public static void onMouseButton(int button, boolean pressed) {
+    }
+
     /** Every frame while the in-game HUD is drawn (not while it is hidden with F1). */
     public static void onHudRender(Renderer renderer, float partialTicks, int width, int height) {
     }
@@ -71,10 +76,11 @@ public final class Recte {
 
     /**
      * Draws the loading screen while the game starts. May run before {@link #init} and on Forge's splash thread,
-     * so it uses only its arguments: the platform passes the logo it loaded in the current GL context.
+     * so it uses only its arguments: the platform passes fonts and the logo it loaded in the current GL context.
      * Progress runs from 0 to 1.
      */
-    public static void renderLoadingScreen(Renderer renderer, Texture logo, int width, int height, float progress) {
+    public static void renderLoadingScreen(Renderer renderer, Fonts fonts, Texture logo, int width, int height,
+                                           float progress) {
     }
 
     /** The game is closing. */

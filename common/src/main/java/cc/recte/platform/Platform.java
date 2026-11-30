@@ -17,4 +17,7 @@ public interface Platform {
     Input input();
 
     ScreenBridge screens();
+
+    /** Frames rendered in the last second, as Minecraft counts them. */
+    int fps();
 }
