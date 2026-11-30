@@ -264,6 +264,22 @@ public final class ForgeEffectWorld implements EffectWorld {
             case BIG_FALL:
                 name = "game.player.hurt.fall.big";
                 break;
+            case NOTE_CHIME:
+                name = "note.pling";
+                break;
+            case NOTE_BASS:
+            case NOTE_DIDGERIDOO:
+                name = "note.bass";
+                break;
+            case ORB_PICKUP:
+                name = "random.orb";
+                break;
+            case MACE_SMASH:
+                name = "mob.zombie.woodbreak";
+                break;
+            case VILLAGER_NO:
+                name = "mob.villager.no";
+                break;
             default:
                 name = "dig.glass";
                 break;

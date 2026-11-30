@@ -105,7 +105,7 @@ class KillFxTest {
     @Test
     void everyStylePlaysToItsEndWithSoundCues() {
         for (String style : new String[] {"Execution", "Singularity", "Soul Pyre", "Star of David", "Tung Tung",
-                "Tung Tung Floss", "Sakura", "Shatter"}) {
+                "Tung Tung Floss", "Sakura", "Shatter", "Rug Pull"}) {
             KillFx fresh = new KillFx();
             TestWorld.<ModeSetting>setting(fresh, "Style").set(style);
             world.sounds.clear();

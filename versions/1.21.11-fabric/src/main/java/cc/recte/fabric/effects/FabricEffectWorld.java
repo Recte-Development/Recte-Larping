@@ -228,6 +228,12 @@ public final class FabricEffectWorld implements EffectWorld {
             case ANVIL_LAND -> SoundEvents.ANVIL_LAND;
             case ATTACK_SWEEP -> SoundEvents.PLAYER_ATTACK_SWEEP;
             case BIG_FALL -> SoundEvents.PLAYER_BIG_FALL;
+            case NOTE_CHIME -> SoundEvents.NOTE_BLOCK_CHIME.value();
+            case NOTE_BASS -> SoundEvents.NOTE_BLOCK_BASS.value();
+            case NOTE_DIDGERIDOO -> SoundEvents.NOTE_BLOCK_DIDGERIDOO.value();
+            case ORB_PICKUP -> SoundEvents.EXPERIENCE_ORB_PICKUP;
+            case MACE_SMASH -> SoundEvents.MACE_SMASH_GROUND_HEAVY;
+            case VILLAGER_NO -> SoundEvents.VILLAGER_NO;
         };
         level.playLocalSound(x, y, z, event, SoundSource.PLAYERS, volume, pitch, false);
     }

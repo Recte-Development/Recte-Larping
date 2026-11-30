@@ -491,7 +491,7 @@ public final class HitParticles {
     }
 
     /** The tumbling shard of the Heavy preset: an elongated octahedron, its faces shaded by a fixed light. */
-    static final class Crystal {
+    public static final class Crystal {
         private static final double[] VERTICES = {0, 1.15, 0, 0, -0.8, 0, -0.5, 0, 0, 0, 0, -0.32, 0.6, 0.1, 0, 0, 0, 0.4};
         private static final int[][] FACES = {{0, 3, 2}, {0, 4, 3}, {0, 5, 4}, {0, 2, 5},
                 {1, 2, 3}, {1, 3, 4}, {1, 4, 5}, {1, 5, 2}};
@@ -531,8 +531,9 @@ public final class HitParticles {
             }
         }
 
-        static void draw(Mesh mesh, Mesh.Layer layer, double[] scratch, double x, double y, double z, double size,
-                         double yaw, double pitch, double bank, int argb) {
+        /** Draws the crystal centered on the point; {@code scratch} holds at least 18 values. */
+        public static void draw(Mesh mesh, Mesh.Layer layer, double[] scratch, double x, double y, double z,
+                                double size, double yaw, double pitch, double bank, int argb) {
             place(scratch, size, yaw, pitch, bank);
             for (int[] face : FACES) {
                 int a = face[0] * 3;
@@ -565,7 +566,7 @@ public final class HitParticles {
      * The Cash preset's bill: a thin slab in five strips with a gentle wave, the front and back of the bill on its
      * faces and plain paper on its edges.
      */
-    static final class Bill {
+    public static final class Bill {
         static final int STRIPS = 5;
         /** Half height over half length, from the bill art's 512x216 texels. */
         static final double HALF_HEIGHT = 0.421875;
@@ -627,8 +628,9 @@ public final class HitParticles {
             }
         }
 
-        static void draw(Mesh mesh, Mesh.Layer layer, double[] scratch, double x, double y, double z, double size,
-                         double yaw, double pitch, double bank, double wave, int argb) {
+        /** Draws the bill centered on the point; {@code scratch} holds at least 60 values. */
+        public static void draw(Mesh mesh, Mesh.Layer layer, double[] scratch, double x, double y, double z,
+                                double size, double yaw, double pitch, double bank, double wave, int argb) {
             place(scratch, size, yaw, pitch, bank, wave);
             for (int face = 0; face < FACES.length; face++) {
                 int[] corners = FACES[face];

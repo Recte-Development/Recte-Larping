@@ -147,6 +147,12 @@ public abstract class Finisher {
 
     /** As {@link #burst(Paint, float, double, double, double, int, float)}, at {@code strength} times the opacity. */
     final void burst(Paint p, float tau, double x, double y, double z, int count, float speed, float strength) {
+        burst(p, tau, x, y, z, count, speed, strength, primary, secondary);
+    }
+
+    /** As {@link #burst(Paint, float, double, double, double, int, float, float)}, in two colors of its own. */
+    final void burst(Paint p, float tau, double x, double y, double z, int count, float speed, float strength,
+                     int tail, int head) {
         if (tau < 0f || tau > 1.2f) {
             return;
         }
@@ -159,8 +165,9 @@ public abstract class Finisher {
             double px = x + dx * tau;
             double py = y + dy * tau - 0.9f * tau * tau;
             double pz = z + dz * tau;
-            p.beam(px - 0.06f * dx, py - 0.06f * dy, pz - 0.06f * dz, px, py, pz, 0.022f, 0.022f, alpha, alpha);
-            p.spark(px, py, pz, 0.027f, theta, Colors.scaleAlpha(secondary, alpha));
+            p.beam(px - 0.06f * dx, py - 0.06f * dy, pz - 0.06f * dz, px, py, pz, 0.022f, 0.022f, alpha, alpha,
+                    tail, head);
+            p.spark(px, py, pz, 0.027f, theta, Colors.scaleAlpha(head, alpha));
         }
     }
 
@@ -265,17 +272,26 @@ public abstract class Finisher {
         /** An energy beam: a strip blending the two colors, and a white-hot core a third as wide. */
         void beam(double ax, double ay, double az, double bx, double by, double bz,
                   float widthA, float widthB, float alphaA, float alphaB) {
+            beam(ax, ay, az, bx, by, bz, widthA, widthB, alphaA, alphaB, primary, secondary);
+        }
+
+        /**
+         * As {@link #beam(double, double, double, double, double, double, float, float, float, float)}, from one
+         * color at the start to another at the end.
+         */
+        void beam(double ax, double ay, double az, double bx, double by, double bz,
+                  float widthA, float widthB, float alphaA, float alphaB, int colorA, int colorB) {
             if (alphaA <= 0.001f && alphaB <= 0.001f) {
                 return;
             }
             rib(ax, ay, az, bx, by, bz, widthA, widthB,
-                    Colors.scaleAlpha(primary, 0.5f * alphaA), Colors.scaleAlpha(secondary, 0.5f * alphaB));
-            int core = Colors.lerp(primary, Colors.WHITE, 0.75f);
+                    Colors.scaleAlpha(colorA, 0.5f * alphaA), Colors.scaleAlpha(colorB, 0.5f * alphaB));
+            int core = Colors.lerp(colorA, Colors.WHITE, 0.75f);
             rib(ax, ay, az, bx, by, bz, 0.3f * widthA, 0.3f * widthB,
                     Colors.scaleAlpha(core, alphaA), Colors.scaleAlpha(Colors.WHITE, alphaB));
             if (bloom) {
                 rib(ax, ay, az, bx, by, bz, 2.5f * widthA, 2.5f * widthB,
-                        Colors.scaleAlpha(primary, 0.12f * alphaA), Colors.scaleAlpha(secondary, 0.12f * alphaB));
+                        Colors.scaleAlpha(colorA, 0.12f * alphaA), Colors.scaleAlpha(colorB, 0.12f * alphaB));
             }
         }
 

@@ -269,6 +269,22 @@ public final class ForgeEffectWorld implements EffectWorld {
             case BIG_FALL:
                 name = SoundEvents.ENTITY_PLAYER_BIG_FALL;
                 break;
+            case NOTE_CHIME:
+                name = SoundEvents.BLOCK_NOTE_CHIME;
+                break;
+            case NOTE_BASS:
+            case NOTE_DIDGERIDOO:
+                name = SoundEvents.BLOCK_NOTE_BASS;
+                break;
+            case ORB_PICKUP:
+                name = SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP;
+                break;
+            case MACE_SMASH:
+                name = SoundEvents.ENTITY_ZOMBIE_BREAK_DOOR_WOOD;
+                break;
+            case VILLAGER_NO:
+                name = SoundEvents.ENTITY_VILLAGER_NO;
+                break;
             default:
                 name = SoundEvents.BLOCK_GLASS_BREAK;
                 break;

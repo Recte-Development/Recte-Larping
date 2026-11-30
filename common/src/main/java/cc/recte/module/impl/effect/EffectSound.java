@@ -17,5 +17,11 @@ public enum EffectSound {
     IRON_GOLEM_ATTACK,
     ANVIL_LAND,
     ATTACK_SWEEP,
-    BIG_FALL
+    BIG_FALL,
+    NOTE_CHIME,
+    NOTE_BASS,
+    NOTE_DIDGERIDOO,
+    ORB_PICKUP,
+    MACE_SMASH,
+    VILLAGER_NO
 }

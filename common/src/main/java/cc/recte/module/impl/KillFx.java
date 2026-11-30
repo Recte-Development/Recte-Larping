@@ -10,6 +10,7 @@ import cc.recte.module.impl.effect.Mesh;
 import cc.recte.module.impl.effect.PlayerState;
 import cc.recte.module.impl.effect.finisher.Execution;
 import cc.recte.module.impl.effect.finisher.Finisher;
+import cc.recte.module.impl.effect.finisher.RugPull;
 import cc.recte.module.impl.effect.finisher.Sakura;
 import cc.recte.module.impl.effect.finisher.Shatter;
 import cc.recte.module.impl.effect.finisher.Singularity;
@@ -34,7 +35,7 @@ import java.util.Map;
  */
 public final class KillFx extends EffectModule {
     private static final String[] STYLES = {"Execution", "Singularity", "Soul Pyre", "Star of David", "Tung Tung",
-            "Tung Tung Floss", "Sakura", "Shatter"};
+            "Tung Tung Floss", "Sakura", "Shatter", "Rug Pull"};
     private static final float CLAIM_SECONDS = 3f;
     private static final float CONFIRMED_SECONDS = 12f;
     private static final int MAX_TRACKED = 64;
@@ -43,7 +44,7 @@ public final class KillFx extends EffectModule {
 
     private final ModeSetting style = add(new ModeSetting("Style", "Choose a finisher or vary each kill", "Random",
             "Random", "Execution", "Singularity", "Soul Pyre", "Star of David", "Tung Tung", "Tung Tung Floss",
-            "Sakura", "Shatter"));
+            "Sakura", "Shatter", "Rug Pull"));
     private final ModeSetting colors = add(new ModeSetting("Colors", "Authored palettes, your theme or custom colors",
             "Style", "Style", "Theme", "Custom"));
     private final ColorSetting primaryColor = add(new ColorSetting("Primary Color", "Main energy color", 0xFF65DCFF));
@@ -96,6 +97,10 @@ public final class KillFx extends EffectModule {
         } else if (name.equals("Shatter")) {
             return "Frost climbs the frozen victim and cracks of light spread before the body shatters into ice "
                     + "shards and tumbling pieces that melt away.";
+        } else if (name.equals("Rug Pull")) {
+            return "A trading chart pumps from $0 to $1,000 beside the victim, then a red candle crashes through the "
+                    + "floor, the rug is yanked away and the profit drops to -$67,000 while a headline falls from the "
+                    + "sky and floats in front of the chart.";
         }
         return "Varies between all finishers without repeating the last animation.";
     }
@@ -246,7 +251,12 @@ public final class KillFx extends EffectModule {
         if (name.equals("Sakura")) {
             return new Sakura(victimId, avatar, seed, own ? Sakura.PRIMARY : primary, own ? Sakura.SECONDARY : secondary);
         }
-        return new Shatter(victimId, avatar, seed, own ? Shatter.PRIMARY : primary, own ? Shatter.SECONDARY : secondary);
+        if (name.equals("Shatter")) {
+            return new Shatter(victimId, avatar, seed, own ? Shatter.PRIMARY : primary,
+                    own ? Shatter.SECONDARY : secondary);
+        }
+        return new RugPull(victimId, avatar, seed, own ? RugPull.PRIMARY : primary,
+                own ? RugPull.SECONDARY : secondary);
     }
 
     @Override
