@@ -33,6 +33,14 @@ public final class GuiGraphicsRenderer implements Renderer {
         batch.flush();
     }
 
+    /**
+     * The frame's graphics, for a caller that submits its own GUI elements. Call {@link #flush} first, so they land
+     * after what was drawn so far.
+     */
+    public GuiGraphics graphics() {
+        return graphics;
+    }
+
     /** True while no call so far has drawn anything visible. */
     public boolean isBlank() {
         return !batch.isUsed();
