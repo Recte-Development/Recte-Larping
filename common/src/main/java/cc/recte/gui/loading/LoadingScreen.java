@@ -11,8 +11,8 @@ import cc.recte.platform.Texture;
 import cc.recte.theme.Colors;
 
 /**
- * The reference's startup intro: on black, the logo fades and grows in over a soft glow while the name types
- * itself out beneath it. When loading is done (progress 1) and the name is complete, the logo and name fade out,
+ * The reference's startup intro: on black, the logo fades in, growing and turning once as it settles, over a soft
+ * glow while the name types itself out beneath it. When loading is done (progress 1) and the name is complete, the logo and name fade out,
  * then the black, and the intro draws nothing from then on. It may run before {@code Recte.init} and on Forge's
  * splash thread, so it uses only its arguments and its own clock.
  */
@@ -47,7 +47,8 @@ public final class LoadingScreen {
         }
         long elapsed = timing.elapsedMillis;
         double logoAlpha = Easing.SMOOTHSTEP.apply(elapsed / 450.0);
-        double logoScale = 0.82 + 0.18 * Easing.CUBIC_OUT.apply(elapsed / 900.0);
+        double settle = Easing.CUBIC_OUT.apply(elapsed / 900.0);
+        double logoScale = 0.82 + 0.18 * settle;
 
         int logoSize = Math.max(12, Math.min(104, Math.min(height / 5, width / 3)));
         int titleWidth = Math.max(1, Math.min(256, width - 32));
@@ -62,8 +63,12 @@ public final class LoadingScreen {
                 Colors.withAlpha(0xFFEAF2FF, 0.2 * brand * logoAlpha), 24,
                 distance -> Math.exp(-Math.pow(distance / 0.3, 1.4)));
         float shownSize = (float) (logoSize * logoScale);
-        canvas.texture(logo, logoCenterX - shownSize / 2f, logoCenterY - shownSize / 2f, shownSize, shownSize,
+        canvas.pushTransform();
+        canvas.translate(logoCenterX, logoCenterY);
+        canvas.rotate((float) (-2.0 * Math.PI * (1.0 - settle)));
+        canvas.texture(logo, -shownSize / 2f, -shownSize / 2f, shownSize, shownSize,
                 Colors.withAlpha(0xFFFFFFFF, brand * logoAlpha));
+        canvas.popTransform();
 
         int characters = charactersShown(elapsed);
         if (characters > 0) {
