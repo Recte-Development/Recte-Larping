@@ -29,8 +29,10 @@ public final class GuiRenderer extends GlRenderer {
     private static final int COLORED_STRIDE = 12;
     private static final int TEXTURED_STRIDE = 20;
     private static final boolean LITTLE_ENDIAN = ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN;
-    /** The depth RenderItem centers GUI items at, in front of the screen's plane, while its zLevel is 0. */
-    private static final float ITEM_DEPTH = 100;
+    /**
+     * The depth renderItemAndEffectIntoGUI centers items at while RenderItem's zLevel is 0: 100, plus the 50 it adds.
+     */
+    private static final float ITEM_DEPTH = 150;
     private final VanillaTexture statusIcons = new VanillaTexture(Minecraft.getMinecraft().getTextureManager(),
             GuiContainer.INVENTORY_BACKGROUND, 256, 256);
     private final FloatBuffer matrix = BufferUtils.createFloatBuffer(16);
@@ -89,14 +91,21 @@ public final class GuiRenderer extends GlRenderer {
         Minecraft minecraft = Minecraft.getMinecraft();
         ItemStack stack = ((ForgeItemView) item).stack();
         RenderItem renderItem = minecraft.getRenderItem();
+        float scale = size / 16;
         // GlStateManager keeps its depth state private, and the overlays below turn depth testing on regardless.
         boolean depthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         GlStateManager.enableDepth();
         RenderHelper.enableGUIStandardItemLighting();
         GlStateManager.pushMatrix();
-        transformMatrix(matrix, x, y, size / 16, ITEM_DEPTH);
+        transformMatrix(matrix, x, y, scale, ITEM_DEPTH);
         GlStateManager.multMatrix(matrix);
         renderItem.renderItemAndEffectIntoGUI(minecraft.player, stack, 0, 0);
+        GlStateManager.popMatrix();
+        // The count, durability bar and cooldown are flat and drawn without depth testing; around depth 0 no size
+        // moves them out of the GUI's depth range.
+        GlStateManager.pushMatrix();
+        transformMatrix(matrix, x, y, scale, 0);
+        GlStateManager.multMatrix(matrix);
         renderItem.renderItemOverlays(minecraft.fontRenderer, stack, 0, 0);
         GlStateManager.popMatrix();
         RenderHelper.disableStandardItemLighting();
