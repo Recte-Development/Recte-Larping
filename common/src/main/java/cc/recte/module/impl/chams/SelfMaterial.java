@@ -76,6 +76,8 @@ public enum SelfMaterial {
                     .append("in vec3 Position;\nin vec4 Color;\nin vec2 UV0;\nin ivec2 UV1;\nin ivec2 UV2;\n")
                     .append("in vec3 Normal;\n")
                     .append("#define VARYING out\n#define MODEL_VIEW ModelViewMat\n#define POSITION Position\n")
+                    // Vanilla's order, so a copy drawn over a vanilla model lands on exactly its depth.
+                    .append("#define CLIP_POSITION (ProjMat * ModelViewMat * vec4(Position, 1.0))\n")
                     .append("#define TEXCOORD UV0\n")
                     // Entity vertices are already in world axes around the camera.
                     .append("#define VIEW_NORMAL (mat3(ModelViewMat) * Normal)\n#define WORLD_NORMAL Normal\n")
@@ -89,7 +91,8 @@ public enum SelfMaterial {
         } else {
             source.append(legacyUniforms())
                     .append("#define VARYING varying\n#define MODEL_VIEW gl_ModelViewMatrix\n")
-                    .append("#define ProjMat gl_ProjectionMatrix\n#define POSITION gl_Vertex.xyz\n")
+                    // Invariant with fixed function, so a copy drawn over a vanilla model lands on exactly its depth.
+                    .append("#define CLIP_POSITION ftransform()\n#define POSITION gl_Vertex.xyz\n")
                     .append("#define TEXCOORD gl_MultiTexCoord0.xy\n#define VIEW_NORMAL (gl_NormalMatrix * gl_Normal)\n")
                     .append("#define WORLD_NORMAL toWorld(viewNormal)\n")
                     .append(tintsVertexColor

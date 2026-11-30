@@ -14,7 +14,7 @@ VARYING vec2 faceCoord;
 
 void main() {
     vec4 view = MODEL_VIEW * vec4(POSITION, 1.0);
-    gl_Position = ProjMat * view;
+    gl_Position = CLIP_POSITION;
     viewPosition = view.xyz;
     viewNormal = normalize(VIEW_NORMAL);
     // Two fixed lights in world axes, so the shading stays put as the camera turns.
