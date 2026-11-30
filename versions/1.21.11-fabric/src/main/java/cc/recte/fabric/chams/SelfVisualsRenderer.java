@@ -84,9 +84,9 @@ public final class SelfVisualsRenderer {
             "chams/selfvisuals_comets");
     private static final RenderPipeline HALO = ScreenPipelines.create(ScreenShader.SELF_HALO,
             BlendFunction.TRANSLUCENT, "");
-    private static final RenderPipeline BLUR = ScreenPipelines.create(ScreenShader.SELF_BLUR, null, "");
+    private static final RenderPipeline BLUR = ScreenPipelines.create(ScreenShader.BLOOM_BLUR, null, "");
     private static final RenderPipeline REFRACTION = ScreenPipelines.create(ScreenShader.SELF_REFRACTION, null, "");
-    private static final RenderPipeline BLOOM = ScreenPipelines.create(ScreenShader.SELF_BLOOM,
+    private static final RenderPipeline BLOOM = ScreenPipelines.create(ScreenShader.BLOOM,
             BlendFunction.ADDITIVE, "");
     private static final RenderPipeline COMETS = RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(Recte.MOD_ID, "pipeline/selfvisuals_comets"))
@@ -295,20 +295,20 @@ public final class SelfVisualsRenderer {
             drawComets(bloom.getColorTextureView(), bloom.getDepthTextureView());
         }
         blur(encoder, bloom.getColorTextureView());
-        ScreenPipelines.write(encoder, bloomParameters, SelfVisuals.bloomParameters(SCREEN), 4);
-        ScreenPipelines.draw(encoder, "Recte self glow", main.getColorTextureView(), BLOOM, ScreenShader.SELF_BLOOM,
+        ScreenPipelines.write(encoder, bloomParameters, ScreenShader.bloomStrength(SCREEN), 4);
+        ScreenPipelines.draw(encoder, "Recte self glow", main.getColorTextureView(), BLOOM, ScreenShader.BLOOM,
                 bloomParameters, pong.getColorTextureView());
     }
 
     /** One Gaussian pass across and one down, at half resolution, into {@link #pong}. */
     private static void blur(CommandEncoder encoder, GpuTextureView source) {
         ScreenPipelines.write(encoder, blurParameters,
-                SelfVisuals.blurParameters(SCREEN, true, ping.width, ping.height), 4);
-        ScreenPipelines.draw(encoder, "Recte self blur", ping.getColorTextureView(), BLUR, ScreenShader.SELF_BLUR,
+                ScreenShader.blurStep(SCREEN, true, ping.width, ping.height), 4);
+        ScreenPipelines.draw(encoder, "Recte self blur", ping.getColorTextureView(), BLUR, ScreenShader.BLOOM_BLUR,
                 blurParameters, source);
         ScreenPipelines.write(encoder, blurParameters,
-                SelfVisuals.blurParameters(SCREEN, false, pong.width, pong.height), 4);
-        ScreenPipelines.draw(encoder, "Recte self blur", pong.getColorTextureView(), BLUR, ScreenShader.SELF_BLUR,
+                ScreenShader.blurStep(SCREEN, false, pong.width, pong.height), 4);
+        ScreenPipelines.draw(encoder, "Recte self blur", pong.getColorTextureView(), BLUR, ScreenShader.BLOOM_BLUR,
                 blurParameters, ping.getColorTextureView());
     }
 
@@ -535,11 +535,11 @@ public final class SelfVisualsRenderer {
             haloParameters = ScreenPipelines.parameterBuffer("Recte self outline parameters",
                     ScreenShader.Parameters.SELF_HALO);
             blurParameters = ScreenPipelines.parameterBuffer("Recte self blur parameters",
-                    ScreenShader.Parameters.SELF_BLUR);
+                    ScreenShader.Parameters.BLOOM_BLUR);
             refractionParameters = ScreenPipelines.parameterBuffer("Recte self refraction parameters",
                     ScreenShader.Parameters.SELF_REFRACTION);
             bloomParameters = ScreenPipelines.parameterBuffer("Recte self glow parameters",
-                    ScreenShader.Parameters.SELF_BLOOM);
+                    ScreenShader.Parameters.BLOOM);
         } else if (mask.width != main.width || mask.height != main.height) {
             mask.resize(main.width, main.height);
             glass.resize(main.width, main.height);

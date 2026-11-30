@@ -23,10 +23,10 @@ public enum ScreenShader {
     ECHO("echo", Parameters.ECHO, "Hand", "Scene", "History", "HandDepth"),
     ECHO_FLAME("echo_flame", Parameters.ECHO, "Hand", "Scene", "History", "HandDepth"),
     SELF_HALO("selfvisuals_halo", Parameters.SELF_HALO, "Source", "Mask"),
-    SELF_BLUR("selfvisuals_blur", Parameters.SELF_BLUR, "Source"),
+    BLOOM_BLUR("bloom_blur", Parameters.BLOOM_BLUR, "Source"),
     SELF_REFRACTION("selfvisuals_refraction", Parameters.SELF_REFRACTION, "Source", "Mask", "SceneDepth",
             "GlassDepth"),
-    SELF_BLOOM("selfvisuals_bloom", Parameters.SELF_BLOOM, "Source");
+    BLOOM("bloom", Parameters.BLOOM, "Source");
 
     private final String file;
     private final Parameters parameters;
@@ -83,6 +83,24 @@ public enum ScreenShader {
         out[offset + 3] = (argb >>> 24) / 255f;
     }
 
+    /** Fills {@code BloomBlurParameters} for one axis of a blur into a target of the given size. */
+    public static float[] blurStep(float[] out, boolean horizontal, int width, int height) {
+        out[0] = horizontal ? 1f / width : 0;
+        out[1] = horizontal ? 0 : 1f / height;
+        out[2] = 0;
+        out[3] = 0;
+        return out;
+    }
+
+    /** Fills {@code BloomParameters}: the glow is added at 55 %. */
+    public static float[] bloomStrength(float[] out) {
+        out[0] = 0.55f;
+        out[1] = 0;
+        out[2] = 0;
+        out[3] = 0;
+        return out;
+    }
+
     static String read(String path) {
         try (InputStream in = ScreenShader.class.getResourceAsStream(path)) {
             if (in == null) {
@@ -105,9 +123,9 @@ public enum ScreenShader {
         ECHO("EchoParameters", "ResolutionStrengthRadius", "TrailLagCompositeTime", "CameraShiftOuter",
                 "MaterialColor", "FlameMotion", "FlameShape"),
         SELF_HALO("SelfHaloParameters", "HaloColor", "HaloShape"),
-        SELF_BLUR("SelfBlurParameters", "BlurStep"),
+        BLOOM_BLUR("BloomBlurParameters", "BlurStep"),
         SELF_REFRACTION("SelfRefractionParameters", "Displacement"),
-        SELF_BLOOM("SelfBloomParameters", "BloomStrength");
+        BLOOM("BloomParameters", "BloomStrength");
 
         public final String blockName;
         public final List<String> fields;

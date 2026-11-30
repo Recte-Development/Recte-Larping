@@ -1,4 +1,4 @@
-// SelfVisuals bloom: the blurred glow, added onto the frame. BloomStrength.x scales it.
+// Bloom: the blurred glow, added onto the frame. BloomStrength.x scales it.
 uniform sampler2D Source;
 
 void main() {

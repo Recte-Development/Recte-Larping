@@ -25,7 +25,7 @@ import java.util.List;
  * the body, and the Comets style sends three comets around the player. Versions draw the body, and the armor, cape
  * and held items the settings name, with {@link #material()} and {@link #materialParameters}; the outline with
  * {@link ScreenShader#SELF_HALO}, Liquid Glass's refraction with {@link ScreenShader#SELF_REFRACTION}, the glow
- * with {@link ScreenShader#SELF_BLUR} and {@link ScreenShader#SELF_BLOOM}, and the comets from {@link #drawComets}.
+ * with {@link ScreenShader#BLOOM_BLUR} and {@link ScreenShader#BLOOM}, and the comets from {@link #drawComets}.
  */
 public final class SelfVisuals extends Module {
     private static final List<String> CHAMS_STYLES = Arrays.asList("Solid", "Glow", "Metallic", "Camo", "Marble",
@@ -397,24 +397,6 @@ public final class SelfVisuals extends Module {
         float pixels = (float) Math.max(0, Math.min(24, refractionStrength.get()));
         out[0] = pixels / width;
         out[1] = pixels / height;
-        out[2] = 0;
-        out[3] = 0;
-        return out;
-    }
-
-    /** Fills {@code SelfBlurParameters} for one axis of a blur into a target of the given size. */
-    public static float[] blurParameters(float[] out, boolean horizontal, int width, int height) {
-        out[0] = horizontal ? 1f / width : 0;
-        out[1] = horizontal ? 0 : 1f / height;
-        out[2] = 0;
-        out[3] = 0;
-        return out;
-    }
-
-    /** Fills {@code SelfBloomParameters}: the glow is added at 55 %. */
-    public static float[] bloomParameters(float[] out) {
-        out[0] = 0.55f;
-        out[1] = 0;
         out[2] = 0;
         out[3] = 0;
         return out;

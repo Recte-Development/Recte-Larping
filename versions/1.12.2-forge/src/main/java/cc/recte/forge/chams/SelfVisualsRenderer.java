@@ -40,8 +40,8 @@ public final class SelfVisualsRenderer {
     private static final String SHADER_FAILED = "Its shaders did not build on this graphics driver; see the log";
     private static final int ATTRIBUTES = GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT
             | GL11.GL_TEXTURE_BIT | GL11.GL_VIEWPORT_BIT | GL11.GL_CURRENT_BIT | GL11.GL_LIGHTING_BIT;
-    private static final ScreenShader[] PASSES = {ScreenShader.SELF_HALO, ScreenShader.SELF_BLUR,
-            ScreenShader.SELF_REFRACTION, ScreenShader.SELF_BLOOM};
+    private static final ScreenShader[] PASSES = {ScreenShader.SELF_HALO, ScreenShader.BLOOM_BLUR,
+            ScreenShader.SELF_REFRACTION, ScreenShader.BLOOM};
 
     private static final float[] PARAMETERS = new float[16];
     private static final float[] SCREEN = new float[8];
@@ -559,18 +559,18 @@ public final class SelfVisualsRenderer {
         main.bindFramebuffer(true);
         GL11.glEnable(GL11.GL_BLEND);
         GL11.glBlendFunc(GL11.GL_ONE, GL11.GL_ONE);
-        ScreenPrograms.draw(ScreenPrograms.get(ScreenShader.SELF_BLOOM), SelfVisuals.bloomParameters(SCREEN),
+        ScreenPrograms.draw(ScreenPrograms.get(ScreenShader.BLOOM), ScreenShader.bloomStrength(SCREEN),
                 pong.framebufferTexture);
     }
 
     /** One Gaussian pass across and one down, at half resolution, into {@link #pong}. */
     private static void blur(int source) {
-        ScreenPrograms.Program program = ScreenPrograms.get(ScreenShader.SELF_BLUR);
+        ScreenPrograms.Program program = ScreenPrograms.get(ScreenShader.BLOOM_BLUR);
         ping.bindFramebuffer(true);
-        ScreenPrograms.draw(program, SelfVisuals.blurParameters(SCREEN, true, ping.framebufferWidth,
+        ScreenPrograms.draw(program, ScreenShader.blurStep(SCREEN, true, ping.framebufferWidth,
                 ping.framebufferHeight), source);
         pong.bindFramebuffer(true);
-        ScreenPrograms.draw(program, SelfVisuals.blurParameters(SCREEN, false, pong.framebufferWidth,
+        ScreenPrograms.draw(program, ScreenShader.blurStep(SCREEN, false, pong.framebufferWidth,
                 pong.framebufferHeight), ping.framebufferTexture);
     }
 
