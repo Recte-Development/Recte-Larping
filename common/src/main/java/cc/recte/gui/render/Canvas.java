@@ -15,7 +15,7 @@ import java.util.List;
  * screen pixels and ignore transforms; here a clip uses the same coordinates as the drawing around it.
  */
 public final class Canvas implements Renderer {
-    private static final String ELLIPSIS = "…";
+    private static final String ELLIPSIS = "\u2026";
     private static final int MAX_DEPTH = 16;
 
     private final Renderer target;
@@ -29,6 +29,9 @@ public final class Canvas implements Renderer {
     private float scaleY = 1f;
     private float offsetX;
     private float offsetY;
+    // Translation and scale stop describing the mapping to the screen once anything rotates, so clips are refused.
+    private final boolean[] rotatedStack = new boolean[MAX_DEPTH];
+    private boolean rotated;
 
     public Canvas(Renderer target, Fonts fonts) {
         this.target = target;
@@ -111,9 +114,15 @@ public final class Canvas implements Renderer {
         text(font, text, x, y, argb);
     }
 
-    /** The clip rectangle is in current local coordinates. */
+    /**
+     * The clip rectangle is in current local coordinates. Clips stay axis-aligned, so pushing one inside a rotated
+     * transform throws {@link IllegalStateException}: clip first, then rotate.
+     */
     @Override
     public void pushClip(float x, float y, float width, float height) {
+        if (rotated) {
+            throw new IllegalStateException("Cannot clip inside a rotated transform; push the clip before rotating");
+        }
         target.pushClip(offsetX + x * scaleX, offsetY + y * scaleY, width * scaleX, height * scaleY);
     }
 
@@ -124,6 +133,7 @@ public final class Canvas implements Renderer {
 
     @Override
     public void pushTransform() {
+        rotatedStack[transformDepth] = rotated;
         int base = transformDepth++ * 4;
         transformStack[base] = scaleX;
         transformStack[base + 1] = scaleY;
@@ -146,8 +156,16 @@ public final class Canvas implements Renderer {
         target.scale(x, y);
     }
 
+    /** Clockwise on screen around the current origin, until the enclosing {@link #popTransform}. */
+    @Override
+    public void rotate(float radians) {
+        rotated = true;
+        target.rotate(radians);
+    }
+
     @Override
     public void popTransform() {
+        rotated = rotatedStack[transformDepth - 1];
         int base = --transformDepth * 4;
         scaleX = transformStack[base];
         scaleY = transformStack[base + 1];

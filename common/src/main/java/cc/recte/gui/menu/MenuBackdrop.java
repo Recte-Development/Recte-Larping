@@ -2,13 +2,15 @@ package cc.recte.gui.menu;
 
 import cc.recte.Recte;
 import cc.recte.gui.render.Canvas;
+import cc.recte.module.impl.MenuBackground;
 import cc.recte.platform.Texture;
 import cc.recte.theme.Colors;
 
 /**
- * The reference's menu background: a near-black fill, a band of six lit monochrome folds waving down each side,
- * and the logo drifting down through the bands in up to eighteen faint copies. The reference draws each fold as
- * one smooth polygon strip; here each of its 96 slices is a few horizontal gradients with a soft outer edge.
+ * The reference's menu background: a near-black fill, the Menu Background module's image if it has one, a band
+ * of six lit monochrome folds waving down each side, and the logo drifting and turning down through the bands in
+ * up to eighteen faint copies. The reference draws each fold as one smooth polygon strip; here each of its 96
+ * slices is a few horizontal gradients with a soft outer edge.
  */
 public final class MenuBackdrop {
     private static final int BASE = 0xFF090909;
@@ -29,15 +31,20 @@ public final class MenuBackdrop {
     private MenuBackdrop() {
     }
 
-    public static void render(Canvas canvas, int width, int height) {
+    /** {@code mainMenu} tells the Menu Background module whether this is the main menu or another menu. */
+    public static void render(Canvas canvas, int width, int height, boolean mainMenu) {
         advanceClock(System.nanoTime());
         canvas.rect(0f, 0f, width, height, BASE);
+        MenuBackground wallpaper = Recte.modules().get(MenuBackground.class);
+        boolean drewImage = wallpaper.draw(canvas, width, height, mainMenu);
         double band = bandWidth(width, height);
         if (band <= 0.0) {
             return;
         }
-        drawFolds(canvas, width, height, band, false);
-        drawFolds(canvas, width, height, band, true);
+        if (!drewImage || wallpaper.keepsSideWaves()) {
+            drawFolds(canvas, width, height, band, false);
+            drawFolds(canvas, width, height, band, true);
+        }
         drawLogos(canvas, width, height, band);
     }
 
@@ -136,9 +143,14 @@ public final class MenuBackdrop {
             if (alpha < 0.001) {
                 continue;
             }
+            double turn = slot % 3 == 0 ? -1.0 : 1.0;
+            double rotation = hash(slot, 19) * Math.PI * 2.0 + seconds * turn * (0.1 + hash(slot, 17) * 0.12);
             float side = Math.round(size);
-            canvas.texture(logo, (float) centerX - side / 2f, (float) centerY - side / 2f, side, side,
-                    Colors.withAlpha(0xFFFFFFFF, alpha));
+            canvas.pushTransform();
+            canvas.translate((float) centerX, (float) centerY);
+            canvas.rotate((float) rotation);
+            canvas.texture(logo, -side / 2f, -side / 2f, side, side, Colors.withAlpha(0xFFFFFFFF, alpha));
+            canvas.popTransform();
         }
     }
 

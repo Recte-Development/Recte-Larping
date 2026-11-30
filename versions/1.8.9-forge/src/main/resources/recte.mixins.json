@@ -12,6 +12,15 @@
     "module.cosmetic.ModelDragonAccessor",
     "module.cosmetic.RenderPlayerMixin",
     "module.cosmetic.ThreadDownloadImageDataAccessor",
+    "module.effects.AttackMixin",
+    "module.effects.CorpseMixin",
+    "module.effects.EffectRenderMixin",
+    "module.effects.EffectTickMixin",
+    "module.effects.EntityStatusMixin",
+    "module.effects.HandMixin",
+    "module.effects.ItemModelMixin",
+    "module.effects.JumpMixin",
+    "module.effects.TeleportMixin",
     "module.misc.EntityRendererMixin",
     "module.misc.GuiNewChatMixin",
     "module.misc.MapItemRendererInstanceMixin",
@@ -22,6 +31,11 @@
     "module.player.EntityLivingBaseMixin",
     "module.player.ItemRendererMixin",
     "module.player.LayerArmorBaseMixin",
-    "module.player.RenderEntityItemMixin"
+    "module.player.RenderEntityItemMixin",
+    "module.world.BlockOverlayMixin",
+    "module.world.FogPassMixin",
+    "module.world.MotionBlurMixin",
+    "module.world.NoBlockRotationRebuildMixin",
+    "module.world.NoBlockRotationSeedMixin"
   ]
 }

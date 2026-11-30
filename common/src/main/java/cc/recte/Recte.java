@@ -47,6 +47,11 @@ public final class Recte {
         config = loaded;
     }
 
+    /** True once {@link #init} has loaded the config, so mixins can skip work that needs modules or settings. */
+    public static boolean isInitialized() {
+        return config != null;
+    }
+
     public static Platform platform() {
         if (platform == null) {
             throw new IllegalStateException("Recte.init has not run");

@@ -55,7 +55,7 @@ public final class KeybindButton extends SettingWidget<KeySetting> {
         float keyX = keyX();
         float keyWidth = keyWidth();
         Shapes.field(canvas, keyX, y + 2f, keyWidth, 20f, listening ? 1.0 : hover * 0.3);
-        String label = listening ? "Press key…" : bound() ? keyName(setting.key()) : "Unbound";
+        String label = listening ? "Press key\u2026" : bound() ? keyName(setting.key()) : "Unbound";
         canvas.text(FONT, canvas.ellipsize(FONT, label, keyWidth - 12f), keyX + 6f, centeredTextY(canvas, y + 2f, 20f),
                 bound() && !listening ? Theme.TEXT : Theme.TEXT_SECONDARY);
 

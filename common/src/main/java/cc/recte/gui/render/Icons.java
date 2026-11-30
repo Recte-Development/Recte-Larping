@@ -34,7 +34,7 @@ public final class Icons {
 
     /** A multiplication sign centered in the box, as on close and clear buttons. */
     public static void cross(Canvas canvas, float x, float y, float size, int argb) {
-        String cross = "×";
+        String cross = "\u00D7";
         canvas.text(FontRole.UI_TITLE, cross, x + (size - canvas.width(FontRole.UI_TITLE, cross)) / 2f,
                 y + (size - canvas.lineHeight(FontRole.UI_TITLE)) / 2f, argb);
     }

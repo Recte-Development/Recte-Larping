@@ -59,6 +59,11 @@ class RecteTest {
     }
 
     @Test
+    void initMarksRecteInitialized() {
+        assertTrue(Recte.isInitialized());
+    }
+
+    @Test
     void aKeybindTogglesItsModuleOnPressOnly() {
         BOUND.setEnabled(false);
         BOUND.keybind().set(Keys.X);
