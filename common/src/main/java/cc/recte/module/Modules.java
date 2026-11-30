@@ -10,6 +10,7 @@ import cc.recte.module.impl.CustomChat;
 import cc.recte.module.impl.CustomCrosshair;
 import cc.recte.module.impl.Emotes;
 import cc.recte.module.impl.Fog;
+import cc.recte.module.impl.GuiAnimation;
 import cc.recte.module.impl.Hats;
 import cc.recte.module.impl.HeadlessKorblox;
 import cc.recte.module.impl.HideArmour;
@@ -26,9 +27,11 @@ import cc.recte.module.impl.NoBlockRotation;
 import cc.recte.module.impl.PlayerTrail;
 import cc.recte.module.impl.SmoothCamera;
 import cc.recte.module.impl.SwingAnimation;
+import cc.recte.module.impl.Ui3d;
 import cc.recte.module.impl.ViewModel;
 import cc.recte.module.impl.WalkStyle;
 import cc.recte.module.impl.Wings;
+import cc.recte.module.impl.WorldMenu;
 
 /** Every module, in each tab's order in the reference client's click GUI. */
 public final class Modules {
@@ -63,6 +66,9 @@ public final class Modules {
         manager.register(new CelestialWeather());
         manager.register(new Fog());
         manager.register(new KillFx());
+        manager.register(new GuiAnimation());
+        manager.register(new Ui3d());
+        manager.register(new WorldMenu());
         manager.register(new LineGlyphs());
         manager.register(new NoBlockRotation());
         manager.register(new MotionBlur());
