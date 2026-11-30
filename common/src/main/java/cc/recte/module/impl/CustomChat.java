@@ -31,8 +31,9 @@ public final class CustomChat extends Module {
     private static CustomChat instance;
 
     private final ModeSetting renderer = add(new ModeSetting("Renderer",
-            "Recte restyles the layout and panel; Vanilla keeps the native layout with these colors",
+            "Recte restyles the layout, font and panel; Vanilla keeps the native layout with these colors",
             RECTE, RECTE, "Vanilla"));
+    private final ModeSetting font = add(new ModeSetting("Font", "Chat text face", "Inter", "Inter", "Minecraft"));
     private final NumberSetting textSize = add(new NumberSetting("Text Size",
             "Chat text size in GUI pixels; 9 is the native size", 9, 6, 14, 0.5));
     private final NumberSetting lineHeight = add(new NumberSetting("Line Height",
@@ -76,6 +77,7 @@ public final class CustomChat extends Module {
         super("Custom Chat", "Stacks repeated messages, adds timestamps and entry animations, and restyles the chat",
                 Category.VISUALS);
         Setting.Condition restyled = this::restyles;
+        font.visibleWhen(restyled);
         textSize.visibleWhen(restyled);
         lineHeight.visibleWhen(restyled);
         backgroundOpacity.visibleWhen(() -> !background.is("None"));
@@ -95,6 +97,7 @@ public final class CustomChat extends Module {
             }
         };
         renderer.onChange(rewrap);
+        font.onChange(rewrap);
         textSize.onChange(rewrap);
         timestamps.onChange(rewrap);
         timeFormat.onChange(rewrap);
@@ -130,6 +133,11 @@ public final class CustomChat extends Module {
 
     public boolean restyles() {
         return renderer.is(RECTE);
+    }
+
+    /** Whether the restyled chat's text is Inter, which Recte draws, instead of the game's font. */
+    public boolean drawsInter() {
+        return restyles() && font.is("Inter");
     }
 
     /** Panel, Bubbles, Lines or None. */
