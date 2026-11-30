@@ -109,7 +109,10 @@ public final class FabricEffectWorld implements EffectWorld {
         p.prevYaw = self.yRotO;
         p.bodyYaw = self.yBodyRot;
         p.prevBodyYaw = self.yBodyRotO;
+        p.headYaw = self.getYHeadRot();
         p.pitch = self.getXRot();
+        p.limbSwing = self.walkAnimation.position();
+        p.limbSwingAmount = self.walkAnimation.speed();
         p.width = self.getBbWidth();
         p.height = self.getBbHeight();
         p.eyeHeight = self.getEyeHeight();
@@ -235,7 +238,7 @@ public final class FabricEffectWorld implements EffectWorld {
     @Override
     public Avatar avatar(int entityId) {
         Entity entity = level.getEntity(entityId);
-        if (!(entity instanceof AbstractClientPlayer other) || entity == Minecraft.getInstance().player) {
+        if (!(entity instanceof AbstractClientPlayer other)) {
             return null;
         }
         Avatar avatar = new Avatar();

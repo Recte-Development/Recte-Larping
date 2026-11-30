@@ -4,6 +4,7 @@ import cc.recte.module.impl.AmbientParticles;
 import cc.recte.module.impl.JumpFx;
 import cc.recte.module.impl.KillFx;
 import cc.recte.module.impl.LineGlyphs;
+import cc.recte.module.impl.PlayerTrail;
 
 /** Every module, in click GUI order. */
 public final class Modules {
@@ -15,5 +16,6 @@ public final class Modules {
         manager.register(new JumpFx());
         manager.register(new KillFx());
         manager.register(new LineGlyphs());
+        manager.register(new PlayerTrail());
     }
 }

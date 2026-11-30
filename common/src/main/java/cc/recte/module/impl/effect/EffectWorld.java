@@ -44,7 +44,7 @@ public interface EffectWorld {
     /** What happened to entities since the last tick, oldest first. */
     List<CombatEvent> combatEvents();
 
-    /** Another player by entity id, or null if the id is not another player in the world. */
+    /** A player by entity id, the local player included, or null if the id is not a player in the world. */
     Avatar avatar(int entityId);
 
     interface BoxConsumer {

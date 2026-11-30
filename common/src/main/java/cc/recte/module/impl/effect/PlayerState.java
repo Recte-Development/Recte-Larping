@@ -12,7 +12,10 @@ public final class PlayerState {
     /** Degrees, Minecraft convention: 0 faces +Z, 90 faces -X. */
     public float yaw, prevYaw;
     public float bodyYaw, prevBodyYaw;
+    public float headYaw;
     public float pitch;
+    /** The walk animation: how far the legs have swung, in radians of cycle, and how hard (0 standing, 1 running). */
+    public float limbSwing, limbSwingAmount;
     public float width, height, eyeHeight;
     public float fallDistance;
     public boolean onGround;

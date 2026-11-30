@@ -103,7 +103,10 @@ public final class ForgeEffectWorld implements EffectWorld {
         p.prevYaw = self.prevRotationYaw;
         p.bodyYaw = self.renderYawOffset;
         p.prevBodyYaw = self.prevRenderYawOffset;
+        p.headYaw = self.rotationYawHead;
         p.pitch = self.rotationPitch;
+        p.limbSwing = self.limbSwing;
+        p.limbSwingAmount = self.limbSwingAmount;
         p.width = self.width;
         p.height = self.height;
         p.eyeHeight = self.getEyeHeight();
@@ -269,7 +272,7 @@ public final class ForgeEffectWorld implements EffectWorld {
     @Override
     public Avatar avatar(int entityId) {
         Entity entity = world.getEntityByID(entityId);
-        if (!(entity instanceof AbstractClientPlayer) || entity == Minecraft.getMinecraft().player) {
+        if (!(entity instanceof AbstractClientPlayer)) {
             return null;
         }
         AbstractClientPlayer other = (AbstractClientPlayer) entity;
