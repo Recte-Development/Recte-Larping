@@ -41,8 +41,8 @@ unimined.minecraft {
         config("client") {
             dependsOn devMod
             args "--tweakClass", "org.spongepowered.asm.launch.MixinTweaker"
-            // The refmap names Searge members; the dev game runs on MCP names, so Mixin maps them back with unimined's file.
-            jvmArgs "-Dmixin.env.remapRefMap=true"
+            // remapJar writes the refmap into the release jar only; the dev game runs on the MCP names the mixins use.
+            jvmArgs "-Dmixin.env.disableRefMap=true"
             doFirst {
                 def common = project(":common").layout.buildDirectory.get().asFile.toPath()
                 def outputs = sourceSets.main.output.files
