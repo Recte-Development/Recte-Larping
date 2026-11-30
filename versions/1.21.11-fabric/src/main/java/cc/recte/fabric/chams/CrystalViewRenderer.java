@@ -85,10 +85,9 @@ public final class CrystalViewRenderer {
         float partialTick = mc.gameRenderer.getMainCamera().getPartialTickTime();
         view.beginFrame(mc.level);
         for (Entity entity : mc.level.entitiesForRendering()) {
-            if (entity instanceof EndCrystal crystal) {
+            if (entity instanceof EndCrystal crystal && !crystal.isRemoved()) {
                 Vec3 foot = crystal.getPosition(partialTick);
-                view.track(crystal.getId(), crystal, foot.x, foot.y, foot.z, crystal.time + partialTick,
-                        crystal.isRemoved(), now);
+                view.track(crystal.getId(), crystal, foot.x, foot.y, foot.z, crystal.time + partialTick, now);
             }
         }
         view.endFrame(now, mc.player.getX(), mc.player.getY(), mc.player.getZ(), CrystalViewRenderer::unloaded,

@@ -54,12 +54,12 @@ public final class CrystalViewRenderer {
         long now = System.nanoTime();
         view.beginFrame(mc.theWorld);
         for (Entity entity : mc.theWorld.loadedEntityList) {
-            if (entity instanceof EntityEnderCrystal) {
+            if (entity instanceof EntityEnderCrystal && !entity.isDead) {
                 view.track(entity.getEntityId(), entity,
                         entity.prevPosX + (entity.posX - entity.prevPosX) * partialTicks,
                         entity.prevPosY + (entity.posY - entity.prevPosY) * partialTicks,
                         entity.prevPosZ + (entity.posZ - entity.prevPosZ) * partialTicks,
-                        ((EntityEnderCrystal) entity).innerRotation + partialTicks, entity.isDead, now);
+                        ((EntityEnderCrystal) entity).innerRotation + partialTicks, now);
             }
         }
         // 1.8.9 removes entities the same way however they leave, so only the distance tells a kill.

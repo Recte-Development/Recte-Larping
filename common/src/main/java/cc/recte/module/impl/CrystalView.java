@@ -194,22 +194,24 @@ public final class CrystalView extends Module {
         }
     }
 
-    /** A crystal in the world this frame, at its interpolated position, with its age in ticks. */
-    public void track(int id, Object entity, double x, double y, double z, float age, boolean removed, long now) {
+    /**
+     * A crystal in the world this frame, at its interpolated position, with its age in ticks. Versions leave out
+     * crystals already removed, so a removal pops a crystal once, when its record goes unseen.
+     */
+    public void track(int id, Object entity, double x, double y, double z, float age, long now) {
         Tracked crystal = tracked.get(id);
         if (crystal == null || crystal.entity != entity) {
             crystal = new Tracked(entity, now, !fresh && spawnAnimation.isOn(), id);
             tracked.put(id, crystal);
         }
         crystal.seen = true;
-        crystal.removed = removed;
         crystal.x = x;
         crystal.y = y;
         crystal.z = z;
         crystal.age = age;
         crystal.centerY = y + 1.2 + bobHeight(age);
         crystal.spin = (float) (age * 0.0523599 * spinSpeed.get() + crystal.seed * 6.2832);
-        if (crystal.popped && !removed && now - crystal.popTime > 450_000_000L) {
+        if (crystal.popped && now - crystal.popTime > 450_000_000L) {
             crystal.popped = false;
         }
     }
@@ -245,7 +247,7 @@ public final class CrystalView extends Module {
         explosions.clear();
         for (Iterator<Tracked> it = tracked.values().iterator(); it.hasNext(); ) {
             Tracked crystal = it.next();
-            if (crystal.seen && !crystal.removed) {
+            if (crystal.seen) {
                 continue;
             }
             double dx = crystal.x - playerX;
@@ -547,7 +549,6 @@ public final class CrystalView extends Module {
         final long spawnStart;
         final float seed;
         boolean seen;
-        boolean removed;
         boolean popped;
         long popTime;
         double x;
