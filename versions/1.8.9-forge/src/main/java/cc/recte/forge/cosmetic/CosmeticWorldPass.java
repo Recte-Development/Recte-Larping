@@ -39,7 +39,19 @@ public final class CosmeticWorldPass {
         }
     }
 
+    /** The camera transform of the world pass in progress, column-major; null before the first one. */
+    private static float[] view;
+
     private CosmeticWorldPass() {
+    }
+
+    /** Once the camera is set up for a world pass, before anything is drawn in it. */
+    public static void captureView() {
+        view = GlQuads.modelView();
+    }
+
+    static float[] view() {
+        return view;
     }
 
     public static void render(float partialTicks) {

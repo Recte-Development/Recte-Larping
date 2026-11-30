@@ -9,6 +9,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(EntityRenderer.class)
 public abstract class EntityRendererMixin {
+    @Inject(method = "renderWorldPass", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/renderer/ActiveRenderInfo;updateRenderInfo(Lnet/minecraft/entity/player/EntityPlayer;Z)V"))
+    private void recte$cosmetics$captureView(int pass, float partialTicks, long finishTimeNano, CallbackInfo ci) {
+        CosmeticWorldPass.captureView();
+    }
+
     /** Where Forge posts RenderWorldLastEvent: the world and translucent blocks are drawn, the hand is not. */
     @Inject(method = "renderWorldPass", at = @At(value = "INVOKE",
             target = "Lnet/minecraftforge/client/ForgeHooksClient;dispatchRenderLast(Lnet/minecraft/client/renderer/RenderGlobal;F)V"))

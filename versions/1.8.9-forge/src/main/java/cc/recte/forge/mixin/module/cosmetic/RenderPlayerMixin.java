@@ -27,7 +27,8 @@ public abstract class RenderPlayerMixin {
     @Inject(method = "setModelVisibilities(Lnet/minecraft/client/entity/AbstractClientPlayer;)V", at = @At("TAIL"))
     private void recte$cosmetics$hideKorbloxParts(AbstractClientPlayer player, CallbackInfo ci) {
         ModelPlayer model = ((RenderPlayer) (Object) this).getMainModel();
-        if (CosmeticKorbloxLayer.headLevel(player) != HeadlessKorblox.HEAD_SHOWN) {
+        if (CosmeticKorbloxLayer.headLevel(player) != HeadlessKorblox.HEAD_SHOWN
+                || CosmeticHatsLayer.hidesHead(player)) {
             model.bipedHead.showModel = false;
             model.bipedHeadwear.showModel = false;
         }

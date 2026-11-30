@@ -23,7 +23,7 @@ class HatMeshTest {
     @Test
     void bakesShadeAndGlowIntoAGreyVertexColor() throws IOException {
         // Shade and glow of 128/255 each: 0.502 + 0.498 * 0.502 = 0.752 grey, 192 of 255.
-        HatMesh mesh = HatMesh.parse(mesh(3, 1, 128, 128, 2));
+        HatMesh mesh = HatMesh.parse(mesh(3, 1, 128, 128, 2), false);
 
         assertEquals(0xFFC0C0C0, mesh.colors[0]);
     }
@@ -34,12 +34,27 @@ class HatMeshTest {
 
         byte[] badMagic = valid.clone();
         badMagic[0] = 'X';
-        assertThrows(IOException.class, () -> HatMesh.parse(badMagic));
+        assertThrows(IOException.class, () -> HatMesh.parse(badMagic, false));
         byte[] truncated = new byte[valid.length - 1];
         System.arraycopy(valid, 0, truncated, 0, truncated.length);
-        assertThrows(IOException.class, () -> HatMesh.parse(truncated));
-        IOException outOfRange = assertThrows(IOException.class, () -> HatMesh.parse(mesh(3, 1, 255, 0, 3)));
+        assertThrows(IOException.class, () -> HatMesh.parse(truncated, false));
+        IOException outOfRange = assertThrows(IOException.class, () -> HatMesh.parse(mesh(3, 1, 255, 0, 3), false));
         assertTrue(outOfRange.getMessage().contains("vertex 3"), outOfRange.getMessage());
+    }
+
+    @Test
+    void keepsTheGlowingTrianglesForTheGlowPass() throws IOException {
+        HatMesh glowing = HatMesh.parse(mesh(3, 1, 255, 255, 2), true);
+
+        assertEquals(3, glowing.glowTriangles.length);
+        assertEquals(0xFFE6E6E6, glowing.glowColors[0]);
+        assertThrows(IOException.class, () -> HatMesh.parse(mesh(3, 1, 255, 0, 2), true));
+    }
+
+    @Test
+    void aWhiteTintKeepsTheBakedShading() {
+        assertEquals(0xFFC0C0C0, HatMesh.tinted(0xC0, 0xFFFFFFFF));
+        assertEquals(0xFF600000, HatMesh.tinted(0xC0, 0xFF800000));
     }
 
     /** A mesh of identical vertices at the origin whose last triangle index is lastIndex. */

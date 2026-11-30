@@ -1,5 +1,6 @@
 package cc.recte.fabric.mixin.module.cosmetic;
 
+import cc.recte.fabric.cosmetic.CosmeticHatsLayer;
 import cc.recte.fabric.cosmetic.CosmeticKorbloxLayer;
 import cc.recte.fabric.cosmetic.OwnedPlayerModel;
 import cc.recte.module.impl.HeadlessKorblox;
@@ -13,9 +14,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Hides the head (the hat layer is its child) and spiked legs (the pants are theirs) for Headless Korblox. Vanilla
- * resets every part's visibility each pose except the head's, and one model serves every player of a renderer, so
- * the head this hid comes back at the start of the next pose.
+ * Hides the head (the hat layer is its child) under Headless Korblox or a hooded hat, and spiked legs (the pants
+ * are theirs) for Headless Korblox. Vanilla resets every part's visibility each pose except the head's, and one
+ * model serves every player of a renderer, so the head this hid comes back at the start of the next pose.
  */
 @Mixin(PlayerModel.class)
 public abstract class PlayerModelMixin implements OwnedPlayerModel {
@@ -45,7 +46,8 @@ public abstract class PlayerModelMixin implements OwnedPlayerModel {
         }
         PlayerModel model = (PlayerModel) (Object) this;
         if (recte$cosmetics$owned && model.head.visible
-                && CosmeticKorbloxLayer.headLevel(entity) != HeadlessKorblox.HEAD_SHOWN) {
+                && (CosmeticKorbloxLayer.headLevel(entity) != HeadlessKorblox.HEAD_SHOWN
+                || CosmeticHatsLayer.hidesHead(entity))) {
             model.head.visible = false;
             recte$cosmetics$headHidden = true;
         }
