@@ -7,7 +7,10 @@ import net.minecraft.client.audio.ISound;
 import net.minecraft.client.audio.PositionedSound;
 import net.minecraft.util.ResourceLocation;
 
-/** Plays the events of {@code assets/recte/sounds.json}; the game warns in its log about events it does not know. */
+/**
+ * Plays the events of {@code assets/recte/sounds.json}; the game warns in its log about events it does not know.
+ * 1.8.9 takes the volume slider from each event's "category" there, so the channel is not used.
+ */
 final class ForgeSounds implements Sounds {
     private final Minecraft minecraft;
 
@@ -16,7 +19,7 @@ final class ForgeSounds implements Sounds {
     }
 
     @Override
-    public void play(String event, float volume, float pitch) {
+    public void play(String event, Channel channel, float volume, float pitch) {
         minecraft.getSoundHandler().playSound(new ListenerSound(new ResourceLocation(Recte.MOD_ID, event), volume,
                 pitch));
     }
