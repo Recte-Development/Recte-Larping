@@ -8,6 +8,7 @@
     "module.world.BlockOverlayMixin",
     "module.world.FogClearSkyMixin",
     "module.world.FogPassMixin",
+    "module.world.MotionBlurMixin",
     "module.world.NoBlockRotationRebuildMixin",
     "module.world.NoBlockRotationSeedMixin"
   ],

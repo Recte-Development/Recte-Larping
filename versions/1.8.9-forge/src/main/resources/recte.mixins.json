@@ -8,6 +8,7 @@
     "MinecraftMixin",
     "module.world.BlockOverlayMixin",
     "module.world.FogPassMixin",
+    "module.world.MotionBlurMixin",
     "module.world.NoBlockRotationRebuildMixin",
     "module.world.NoBlockRotationSeedMixin"
   ]
