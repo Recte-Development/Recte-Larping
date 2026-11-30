@@ -5,6 +5,7 @@ import cc.recte.gui.UiScreen;
 import cc.recte.gui.menu.MenuLayout.Box;
 import cc.recte.gui.render.Canvas;
 import cc.recte.platform.FontRole;
+import cc.recte.platform.Keys;
 import cc.recte.platform.Platform;
 import cc.recte.platform.Renderer;
 import cc.recte.platform.ScreenBridge;
@@ -16,7 +17,8 @@ import java.util.List;
 
 /**
  * The reference client's title screen: the Recte logo and wordmark over a column of text-only rows on the waving
- * menu backdrop. Realms and the account switcher are left out; Forge versions get a Mods row.
+ * menu backdrop, opened the first time in a session by the ASCII intro, which a click on the logo replays. Realms
+ * and the account switcher are left out; Forge versions get a Mods row.
  */
 public final class MainMenuScreen extends UiScreen {
     private static final FontRole WORDMARK = FontRole.MENU_WORDMARK;
@@ -26,9 +28,31 @@ public final class MainMenuScreen extends UiScreen {
     private final Platform platform = Recte.platform();
     private final List<MenuButton> buttons = new ArrayList<MenuButton>();
     private MenuLayout layout;
+    private boolean initialized;
+    private AsciiIntro intro;
+    /** Keys that enter the intro, held when it started; they count once released. */
+    private final List<Integer> heldAtIntro = new ArrayList<Integer>();
+
+    private String tagline() {
+        return "recte for minecraft " + platform.minecraftVersion();
+    }
+
+    private void startIntro(AsciiIntro started) {
+        intro = started;
+        heldAtIntro.clear();
+        for (int key : new int[]{Keys.ENTER, Keys.KP_ENTER, Keys.SPACE}) {
+            if (platform.input().isKeyDown(key)) {
+                heldAtIntro.add(key);
+            }
+        }
+    }
 
     @Override
     protected void init() {
+        if (!initialized) {
+            initialized = true;
+            startIntro(AsciiIntro.firstOfSession(tagline()));
+        }
         ScreenBridge screens = platform.screens();
         List<MenuButton> primary = new ArrayList<MenuButton>();
         primary.add(new MenuButton("Singleplayer", MenuButton.Style.PRIMARY,
@@ -65,10 +89,26 @@ public final class MainMenuScreen extends UiScreen {
     @Override
     public void render(Renderer renderer, float mouseX, float mouseY, float partialTicks) {
         Canvas canvas = new Canvas(renderer, platform.fonts());
-        MenuBackdrop.render(canvas, width, height);
-        renderLockup(canvas);
-        for (MenuButton button : buttons) {
-            button.render(canvas, mouseX, mouseY);
+        if (intro != null && intro.isFinished()) {
+            intro = null;
+        }
+        if (intro == null || intro.isExiting()) {
+            MenuBackdrop.render(canvas, width, height);
+            renderLockup(canvas);
+            for (MenuButton button : buttons) {
+                button.render(canvas, mouseX, mouseY);
+            }
+        }
+        if (intro != null) {
+            heldAtIntro.removeIf(key -> !platform.input().isKeyDown(key));
+            intro.render(canvas, width, height);
+        }
+    }
+
+    /** Enters the intro, or skips its exit when it is already leaving. */
+    private void enterIntro() {
+        if (!intro.enter()) {
+            intro = null;
         }
     }
 
@@ -94,12 +134,35 @@ public final class MainMenuScreen extends UiScreen {
 
     @Override
     public boolean mouseClicked(float mouseX, float mouseY, int button) {
+        if (intro != null) {
+            if (button == 0) {
+                enterIntro();
+            }
+            return true;
+        }
+        if (button == 0 && (layout.logo().contains(mouseX, mouseY) || layout.title().contains(mouseX, mouseY))) {
+            AsciiIntro replay = AsciiIntro.replay(tagline());
+            if (replay != null) {
+                startIntro(replay);
+                return true;
+            }
+        }
         for (MenuButton menuButton : buttons) {
             if (menuButton.mouseClicked(mouseX, mouseY, button)) {
                 return true;
             }
         }
         return false;
+    }
+
+    @Override
+    public boolean keyPressed(int key) {
+        boolean entersIntro = key == Keys.ENTER || key == Keys.KP_ENTER || key == Keys.SPACE;
+        if (intro == null || !entersIntro || heldAtIntro.contains(key)) {
+            return false;
+        }
+        enterIntro();
+        return true;
     }
 
     @Override

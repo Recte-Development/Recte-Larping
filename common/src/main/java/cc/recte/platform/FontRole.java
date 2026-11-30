@@ -22,7 +22,11 @@ public enum FontRole {
     MENU_SECONDARY("medium", 12.32f),
     MENU_QUIET("medium", 11.55f),
     MENU_WORDMARK("semibold", 19.25f),
-    LOADING_TITLE("semibold", 33f);
+    LOADING_TITLE("semibold", 33f),
+    /** The main menu's ASCII intro, in units of its 960 by 600 canvas. */
+    ASCII_GLYPH("semibold", 4f),
+    ASCII_TAGLINE("medium", 16f),
+    ASCII_PROMPT("medium", 10f);
 
     private final String file;
     private final float size;

@@ -3,6 +3,7 @@ package cc.recte.gui.menu;
 import cc.recte.gui.anim.Animation;
 import cc.recte.gui.anim.Easing;
 import cc.recte.gui.render.Canvas;
+import cc.recte.gui.render.Shapes;
 import cc.recte.gui.widget.Widget;
 import cc.recte.platform.FontRole;
 import cc.recte.theme.Colors;
@@ -11,8 +12,8 @@ import cc.recte.theme.Theme;
 /**
  * A main menu row as the reference draws it: a bare outlined label, no box. Under the pointer the label
  * brightens, an underline grows from its center, the label leans a few pixels toward the pointer, and the letters
- * nearest the pointer glow. The reference's liquid "goo" highlight needs a shader; this is the soft per-letter
- * glow it falls back to without one.
+ * nearest the pointer glow. The reference's liquid "goo" highlight needs a shader; like the reference without
+ * one, this lights each letter by its distance to the pointer.
  */
 final class MenuButton extends Widget {
     /** Pointer distance at which the lean and the glow begin. */
@@ -64,7 +65,7 @@ final class MenuButton extends Widget {
 
         float textX = left + leanX;
         float textY = centerY - canvas.lineHeight(font) / 2f + leanY;
-        glowLetters(canvas, text, textX, textY, centerY + leanY, mouseX, mouseY);
+        glowLetters(canvas, text, textX, centerY + leanY, mouseX, mouseY);
         canvas.outlinedText(font, text, textX, textY, Colors.lerp(style.color, 0xFFF5F5F5, hovered), 0xFF000000,
                 0.55f * em / 8f);
         if (hovered > 0.0) {
@@ -96,26 +97,22 @@ final class MenuButton extends Widget {
         }
     }
 
-    /** Each letter near the pointer gets a soft halo in the accent color, stronger the nearer it is. */
-    private void glowLetters(Canvas canvas, String text, float textX, float textY, float centerY, float mouseX,
-                             float mouseY) {
+    /**
+     * Each letter near the pointer gets a soft light behind it in the accent color, stronger the nearer it is. The
+     * reference blurs the letter's own shape; a blurred copy needs a shader, so the light here is round.
+     */
+    private void glowLetters(Canvas canvas, String text, float textX, float centerY, float mouseX, float mouseY) {
         FontRole font = style.font;
-        float radius = 2.6f * font.size() / 8f;
         float advance = 0f;
         for (int i = 0; i < text.length(); ) {
             int end = text.offsetByCodePoints(i, 1);
             String letter = text.substring(i, end);
             float letterWidth = canvas.width(font, letter);
-            double strength = smoothstep(1.0 - Math.hypot(mouseX - (textX + advance + letterWidth / 2f), mouseY - centerY)
-                    / REACH);
+            float letterX = textX + advance + letterWidth / 2f;
+            double strength = smoothstep(1.0 - Math.hypot(mouseX - letterX, mouseY - centerY) / REACH);
             if (strength > 0.01 && !letter.trim().isEmpty()) {
-                int halo = Colors.withAlpha(Theme.ACCENT, 0.07 * strength);
-                for (int k = 0; k < 12; k++) {
-                    double angle = k * Math.PI / 6.0;
-                    float ring = k % 2 == 0 ? radius : radius * 0.5f;
-                    canvas.text(font, letter, textX + advance + (float) Math.cos(angle) * ring,
-                            textY + (float) Math.sin(angle) * ring, halo);
-                }
+                Shapes.radialGlow(canvas, letterX, centerY, 0.6f * font.size(), Colors.withAlpha(Theme.ACCENT, 0.2 * strength),
+                        6, distance -> 1.0 - distance * distance);
             }
             advance += letterWidth;
             i = end;
