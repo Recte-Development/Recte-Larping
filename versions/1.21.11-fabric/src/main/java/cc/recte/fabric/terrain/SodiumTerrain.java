@@ -54,6 +54,7 @@ public final class SodiumTerrain {
     /** True while this class has Sodium compile a variant, so the source hook patches only that compile. */
     private static boolean patching;
     private static boolean variantFailed;
+    private static boolean variantLogged;
     private static volatile boolean meshFailed;
     private static volatile boolean drawn;
     private static volatile boolean meshed;
@@ -113,8 +114,12 @@ public final class SodiumTerrain {
                 }
                 program = compileVariant(renderer, options);
                 programs.put(options, program);
-                LOGGER.info("Terrain materials draw Sodium {} pass {} through their variant program", version(),
-                        options);
+                // Sodium rebuilds its renderer, and with it these variants, whenever chunks reload.
+                if (!variantLogged) {
+                    variantLogged = true;
+                    LOGGER.info("Terrain materials draw Sodium {} chunk passes through their variant program",
+                            version());
+                }
             }
             GL31C.glBindBufferBase(GL31C.GL_UNIFORM_BUFFER, BINDING, TerrainRenderer.uniformsHandle());
             return program;
