@@ -7,7 +7,6 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderItem;
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms.TransformType;
-import net.minecraft.client.renderer.block.model.ItemTransformVec3f;
 import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderEntityItem;
 import net.minecraft.client.renderer.entity.RenderManager;
@@ -17,9 +16,12 @@ import net.minecraftforge.client.ForgeHooksClient;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import javax.vecmath.Matrix4f;
 
 @Mixin(RenderEntityItem.class)
 public abstract class RenderEntityItemMixin extends Render<EntityItem> {
@@ -47,10 +49,13 @@ public abstract class RenderEntityItemMixin extends Render<EntityItem> {
             return;
         }
         boolean blockModel = model.isGui3d();
-        ItemTransformVec3f ground = model.getItemCameraTransforms().getTransform(TransformType.GROUND);
+        // The model's ground transform as translation, rotation and scale; null when it changes nothing.
+        Matrix4f ground = model.handlePerspective(TransformType.GROUND).getRight();
+        float depth = ground == null ? 1 : recte$axisLength(ground.m02, ground.m12, ground.m22);
+        float height = ground == null ? 1 : recte$axisLength(ground.m01, ground.m11, ground.m21);
         DroppedItemMotion motion = ((DroppedItem) entity).recte$motion();
         motion.update(entity.getAge() + partialTicks, entity.onGround, entity.isInWater(), physic.facesCamera(),
-                blockModel ? ground.scale.z : ground.scale.z / 16, ground.scale.y, entity.hoverStart);
+                blockModel ? depth : depth / 16, height, entity.hoverStart);
         // In the front third-person view the camera faces the player, so its pitch is the player's reversed.
         float cameraPitch = (renderManager.options.thirdPersonView == 2 ? -1 : 1) * renderManager.playerViewX;
         // doRender switches outline mode on only after this method; glowing items need it for these draws.
@@ -64,8 +69,10 @@ public abstract class RenderEntityItemMixin extends Render<EntityItem> {
             GlStateManager.pushMatrix();
             GlStateManager.translate((float) x, (float) y, (float) z);
             GlStateManager.multMatrix(motion.copy(i, renderManager.playerViewY, cameraPitch).buffer());
-            // The pose centres the model itself, so cancel the ground transform's offset.
-            GlStateManager.translate(-ground.translation.x, -ground.translation.y, -ground.translation.z);
+            if (ground != null) {
+                // The pose centres the model itself, so cancel the ground transform's offset.
+                GlStateManager.translate(-ground.m03, -ground.m13, -ground.m23);
+            }
             itemRenderer.renderItem(stack, ForgeHooksClient.handleCameraTransforms(model, TransformType.GROUND, false));
             GlStateManager.popMatrix();
         }
@@ -74,5 +81,10 @@ public abstract class RenderEntityItemMixin extends Render<EntityItem> {
             GlStateManager.disableColorMaterial();
         }
         cir.setReturnValue(0);
+    }
+
+    @Unique
+    private static float recte$axisLength(float x, float y, float z) {
+        return (float) Math.sqrt(x * x + y * y + z * z);
     }
 }
