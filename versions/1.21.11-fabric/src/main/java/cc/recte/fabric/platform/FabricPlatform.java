@@ -1,7 +1,6 @@
 package cc.recte.fabric.platform;
 
 import cc.recte.Recte;
-import cc.recte.font.AtlasFonts;
 import cc.recte.platform.Fonts;
 import cc.recte.platform.Input;
 import cc.recte.platform.Keys;
@@ -26,7 +25,7 @@ import net.minecraft.util.Util;
 
 public final class FabricPlatform implements Platform {
     private final Path configDir = FabricLoader.getInstance().getConfigDir().resolve(Recte.MOD_ID);
-    private final Fonts fonts = new AtlasFonts();
+    private final Fonts fonts = new FabricFonts();
     private final Textures textures = new FabricTextures();
     private final Input input = new FabricInput();
     private final ScreenBridge screens = new FabricScreens();

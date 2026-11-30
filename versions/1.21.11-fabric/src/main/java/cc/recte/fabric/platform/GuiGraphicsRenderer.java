@@ -7,11 +7,13 @@ import cc.recte.platform.Renderer;
 import cc.recte.platform.Texture;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
+import org.joml.Matrix3x2fStack;
 import org.joml.Matrix3x2fc;
 
 /**
@@ -22,6 +24,7 @@ import org.joml.Matrix3x2fc;
 public final class GuiGraphicsRenderer implements Renderer {
     private final GuiGraphics graphics;
     private final QuadBatch batch;
+    private boolean drewThroughVanilla;
 
     public GuiGraphicsRenderer(GuiGraphics graphics) {
         this.graphics = graphics;
@@ -35,7 +38,13 @@ public final class GuiGraphicsRenderer implements Renderer {
 
     /** True while no call so far has drawn anything visible. */
     public boolean isBlank() {
-        return !batch.isUsed();
+        return !batch.isUsed() && !drewThroughVanilla;
+    }
+
+    /** Records the batch so far, so that what vanilla draws next lands above it. */
+    private void flushBeforeVanilla() {
+        batch.flush();
+        drewThroughVanilla = true;
     }
 
     @Override
@@ -139,6 +148,10 @@ public final class GuiGraphicsRenderer implements Renderer {
         if (text.isEmpty() || ARGB.alpha(argb) == 0) {
             return;
         }
+        if (font.isVanilla()) {
+            vanillaText(text, x, y, argb, shadow);
+            return;
+        }
         FontAtlas atlas = FontAtlas.of(font);
         int firstPage = Integer.MAX_VALUE;
         int lastPage = -1;
@@ -157,6 +170,16 @@ public final class GuiGraphicsRenderer implements Renderer {
             glyphs(atlas, text, x + 1, y + 1, ARGB.scaleRGB(argb, 0.25F), firstPage, lastPage);
         }
         glyphs(atlas, text, x, y, argb, firstPage, lastPage);
+    }
+
+    private void vanillaText(String text, float x, float y, int argb, boolean shadow) {
+        flushBeforeVanilla();
+        Matrix3x2fStack pose = graphics.pose();
+        pose.pushMatrix();
+        // Vanilla text starts on whole GUI pixels; the translation keeps the fraction.
+        pose.translate(x, y);
+        graphics.drawString(Minecraft.getInstance().font, text, 0, 0, argb, shadow);
+        pose.popMatrix();
     }
 
     /** One textured quad per code point with pixels, page by page. */
