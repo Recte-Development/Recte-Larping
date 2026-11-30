@@ -529,13 +529,12 @@ abstract class GlRenderer implements Renderer {
         }
     }
 
-    /** Enough segments per quarter circle that the polygon stays within 0.1 framebuffer pixels of the arc. */
+    /**
+     * Enough segments per quarter circle that the polygon stays within 0.1 framebuffer pixels of the arc. A segment
+     * may span 2 acos(1 - 0.1 / r); acos(1 - x) is a little over sqrt(2 x), and sqrt is much cheaper than acos.
+     */
     private static int cornerSegments(float radiusPixels) {
-        if (radiusPixels <= 0.1f) {
-            return 1;
-        }
-        double step = 2 * Math.acos(1 - 0.1 / radiusPixels);
-        return Math.max(1, Math.min(32, (int) Math.ceil(Math.PI / 2 / step)));
+        return Math.max(1, Math.min(32, (int) Math.ceil(Math.PI / 4 * Math.sqrt(radiusPixels / 0.2))));
     }
 
     private static final class PageTexture {
