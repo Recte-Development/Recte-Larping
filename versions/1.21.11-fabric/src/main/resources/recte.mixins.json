@@ -20,7 +20,13 @@
     "module.player.ItemEntityMixin",
     "module.player.ItemEntityRendererMixin",
     "module.player.ItemInHandRendererMixin",
-    "module.player.LivingEntityMixin"
+    "module.player.LivingEntityMixin",
+    "module.world.BlockOverlayMixin",
+    "module.world.FogClearSkyMixin",
+    "module.world.FogPassMixin",
+    "module.world.MotionBlurMixin",
+    "module.world.NoBlockRotationRebuildMixin",
+    "module.world.NoBlockRotationSeedMixin"
   ],
   "injectors": {
     "defaultRequire": 1

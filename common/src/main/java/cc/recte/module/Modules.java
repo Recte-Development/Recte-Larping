@@ -1,14 +1,18 @@
 package cc.recte.module;
 
+import cc.recte.module.impl.BlockOverlay;
 import cc.recte.module.impl.Capes;
 import cc.recte.module.impl.ClickPulse;
 import cc.recte.module.impl.CustomCrosshair;
+import cc.recte.module.impl.Fog;
 import cc.recte.module.impl.Hats;
 import cc.recte.module.impl.HeadlessKorblox;
 import cc.recte.module.impl.HideArmour;
 import cc.recte.module.impl.Hud;
 import cc.recte.module.impl.ItemPhysic;
 import cc.recte.module.impl.MenuBackground;
+import cc.recte.module.impl.MotionBlur;
+import cc.recte.module.impl.NoBlockRotation;
 import cc.recte.module.impl.SwingAnimation;
 import cc.recte.module.impl.ViewModel;
 import cc.recte.module.impl.Wings;
@@ -30,6 +34,10 @@ public final class Modules {
         manager.register(new CustomCrosshair());
         manager.register(new ClickPulse());
         manager.register(new Hud());
+        manager.register(new NoBlockRotation());
+        manager.register(new BlockOverlay());
+        manager.register(new MotionBlur());
+        manager.register(new Fog());
         manager.register(new MenuBackground());
     }
 }

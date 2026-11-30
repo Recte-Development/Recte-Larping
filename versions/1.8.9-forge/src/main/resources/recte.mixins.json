@@ -17,6 +17,11 @@
     "module.player.EntityLivingBaseMixin",
     "module.player.ItemRendererMixin",
     "module.player.LayerArmorBaseMixin",
-    "module.player.RenderEntityItemMixin"
+    "module.player.RenderEntityItemMixin",
+    "module.world.BlockOverlayMixin",
+    "module.world.FogPassMixin",
+    "module.world.MotionBlurMixin",
+    "module.world.NoBlockRotationRebuildMixin",
+    "module.world.NoBlockRotationSeedMixin"
   ]
 }
