@@ -71,6 +71,8 @@ public final class CharacterView {
         float yaw = player.prevRenderYawOffset
                 + MathHelper.wrapDegrees(player.renderYawOffset - player.prevRenderYawOffset) * partialTicks;
         GlQuads.drawTextured(SAHUR, sink -> model.emit(sink, x, y, z, yaw));
+        // Layers leave culling off; the world pass keeps it on.
+        GlStateManager.enableCull();
         String timing = model.takeTiming();
         if (timing != null) {
             minecraft.ingameGUI.setOverlayMessage(timing, false);

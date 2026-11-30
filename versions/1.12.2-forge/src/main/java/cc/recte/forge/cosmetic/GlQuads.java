@@ -24,6 +24,7 @@ final class GlQuads {
     private static final FloatBuffer MATRIX = GLAllocation.createDirectFloatBuffer(16);
     /** State saved by begin for end; layers draw one batch at a time on the render thread. */
     private static boolean lighting;
+    private static boolean lightmap;
     private static int shadeModel;
 
     private GlQuads() {
@@ -182,14 +183,18 @@ final class GlQuads {
         }
         GlStateManager.shadeModel(GL11.GL_SMOOTH);
         GlStateManager.setActiveTexture(OpenGlHelper.lightmapTexUnit);
+        // The world pass draws with the lightmap off and layers with it on; leave it as it was found.
+        lightmap = GL11.glIsEnabled(GL11.GL_TEXTURE_2D);
         GlStateManager.disableTexture2D();
         GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
     }
 
     private static void end() {
-        GlStateManager.setActiveTexture(OpenGlHelper.lightmapTexUnit);
-        GlStateManager.enableTexture2D();
-        GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
+        if (lightmap) {
+            GlStateManager.setActiveTexture(OpenGlHelper.lightmapTexUnit);
+            GlStateManager.enableTexture2D();
+            GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
+        }
         GlStateManager.shadeModel(shadeModel);
         GlStateManager.depthMask(true);
         GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
