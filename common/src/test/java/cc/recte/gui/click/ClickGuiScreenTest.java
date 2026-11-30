@@ -81,7 +81,7 @@ class ClickGuiScreenTest {
     }
 
     @Test
-    void aModulePageShowsTextAndActionSettingsButNotHiddenOnes() throws InterruptedException {
+    void aModulePageShowsItsStatusTextAndActionSettingsButNotHiddenOnes() throws InterruptedException {
         ClickGuiScreen screen = open(new Module("Fog", "Thins the fog", Category.VISUALS) {
             {
                 add(new TextSetting("Label", "", "Shown text", 32));
@@ -89,12 +89,18 @@ class ClickGuiScreenTest {
                 add(new ActionSetting("Refresh images", "", () -> {
                 }));
             }
+
+            @Override
+            public String status() {
+                return "2 images found";
+            }
         });
         type(screen, "fo");
         renderFor(screen, 20);
         screen.mouseClicked((396 + 100) * 0.8f, (186 + 14) * 0.8f, 0);
         renderFor(screen, SETTLE_MILLIS);
 
+        assertTrue(drawnText.contains("2 images found"));
         assertTrue(drawnText.contains("Shown text"));
         assertTrue(drawnText.contains("Refresh images"));
         assertFalse(drawnText.contains("Hidden text"));

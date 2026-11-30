@@ -7,6 +7,7 @@ import cc.recte.platform.Texture;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -53,6 +54,25 @@ class CanvasTest {
         canvas.rotate(1.25f);
 
         assertEquals("rotate 1.25", calls.get(calls.size() - 1));
+    }
+
+    @Test
+    void wrapsWordsAndKeepsLineBreaks() {
+        Canvas fiveWide = new Canvas(new Recorder(), new Fonts() {
+            @Override
+            public float width(FontRole font, String text) {
+                return text.length() * 5f;
+            }
+
+            @Override
+            public float lineHeight(FontRole font) {
+                return 10f;
+            }
+        });
+
+        assertEquals(Arrays.asList("one two", "three"), fiveWide.wrap(FontRole.UI_BODY, "one two three", 40f));
+        assertEquals(Arrays.asList("Put a PNG here.", "No images yet"),
+                fiveWide.wrap(FontRole.UI_BODY, "Put a PNG here.\nNo images yet", 1000f));
     }
 
     private final class Recorder implements Renderer {
