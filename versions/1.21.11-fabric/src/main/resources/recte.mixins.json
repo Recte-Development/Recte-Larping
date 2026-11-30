@@ -4,7 +4,11 @@
   "package": "cc.recte.fabric.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "IconSetMixin",
+    "KeyboardHandlerMixin",
+    "LoadingOverlayMixin",
     "MinecraftMixin",
+    "MouseHandlerMixin",
     "module.player.HumanoidArmorLayerMixin",
     "module.player.ItemInHandRendererMixin",
     "module.player.LivingEntityMixin",
