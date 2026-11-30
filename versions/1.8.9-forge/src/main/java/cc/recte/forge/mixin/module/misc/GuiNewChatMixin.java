@@ -2,23 +2,15 @@ package cc.recte.forge.mixin.module.misc;
 
 import cc.recte.module.impl.CustomChat;
 import cc.recte.module.impl.misc.ChatEntry;
-import cc.recte.module.impl.misc.ChatFrame;
-import cc.recte.module.impl.misc.CornerMask;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ChatLine;
 import net.minecraft.client.gui.FontRenderer;
-import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiNewChat;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.client.renderer.WorldRenderer;
-import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.IChatComponent;
-import net.minecraft.util.MathHelper;
 import org.spongepowered.asm.lib.Opcodes;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -34,25 +26,18 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
- * Custom Chat: stacking, decorations, history, restyled layout and backgrounds, and entry animations. The restyled
+ * Custom Chat: stacking, decorations, history, the restyled layout and entry animations. The restyled
  * layout is a transform around the chat's bottom left corner; the mouse coordinates of the hit test go through the
  * same layout, so links and hover text still line up.
  */
 @Mixin(GuiNewChat.class)
 public abstract class GuiNewChatMixin {
-    // The chat starts 2 pixels in from the screen's edge, so restyled backgrounds start 2 units left of the text.
-    private static final float RESTYLED_LEFT = -2;
     // What vanilla subtracts from the mouse position before its hit test, in GUI pixels.
     private static final int HIT_TEST_LEFT = 3;
     private static final int HIT_TEST_BOTTOM = 27;
-
-    @Unique
-    private static final Map<CornerMask, DynamicTexture> recte$maskTextures = new HashMap<CornerMask, DynamicTexture>();
 
     @Shadow
     @Final
@@ -74,9 +59,9 @@ public abstract class GuiNewChatMixin {
     private ChatEntry recte$wrapping;
     @Unique
     private boolean recte$rewrapAfterStacking;
-    // The current drawChat's backgrounds, and what its text needs.
+    // What the current drawChat's text needs.
     @Unique
-    private ChatFrame recte$frame;
+    private boolean recte$animating;
     @Unique
     private ChatLine recte$drawnLine;
     @Unique
@@ -277,66 +262,25 @@ public abstract class GuiNewChatMixin {
         isScrolled = scrolled;
     }
 
+    /**
+     * Applies the restyled layout to the chat's matrix. The backgrounds stay vanilla's: they need the platform's
+     * renderer, which 1.8.9 does not have yet.
+     */
     @Inject(method = "drawChat", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/GlStateManager;scale(FFF)V", shift = At.Shift.AFTER))
-    private void recte$drawBackgrounds(int tick, CallbackInfo ci) {
+    private void recte$applyLayout(int tick, CallbackInfo ci) {
         CustomChat chat = CustomChat.active();
-        recte$frame = null;
+        recte$animating = chat != null;
         if (chat == null) {
             return;
         }
-        float chatScale = getChatScale();
-        float textScale = chat.textScale();
         if (chat.restyles()) {
+            float chatScale = getChatScale();
             GlStateManager.translate(chat.offsetX() / chatScale, -chat.offsetY() / chatScale, 0);
-            GlStateManager.scale(textScale, textScale, 1);
+            GlStateManager.scale(chat.textScale(), chat.textScale(), 1);
         }
-        float unitsPerGuiPixel = 1 / (chatScale * textScale);
-        ChatFrame frame = chat.frame(unitsPerGuiPixel, new ScaledResolution(mc).getScaleFactor() / unitsPerGuiPixel);
-        recte$frame = frame;
         recte$tick = tick;
         recte$partialTicks = ((MinecraftTimerAccessor) mc).recte$timer().renderPartialTicks;
-
-        // The lines vanilla is about to draw, as it decides them, reported from the top.
-        boolean open = getChatOpen();
-        float chatOpacity = mc.gameSettings.chatOpacity * 0.9F + 0.1F;
-        int pitch = CustomChat.linePitch(chat.lineSpacing(0));
-        float left = chat.restyles() ? RESTYLED_LEFT : 0;
-        float right = MathHelper.ceiling_float_int(getChatWidth() / chatScale) + 4;
-        ChatEntry above = null;
-        for (int n = Math.min(getLineCount(), drawnChatLines.size() - scrollPos) - 1; n >= 0; n--) {
-            ChatLine line = drawnChatLines.get(n + scrollPos);
-            if (line == null) {
-                continue;
-            }
-            int age = tick - line.getUpdatedCounter();
-            if (age >= 200 && !open) {
-                continue;
-            }
-            double fade = MathHelper.clamp_double((1 - age / 200.0) * 10, 0, 1);
-            fade = open ? 1 : fade * fade;
-            if ((int) ((int) (255 * fade) * chatOpacity) <= 3) {
-                continue;
-            }
-            ChatEntry entry = chat.entry(line);
-            float bottom = -n * pitch;
-            // Text starts at 0, so a bubble keeps as much room right of the text as left of it.
-            float bubbleRight = mc.fontRendererObj.getStringWidth(line.getChatComponent().getFormattedText()) - left;
-            frame.line(left, bottom - pitch, right, bottom, bubbleRight, (float) fade, age + recte$partialTicks,
-                    entry == null || entry != above);
-            above = entry;
-        }
-        GlStateManager.disableAlpha();
-        frame.paint(this::recte$quad);
-        frame.finish();
-    }
-
-    @Redirect(method = "drawChat", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/GuiNewChat;drawRect(IIIII)V", ordinal = 0))
-    private void recte$lineBackground(int left, int top, int right, int bottom, int color) {
-        if (recte$frame == null) {
-            Gui.drawRect(left, top, right, bottom, color);
-        }
     }
 
     @Redirect(method = "drawChat", at = @At(value = "INVOKE",
@@ -350,7 +294,7 @@ public abstract class GuiNewChatMixin {
             target = "Lnet/minecraft/client/gui/FontRenderer;drawStringWithShadow(Ljava/lang/String;FFI)I"))
     private int recte$animateLine(FontRenderer font, String text, float x, float y, int color) {
         CustomChat chat = CustomChat.active();
-        if (recte$frame == null || chat == null) {
+        if (!recte$animating || chat == null) {
             return font.drawStringWithShadow(text, x, y, color);
         }
         float progress = chat.entryProgress(recte$tick - recte$drawnLine.getUpdatedCounter() + recte$partialTicks);
@@ -364,49 +308,7 @@ public abstract class GuiNewChatMixin {
 
     @Inject(method = "drawChat", at = @At("RETURN"))
     private void recte$endFrame(int tick, CallbackInfo ci) {
-        recte$frame = null;
+        recte$animating = false;
         recte$drawnLine = null;
-    }
-
-    @Unique
-    private void recte$quad(CornerMask mask, float x0, float y0, float x1, float y1, float u0, float v0, float u1,
-                            float v1, int argb) {
-        Tessellator tessellator = Tessellator.getInstance();
-        WorldRenderer buffer = tessellator.getWorldRenderer();
-        GlStateManager.enableBlend();
-        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
-        GlStateManager.color((argb >> 16 & 0xFF) / 255f, (argb >> 8 & 0xFF) / 255f, (argb & 0xFF) / 255f,
-                (argb >>> 24) / 255f);
-        if (mask == null) {
-            GlStateManager.disableTexture2D();
-            buffer.begin(7, DefaultVertexFormats.POSITION);
-            buffer.pos(x0, y1, 0).endVertex();
-            buffer.pos(x1, y1, 0).endVertex();
-            buffer.pos(x1, y0, 0).endVertex();
-            buffer.pos(x0, y0, 0).endVertex();
-            tessellator.draw();
-            GlStateManager.enableTexture2D();
-        } else {
-            GlStateManager.bindTexture(recte$maskTexture(mask));
-            buffer.begin(7, DefaultVertexFormats.POSITION_TEX);
-            buffer.pos(x0, y1, 0).tex(u0, v1).endVertex();
-            buffer.pos(x1, y1, 0).tex(u1, v1).endVertex();
-            buffer.pos(x1, y0, 0).tex(u1, v0).endVertex();
-            buffer.pos(x0, y0, 0).tex(u0, v0).endVertex();
-            tessellator.draw();
-        }
-        GlStateManager.color(1, 1, 1, 1);
-    }
-
-    @Unique
-    private static int recte$maskTexture(CornerMask mask) {
-        DynamicTexture texture = recte$maskTextures.get(mask);
-        if (texture == null) {
-            texture = new DynamicTexture(mask.size(), mask.size());
-            System.arraycopy(mask.argb(), 0, texture.getTextureData(), 0, mask.argb().length);
-            texture.updateDynamicTexture();
-            recte$maskTextures.put(mask, texture);
-        }
-        return texture.getGlTextureId();
     }
 }

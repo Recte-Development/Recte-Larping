@@ -1,20 +1,18 @@
 package cc.recte.forge.mixin.module.misc;
 
+import cc.recte.Recte;
+import cc.recte.forge.platform.ForgePlatform;
+import cc.recte.forge.platform.GuiRenderer;
 import cc.recte.module.impl.CustomChat;
 import cc.recte.module.impl.misc.ChatEntry;
 import cc.recte.module.impl.misc.ChatFrame;
-import cc.recte.module.impl.misc.CornerMask;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ChatLine;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiNewChat;
 import net.minecraft.client.gui.ScaledResolution;
-import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentString;
@@ -34,9 +32,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Custom Chat: stacking, decorations, history, restyled layout and backgrounds, and entry animations. The restyled
@@ -50,9 +46,6 @@ public abstract class GuiNewChatMixin {
     // What vanilla subtracts from the mouse position before its hit test, in GUI pixels.
     private static final int HIT_TEST_LEFT = 2;
     private static final int HIT_TEST_BOTTOM = 40;
-
-    @Unique
-    private static final Map<CornerMask, DynamicTexture> recte$maskTextures = new HashMap<CornerMask, DynamicTexture>();
 
     @Shadow
     @Final
@@ -292,7 +285,8 @@ public abstract class GuiNewChatMixin {
             GlStateManager.scale(textScale, textScale, 1);
         }
         float unitsPerGuiPixel = 1 / (chatScale * textScale);
-        ChatFrame frame = chat.frame(unitsPerGuiPixel, new ScaledResolution(mc).getScaleFactor() / unitsPerGuiPixel);
+        int scaleFactor = new ScaledResolution(mc).getScaleFactor();
+        ChatFrame frame = chat.frame(unitsPerGuiPixel, scaleFactor / unitsPerGuiPixel);
         recte$frame = frame;
         recte$tick = tick;
         recte$partialTicks = mc.getRenderPartialTicks();
@@ -325,8 +319,14 @@ public abstract class GuiNewChatMixin {
                     entry == null || entry != above);
             above = entry;
         }
-        GlStateManager.disableAlpha();
-        frame.paint(this::recte$quad);
+        // The renderer draws in the chat's units: its own transform starts at identity, under the chat's GL one.
+        GuiRenderer renderer = ((ForgePlatform) Recte.platform()).renderer();
+        renderer.beginFrame(scaleFactor);
+        try {
+            frame.paint(renderer);
+        } finally {
+            renderer.endFrame();
+        }
         frame.finish();
     }
 
@@ -365,47 +365,5 @@ public abstract class GuiNewChatMixin {
     private void recte$endFrame(int tick, CallbackInfo ci) {
         recte$frame = null;
         recte$drawnLine = null;
-    }
-
-    @Unique
-    private void recte$quad(CornerMask mask, float x0, float y0, float x1, float y1, float u0, float v0, float u1,
-                            float v1, int argb) {
-        Tessellator tessellator = Tessellator.getInstance();
-        BufferBuilder buffer = tessellator.getBuffer();
-        GlStateManager.enableBlend();
-        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
-        GlStateManager.color((argb >> 16 & 0xFF) / 255f, (argb >> 8 & 0xFF) / 255f, (argb & 0xFF) / 255f,
-                (argb >>> 24) / 255f);
-        if (mask == null) {
-            GlStateManager.disableTexture2D();
-            buffer.begin(7, DefaultVertexFormats.POSITION);
-            buffer.pos(x0, y1, 0).endVertex();
-            buffer.pos(x1, y1, 0).endVertex();
-            buffer.pos(x1, y0, 0).endVertex();
-            buffer.pos(x0, y0, 0).endVertex();
-            tessellator.draw();
-            GlStateManager.enableTexture2D();
-        } else {
-            GlStateManager.bindTexture(recte$maskTexture(mask));
-            buffer.begin(7, DefaultVertexFormats.POSITION_TEX);
-            buffer.pos(x0, y1, 0).tex(u0, v1).endVertex();
-            buffer.pos(x1, y1, 0).tex(u1, v1).endVertex();
-            buffer.pos(x1, y0, 0).tex(u1, v0).endVertex();
-            buffer.pos(x0, y0, 0).tex(u0, v0).endVertex();
-            tessellator.draw();
-        }
-        GlStateManager.color(1, 1, 1, 1);
-    }
-
-    @Unique
-    private static int recte$maskTexture(CornerMask mask) {
-        DynamicTexture texture = recte$maskTextures.get(mask);
-        if (texture == null) {
-            texture = new DynamicTexture(mask.size(), mask.size());
-            System.arraycopy(mask.argb(), 0, texture.getTextureData(), 0, mask.argb().length);
-            texture.updateDynamicTexture();
-            recte$maskTextures.put(mask, texture);
-        }
-        return texture.getGlTextureId();
     }
 }

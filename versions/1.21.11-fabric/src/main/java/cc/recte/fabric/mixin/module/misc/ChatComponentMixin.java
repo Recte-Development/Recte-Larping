@@ -1,22 +1,17 @@
 package cc.recte.fabric.mixin.module.misc;
 
-import cc.recte.Recte;
+import cc.recte.fabric.platform.GuiGraphicsRenderer;
 import cc.recte.module.impl.CustomChat;
 import cc.recte.module.impl.misc.ChatFrame;
-import cc.recte.module.impl.misc.CornerMask;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.GuiMessage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.ChatComponent;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import org.joml.Matrix3x2f;
 import org.spongepowered.asm.mixin.Final;
@@ -31,9 +26,7 @@ import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Consumer;
 
 /** Custom Chat: stacking, history, restyled layout and backgrounds, and wrapping the history again. */
@@ -49,8 +42,6 @@ public abstract class ChatComponentMixin {
     private static boolean recte$messageStarts;
     @Unique
     private static GuiGraphics recte$graphics;
-    @Unique
-    private static final Map<CornerMask, Identifier> recte$maskTextures = new HashMap<CornerMask, Identifier>();
 
     @Shadow
     @Final
@@ -226,7 +217,7 @@ public abstract class ChatComponentMixin {
     private void recte$paintBackgrounds(ChatComponent.ChatGraphicsAccess access, int guiHeight, int tick,
                                         boolean focused, CallbackInfo ci) {
         if (recte$frame != null && recte$graphics != null) {
-            recte$frame.paint(ChatComponentMixin::recte$quad);
+            recte$frame.paint(new GuiGraphicsRenderer(recte$graphics));
         }
     }
 
@@ -237,44 +228,6 @@ public abstract class ChatComponentMixin {
             recte$frame.finish();
         }
         recte$frame = null;
-    }
-
-    @Unique
-    private static void recte$quad(CornerMask mask, float x0, float y0, float x1, float y1, float u0, float v0,
-                                   float u1, float v1, int argb) {
-        int left = Math.round(x0);
-        int top = Math.round(y0);
-        int right = Math.round(x1);
-        int bottom = Math.round(y1);
-        if (right <= left || bottom <= top) {
-            return;
-        }
-        if (mask == null) {
-            recte$graphics.fill(left, top, right, bottom, argb);
-            return;
-        }
-        int size = mask.size();
-        recte$graphics.blit(RenderPipelines.GUI_TEXTURED, recte$maskTexture(mask), left, top, u0 * size, v0 * size,
-                right - left, bottom - top, Math.round((u1 - u0) * size), Math.round((v1 - v0) * size), size, size, argb);
-    }
-
-    @Unique
-    private static Identifier recte$maskTexture(CornerMask mask) {
-        Identifier id = recte$maskTextures.get(mask);
-        if (id == null) {
-            int size = mask.size();
-            int[] argb = mask.argb();
-            NativeImage image = new NativeImage(size, size, false);
-            for (int y = 0; y < size; y++) {
-                for (int x = 0; x < size; x++) {
-                    image.setPixel(x, y, argb[y * size + x]);
-                }
-            }
-            id = Identifier.fromNamespaceAndPath(Recte.MOD_ID, "chat_corner_" + recte$maskTextures.size());
-            Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> "Recte chat corner", image));
-            recte$maskTextures.put(mask, id);
-        }
-        return id;
     }
 
     @Inject(method = "tick", at = @At("HEAD"))

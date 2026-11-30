@@ -1,6 +1,7 @@
 package cc.recte.module.impl.misc;
 
 import cc.recte.module.impl.CustomChat;
+import cc.recte.platform.Renderer;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -91,35 +92,36 @@ public final class ChatFrame {
         }
     }
 
-    /** Draws the backgrounds collected so far. */
-    public void paint(ChatCanvas canvas) {
+    /** Draws the backgrounds collected so far, in the chat's units, under the chat's transform. */
+    public void paint(Renderer renderer) {
         float radius = chat.cornerRadius() * unitsPerGuiPixel;
         if (background.equals("Panel") && panelRight > panelLeft && panelBottom > panelTopEdge
                 && panelFade > VISIBLE) {
             float top = panelTop.ease(panelTopEdge, chat.animates());
             float width = panelRight - panelLeft;
             float height = panelBottom - top;
-            fillRounded(canvas, panelLeft, top, width, height, radius, withAlpha(CustomChat.SURFACE, opacity * panelFade));
+            renderer.roundedRect(panelLeft, top, width, height, radius,
+                    withAlpha(CustomChat.SURFACE, opacity * panelFade));
             if (chat.border()) {
                 int rim = withAlpha(lerp(CustomChat.STRONG_BORDER, CustomChat.ACCENT, 0.15f), 0.8f * panelFade);
-                outlineRounded(canvas, panelLeft, top, width, height, radius, 1 / pixelsPerUnit, rim);
+                renderer.roundedOutline(panelLeft, top, width, height, radius, 1 / pixelsPerUnit, rim);
             }
         } else if (!background.equals("Panel")) {
             panelTop.forget();
         }
         for (Strip strip : strips) {
-            canvas.quad(null, strip.x0, strip.top, strip.x1, strip.bottom, 0, 0, 0, 0, strip.argb);
+            renderer.rect(strip.x0, strip.top, strip.x1 - strip.x0, strip.bottom - strip.top, strip.argb);
         }
         for (Message message : messages) {
             float x = message.left + message.slide;
             float width = message.right - message.left;
             float height = message.bottom - message.top;
             if (background.equals("Bubbles") && width > 0 && height > 1) {
-                fillRounded(canvas, x, message.top + 0.5f, width, height - 1, Math.min(radius, (height - 1) / 2),
+                renderer.roundedRect(x, message.top + 0.5f, width, height - 1, Math.min(radius, (height - 1) / 2),
                         withAlpha(CustomChat.SURFACE, opacity * message.alpha));
             }
             if (accentBar && height > 2) {
-                fillRounded(canvas, x + unitsPerGuiPixel, message.top + 1, 1.5f * unitsPerGuiPixel, height - 2,
+                renderer.roundedRect(x + unitsPerGuiPixel, message.top + 1, 1.5f * unitsPerGuiPixel, height - 2,
                         0.75f * unitsPerGuiPixel, withAlpha(CustomChat.ACCENT, 0.9f * message.alpha));
             }
         }
@@ -130,48 +132,6 @@ public final class ChatFrame {
         if (panelFade <= VISIBLE && messages.isEmpty()) {
             panelTop.forget();
         }
-    }
-
-    private void fillRounded(ChatCanvas canvas, float x, float y, float width, float height, float radius, int argb) {
-        float r = Math.max(0, Math.min(radius, Math.min(width, height) / 2));
-        int pixels = Math.round(r * pixelsPerUnit);
-        if (pixels < 1) {
-            canvas.quad(null, x, y, x + width, y + height, 0, 0, 0, 0, argb);
-            return;
-        }
-        CornerMask mask = CornerMask.disc(pixels);
-        float left = x + r;
-        float right = x + width - r;
-        float top = y + r;
-        float bottom = y + height - r;
-        corners(canvas, mask, x, y, x + width, y + height, left, top, right, bottom, argb);
-        canvas.quad(null, left, y, right, top, 0, 0, 0, 0, argb);
-        canvas.quad(null, x, top, x + width, bottom, 0, 0, 0, 0, argb);
-        canvas.quad(null, left, bottom, right, y + height, 0, 0, 0, 0, argb);
-    }
-
-    private void outlineRounded(ChatCanvas canvas, float x, float y, float width, float height, float radius,
-                                float thickness, int argb) {
-        float r = Math.max(thickness, Math.min(radius, Math.min(width, height) / 2));
-        CornerMask mask = CornerMask.ring(Math.round(r * pixelsPerUnit), Math.round(thickness * pixelsPerUnit));
-        float left = x + r;
-        float right = x + width - r;
-        float top = y + r;
-        float bottom = y + height - r;
-        corners(canvas, mask, x, y, x + width, y + height, left, top, right, bottom, argb);
-        canvas.quad(null, left, y, right, y + thickness, 0, 0, 0, 0, argb);
-        canvas.quad(null, left, y + height - thickness, right, y + height, 0, 0, 0, 0, argb);
-        canvas.quad(null, x, top, x + thickness, bottom, 0, 0, 0, 0, argb);
-        canvas.quad(null, x + width - thickness, top, x + width, bottom, 0, 0, 0, 0, argb);
-    }
-
-    /** The mask is the top left corner; the others mirror it. */
-    private static void corners(ChatCanvas canvas, CornerMask mask, float x0, float y0, float x1, float y1,
-                                float left, float top, float right, float bottom, int argb) {
-        canvas.quad(mask, x0, y0, left, top, 0, 0, 1, 1, argb);
-        canvas.quad(mask, right, y0, x1, top, 1, 0, 0, 1, argb);
-        canvas.quad(mask, x0, bottom, left, y1, 0, 1, 1, 0, argb);
-        canvas.quad(mask, right, bottom, x1, y1, 1, 1, 0, 0, argb);
     }
 
     private static int withAlpha(int rgb, float alpha) {
