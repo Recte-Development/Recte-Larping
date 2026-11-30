@@ -29,6 +29,7 @@ import cc.recte.module.impl.MenuBackground;
 import cc.recte.module.impl.MotionBlur;
 import cc.recte.module.impl.NoBlockRotation;
 import cc.recte.module.impl.PlayerTrail;
+import cc.recte.module.impl.SelfVisuals;
 import cc.recte.module.impl.SmoothCamera;
 import cc.recte.module.impl.SwingAnimation;
 import cc.recte.module.impl.ViewModel;
@@ -53,6 +54,7 @@ public final class Modules {
         manager.register(new PlayerTrail());
         manager.register(new ClickPulse());
         manager.register(new JumpFx());
+        manager.register(new SelfVisuals());
         manager.register(new Hats());
         manager.register(new Wings());
         manager.register(new HeadlessKorblox());

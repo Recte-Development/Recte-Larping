@@ -21,7 +21,12 @@ public enum ScreenShader {
     BLUR("blur", Parameters.CHAMS, "Source"),
     COMPOSITE("composite", Parameters.CHAMS, "Source", "Glow"),
     ECHO("echo", Parameters.ECHO, "Hand", "Scene", "History", "HandDepth"),
-    ECHO_FLAME("echo_flame", Parameters.ECHO, "Hand", "Scene", "History", "HandDepth");
+    ECHO_FLAME("echo_flame", Parameters.ECHO, "Hand", "Scene", "History", "HandDepth"),
+    SELF_HALO("selfvisuals_halo", Parameters.SELF_HALO, "Source", "Mask"),
+    SELF_BLUR("selfvisuals_blur", Parameters.SELF_BLUR, "Source"),
+    SELF_REFRACTION("selfvisuals_refraction", Parameters.SELF_REFRACTION, "Source", "Mask", "SceneDepth",
+            "GlassDepth"),
+    SELF_BLOOM("selfvisuals_bloom", Parameters.SELF_BLOOM, "Source");
 
     private final String file;
     private final Parameters parameters;
@@ -98,7 +103,11 @@ public enum ScreenShader {
     public enum Parameters {
         CHAMS("ChamsParameters", "Shape", "Motion", "Color1", "Color2", "Direction", "Pixel"),
         ECHO("EchoParameters", "ResolutionStrengthRadius", "TrailLagCompositeTime", "CameraShiftOuter",
-                "MaterialColor", "FlameMotion", "FlameShape");
+                "MaterialColor", "FlameMotion", "FlameShape"),
+        SELF_HALO("SelfHaloParameters", "HaloColor", "HaloShape"),
+        SELF_BLUR("SelfBlurParameters", "BlurStep"),
+        SELF_REFRACTION("SelfRefractionParameters", "Displacement"),
+        SELF_BLOOM("SelfBloomParameters", "BloomStrength");
 
         public final String blockName;
         public final List<String> fields;
