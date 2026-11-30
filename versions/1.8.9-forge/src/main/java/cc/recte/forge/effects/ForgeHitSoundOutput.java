@@ -28,9 +28,6 @@ import java.util.Map;
  * with the codec the game plays Ogg Vorbis with, then played as non-positioned sources at the Players volume.
  */
 public final class ForgeHitSoundOutput implements HitSoundOutput {
-    /** True while this output plays a vanilla sound, so the attack-sound mute lets it through. */
-    public static boolean playingOwn;
-
     private final Map<Path, Decoded> decoded = new HashMap<Path, Decoded>();
     private final List<Integer> sources = new ArrayList<Integer>();
 
@@ -40,13 +37,8 @@ public final class ForgeHitSoundOutput implements HitSoundOutput {
         if (event == null) {
             return false;
         }
-        ISound sound = new Unpositioned(new ResourceLocation(event), volume, pitch);
-        playingOwn = true;
-        try {
-            Minecraft.getMinecraft().getSoundHandler().playSound(sound);
-        } finally {
-            playingOwn = false;
-        }
+        Minecraft.getMinecraft().getSoundHandler()
+                .playSound(new Unpositioned(new ResourceLocation(event), volume, pitch));
         return true;
     }
 
