@@ -2,6 +2,7 @@ package cc.recte.module.impl.misc;
 
 import cc.recte.font.FontAtlas;
 import cc.recte.platform.FontRole;
+import cc.recte.platform.Fonts;
 import cc.recte.platform.Renderer;
 
 import java.util.ArrayList;
@@ -44,6 +45,11 @@ public final class ChatText {
 
     public ChatText(GameFont gameFont) {
         this.gameFont = gameFont;
+    }
+
+    /** For versions whose game font reads legacy formatting codes: measures through the platform's game font. */
+    public static ChatText legacy(Fonts fonts) {
+        return new ChatText((run, part) -> fonts.width(FontRole.MINECRAFT, legacyFormats(run.formats) + part));
     }
 
     /** The game's own font, for the parts of a line Inter does not draw. */
@@ -158,6 +164,18 @@ public final class ChatText {
                 x += width;
                 start = end;
             }
+        }
+        return segments;
+    }
+
+    /** Places the runs side by side, all in the game's font. */
+    public List<Segment> layoutInGameFont(List<Run> runs) {
+        List<Segment> segments = new ArrayList<Segment>(runs.size());
+        float x = 0;
+        for (Run run : runs) {
+            float width = gameFont.width(run, run.text);
+            segments.add(new Segment(run, run.text, false, x, width));
+            x += width;
         }
         return segments;
     }
@@ -317,12 +335,18 @@ public final class ChatText {
     }
 
     private float advance(int codePoint, int formats) {
-        FontRole face = face(formats);
-        if (displayable(face, codePoint)) {
-            return FontAtlas.of(face).glyph(codePoint).advance() * SCALE;
+        float inter = interAdvance(codePoint, (formats & BOLD) != 0);
+        if (inter >= 0) {
+            return inter;
         }
         String character = new String(Character.toChars(codePoint));
         return gameFont.width(new Run(character, -1, formats, false, null), character);
+    }
+
+    /** The character's advance in Inter, in the bold face if asked, or -1 when Inter cannot show it. */
+    public static float interAdvance(int codePoint, boolean bold) {
+        FontRole face = bold ? FontRole.SEMIBOLD : FontRole.MEDIUM;
+        return displayable(face, codePoint) ? FontAtlas.of(face).glyph(codePoint).advance() * SCALE : -1;
     }
 
     private static FontRole face(int formats) {

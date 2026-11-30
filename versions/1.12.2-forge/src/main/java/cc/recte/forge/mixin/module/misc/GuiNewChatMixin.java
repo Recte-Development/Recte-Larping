@@ -1,16 +1,20 @@
 package cc.recte.forge.mixin.module.misc;
 
 import cc.recte.Recte;
+import cc.recte.forge.misc.LegacyChat;
 import cc.recte.forge.platform.ForgePlatform;
 import cc.recte.forge.platform.GuiRenderer;
 import cc.recte.module.impl.CustomChat;
 import cc.recte.module.impl.misc.ChatEntry;
 import cc.recte.module.impl.misc.ChatFrame;
+import cc.recte.module.impl.misc.ChatText;
+import cc.recte.theme.Theme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ChatLine;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiNewChat;
+import net.minecraft.client.gui.GuiUtilRenderComponents;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.util.math.MathHelper;
@@ -25,7 +29,6 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -35,9 +38,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.List;
 
 /**
- * Custom Chat: stacking, decorations, history, restyled layout and backgrounds, and entry animations. The restyled
- * layout is a transform around the chat's bottom left corner; the mouse coordinates of the hit test go through the
- * same layout, so links and hover text still line up.
+ * Custom Chat: stacking, decorations, history, restyled layout, backgrounds and font, and entry animations. The
+ * restyled layout is a transform around the chat's bottom left corner; the mouse coordinates of the hit test go
+ * through the same layout, so links and hover text still line up. While the module is on, Recte draws the lines,
+ * so the timestamp and the repeat count get the theme's colors.
  */
 @Mixin(GuiNewChat.class)
 public abstract class GuiNewChatMixin {
@@ -76,6 +80,8 @@ public abstract class GuiNewChatMixin {
     private int recte$misc$tick;
     @Unique
     private float recte$misc$partialTicks;
+    @Unique
+    private int recte$misc$scaleFactor;
 
     @Shadow
     public abstract void refreshChat();
@@ -93,7 +99,8 @@ public abstract class GuiNewChatMixin {
     public abstract float getChatScale();
 
     @Inject(method = "setChatLine", at = @At("HEAD"))
-    private void recte$misc$stackRepeat(ITextComponent component, int id, int tick, boolean rewrapping, CallbackInfo ci) {
+    private void recte$misc$stackRepeat(ITextComponent component, int id, int tick, boolean rewrapping,
+                                        CallbackInfo ci) {
         CustomChat chat = CustomChat.active();
         if (chat == null || rewrapping) {
             return;
@@ -130,12 +137,26 @@ public abstract class GuiNewChatMixin {
         return message.getChatComponent();
     }
 
-    @ModifyArg(method = "setChatLine", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/GuiUtilRenderComponents;splitText(Lnet/minecraft/util/text/ITextComponent;ILnet/minecraft/client/gui/FontRenderer;ZZ)Ljava/util/List;"),
-            index = 0)
-    private ITextComponent recte$misc$decorate(ITextComponent component) {
+    @Redirect(method = "setChatLine", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/GuiUtilRenderComponents;splitText(Lnet/minecraft/util/text/ITextComponent;ILnet/minecraft/client/gui/FontRenderer;ZZ)Ljava/util/List;"))
+    private List<ITextComponent> recte$misc$wrap(ITextComponent component, int width, FontRenderer font,
+                                                 boolean trimSpace, boolean forceTextColor) {
         CustomChat chat = CustomChat.active();
-        if (chat == null || recte$misc$wrapping == null) {
+        if (chat == null) {
+            return GuiUtilRenderComponents.splitText(component, width, font, trimSpace, forceTextColor);
+        }
+        ITextComponent decorated = recte$misc$decorate(chat, component);
+        LegacyChat.wrapInter(chat.drawsInter());
+        try {
+            return GuiUtilRenderComponents.splitText(decorated, width, font, trimSpace, forceTextColor);
+        } finally {
+            LegacyChat.wrapInter(false);
+        }
+    }
+
+    @Unique
+    private ITextComponent recte$misc$decorate(CustomChat chat, ITextComponent component) {
+        if (recte$misc$wrapping == null) {
             return component;
         }
         String time = chat.timestamp(recte$misc$wrapping);
@@ -143,7 +164,7 @@ public abstract class GuiNewChatMixin {
         if (time == null && repeats == null) {
             return component;
         }
-        // The nearest of the 16 chat colors to the theme's secondary text and accent.
+        // Components only have the 16 chat colors; the lines are drawn in the theme's own.
         ITextComponent decorated = new TextComponentString("");
         if (time != null) {
             decorated.appendSibling(recte$misc$colored(time, TextFormatting.GRAY));
@@ -171,7 +192,8 @@ public abstract class GuiNewChatMixin {
 
     @Inject(method = "setChatLine", at = @At(value = "INVOKE", target = "Ljava/util/List;add(ILjava/lang/Object;)V",
             ordinal = 1, shift = At.Shift.AFTER))
-    private void recte$misc$linkMessage(ITextComponent component, int id, int tick, boolean rewrapping, CallbackInfo ci) {
+    private void recte$misc$linkMessage(ITextComponent component, int id, int tick, boolean rewrapping,
+                                        CallbackInfo ci) {
         recte$misc$link(chatLines.get(0));
     }
 
@@ -184,7 +206,8 @@ public abstract class GuiNewChatMixin {
     }
 
     @Inject(method = "setChatLine", at = @At("RETURN"))
-    private void recte$misc$endWrapping(ITextComponent component, int id, int tick, boolean rewrapping, CallbackInfo ci) {
+    private void recte$misc$endWrapping(ITextComponent component, int id, int tick, boolean rewrapping,
+                                        CallbackInfo ci) {
         recte$misc$wrapping = null;
         if (recte$misc$rewrapAfterStacking) {
             recte$misc$rewrapAfterStacking = false;
@@ -240,6 +263,15 @@ public abstract class GuiNewChatMixin {
                 : recte$misc$throughLayout(mouseY, HIT_TEST_BOTTOM, chat.offsetY(), chat.textScale());
     }
 
+    // Inter text is narrower than the game font's, so the hit test walks the line by Inter's widths.
+    @Redirect(method = "getChatComponent", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/FontRenderer;getStringWidth(Ljava/lang/String;)I"))
+    private int recte$misc$hitTestWidth(FontRenderer font, String text) {
+        CustomChat chat = CustomChat.active();
+        return chat != null && chat.drawsInter() ? Math.round(LegacyChat.text().legacyWidth(text))
+                : font.getStringWidth(text);
+    }
+
     /**
      * The raw mouse coordinate whose position in vanilla's layout is where the raw coordinate falls in the
      * restyled one. Vanilla divides by the GUI scale and subtracts its margin, both in whole pixels.
@@ -285,8 +317,8 @@ public abstract class GuiNewChatMixin {
             GlStateManager.scale(textScale, textScale, 1);
         }
         float unitsPerGuiPixel = 1 / (chatScale * textScale);
-        int scaleFactor = new ScaledResolution(mc).getScaleFactor();
-        ChatFrame frame = chat.frame(unitsPerGuiPixel, scaleFactor / unitsPerGuiPixel);
+        recte$misc$scaleFactor = new ScaledResolution(mc).getScaleFactor();
+        ChatFrame frame = chat.frame(unitsPerGuiPixel, recte$misc$scaleFactor / unitsPerGuiPixel);
         recte$misc$frame = frame;
         recte$misc$tick = tick;
         recte$misc$partialTicks = mc.getRenderPartialTicks();
@@ -313,15 +345,17 @@ public abstract class GuiNewChatMixin {
             }
             ChatEntry entry = chat.entry(line);
             float bottom = -n * pitch;
+            String text = line.getChatComponent().getFormattedText();
+            float textWidth = chat.drawsInter() ? LegacyChat.text().legacyWidth(text)
+                    : mc.fontRenderer.getStringWidth(text);
             // Text starts at 0, so a bubble keeps as much room right of the text as left of it.
-            float bubbleRight = mc.fontRenderer.getStringWidth(line.getChatComponent().getFormattedText()) - LEFT;
-            frame.line(LEFT, bottom - pitch, right, bottom, bubbleRight, (float) fade, age + recte$misc$partialTicks,
-                    entry == null || entry != above);
+            frame.line(LEFT, bottom - pitch, right, bottom, textWidth - LEFT, (float) fade,
+                    age + recte$misc$partialTicks, entry == null || entry != above);
             above = entry;
         }
         // The renderer draws in the chat's units: its own transform starts at identity, under the chat's GL one.
         GuiRenderer renderer = ((ForgePlatform) Recte.platform()).renderer();
-        renderer.beginFrame(scaleFactor);
+        renderer.beginFrame(recte$misc$scaleFactor);
         try {
             frame.paint(renderer);
         } finally {
@@ -347,18 +381,47 @@ public abstract class GuiNewChatMixin {
 
     @Redirect(method = "drawChat", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/FontRenderer;drawStringWithShadow(Ljava/lang/String;FFI)I"))
-    private int recte$misc$animateLine(FontRenderer font, String text, float x, float y, int color) {
+    private int recte$misc$drawLine(FontRenderer font, String text, float x, float y, int color) {
         CustomChat chat = CustomChat.active();
         if (recte$misc$frame == null || chat == null) {
             return font.drawStringWithShadow(text, x, y, color);
         }
-        float progress = chat.entryProgress(recte$misc$tick - recte$misc$drawnLine.getUpdatedCounter() + recte$misc$partialTicks);
+        float progress = chat.entryProgress(recte$misc$tick - recte$misc$drawnLine.getUpdatedCounter()
+                + recte$misc$partialTicks);
         int alpha = (int) ((color >>> 24) * chat.entryOpacity(progress));
         // The font renderer draws an alpha under 4 fully opaque, so such lines are skipped as vanilla skips them.
         if (alpha <= 3) {
             return 0;
         }
-        return font.drawStringWithShadow(text, x + chat.entrySlide(progress), y, alpha << 24 | color & 0xFFFFFF);
+        ChatText chatText = LegacyChat.text();
+        List<ChatText.Run> runs = recte$misc$exactDecorations(chat, ChatText.parseLegacy(text));
+        List<ChatText.Segment> segments = chat.drawsInter() ? chatText.layout(runs) : chatText.layoutInGameFont(runs);
+        float left = x + chat.entrySlide(progress);
+        GuiRenderer renderer = ((ForgePlatform) Recte.platform()).renderer();
+        renderer.beginFrame(recte$misc$scaleFactor);
+        try {
+            chatText.drawInter(renderer, segments, left, y, color, alpha / 255f, true);
+            ChatText.drawGameFont(renderer, segments, left, y, color, alpha / 255f, true);
+        } finally {
+            renderer.endFrame();
+        }
+        return (int) (left + ChatText.width(segments));
+    }
+
+    /** Gives the timestamp and the repeat count the theme's colors, which the 16 chat colors only approach. */
+    @Unique
+    private List<ChatText.Run> recte$misc$exactDecorations(CustomChat chat, List<ChatText.Run> runs) {
+        ChatEntry entry = chat.entry(recte$misc$drawnLine);
+        String time = chat.timestamp(entry);
+        if (time != null && !runs.isEmpty() && runs.get(0).text().equals(time)) {
+            runs.set(0, runs.get(0).withRgb(Theme.TEXT_SECONDARY & 0xFFFFFF));
+        }
+        String repeats = CustomChat.repeatSuffix(entry);
+        int last = runs.size() - 1;
+        if (repeats != null && last >= 0 && runs.get(last).text().equals(repeats)) {
+            runs.set(last, runs.get(last).withRgb(Theme.ACCENT & 0xFFFFFF));
+        }
+        return runs;
     }
 
     @Inject(method = "drawChat", at = @At("RETURN"))

@@ -1,5 +1,6 @@
 package cc.recte.fabric.mixin.module.misc;
 
+import cc.recte.fabric.misc.ChatRendering;
 import cc.recte.fabric.platform.GuiGraphicsRenderer;
 import cc.recte.module.impl.CustomChat;
 import cc.recte.module.impl.misc.ChatFrame;
@@ -40,8 +41,6 @@ public abstract class ChatComponentMixin {
     private static ChatFrame recte$misc$frame;
     @Unique
     private static boolean recte$misc$messageStarts;
-    @Unique
-    private static GuiGraphics recte$misc$graphics;
 
     @Shadow
     @Final
@@ -150,20 +149,20 @@ public abstract class ChatComponentMixin {
     }
 
     @Inject(method = RENDER, at = @At("HEAD"))
-    private void recte$misc$captureGraphics(GuiGraphics graphics, Font font, int tick, int mouseX, int mouseY, boolean focused,
-                                            boolean insertions, CallbackInfo ci) {
-        recte$misc$graphics = graphics;
+    private void recte$misc$captureGraphics(GuiGraphics graphics, Font font, int tick, int mouseX, int mouseY,
+                                            boolean focused, boolean insertions, CallbackInfo ci) {
+        ChatRendering.beginDraw(graphics);
     }
 
     @Inject(method = RENDER, at = @At("RETURN"))
     private void recte$misc$releaseGraphics(GuiGraphics graphics, Font font, int tick, int mouseX, int mouseY,
                                             boolean focused, boolean insertions, CallbackInfo ci) {
-        recte$misc$graphics = null;
+        ChatRendering.endDraw();
     }
 
     @Inject(method = DRAW, at = @At("HEAD"))
-    private void recte$misc$beginFrame(ChatComponent.ChatGraphicsAccess access, int guiHeight, int tick, boolean focused,
-                                       CallbackInfo ci) {
+    private void recte$misc$beginFrame(ChatComponent.ChatGraphicsAccess access, int guiHeight, int tick,
+                                       boolean focused, CallbackInfo ci) {
         CustomChat chat = CustomChat.active();
         recte$misc$frame = null;
         if (chat != null) {
@@ -194,8 +193,8 @@ public abstract class ChatComponentMixin {
 
     @WrapOperation(method = "method_75802", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;fill(IIIII)V"))
-    private static void recte$misc$lineBackground(ChatComponent.ChatGraphicsAccess access, int x0, int y0, int x1, int y1,
-                                                  int color, Operation<Void> original,
+    private static void recte$misc$lineBackground(ChatComponent.ChatGraphicsAccess access, int x0, int y0, int x1,
+                                                  int y1, int color, Operation<Void> original,
                                                   @Local(argsOnly = true) GuiMessage.Line line,
                                                   @Local(argsOnly = true, ordinal = 1) float fade) {
         ChatFrame frame = recte$misc$frame;
@@ -207,7 +206,8 @@ public abstract class ChatComponentMixin {
         float age = minecraft.gui.getGuiTicks() - line.addedTime()
                 + minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         // Text starts at 0 and the background at -4, so a bubble keeps 4 units on both sides.
-        float bubbleRight = minecraft.font.width(line.content()) + 4;
+        float bubbleRight = (CustomChat.active().drawsInter() ? ChatRendering.width(line.content())
+                : minecraft.font.width(line.content())) + 4;
         frame.line(x0, y0, x1, y1, bubbleRight, fade, age, recte$misc$messageStarts);
         // Lines come top to bottom, and a message's last line is the one marked as the end of its entry.
         recte$misc$messageStarts = line.endOfEntry();
@@ -216,17 +216,18 @@ public abstract class ChatComponentMixin {
     @Inject(method = DRAW, at = @At(value = "NEW", target = "Lnet/minecraft/client/gui/components/ChatComponent$1;"))
     private void recte$misc$paintBackgrounds(ChatComponent.ChatGraphicsAccess access, int guiHeight, int tick,
                                              boolean focused, CallbackInfo ci) {
-        if (recte$misc$frame != null && recte$misc$graphics != null) {
-            GuiGraphicsRenderer renderer = new GuiGraphicsRenderer(recte$misc$graphics);
+        GuiGraphicsRenderer renderer = recte$misc$frame == null ? null : ChatRendering.renderer();
+        if (renderer != null) {
             recte$misc$frame.paint(renderer);
+            // Before the text, which vanilla submits as elements of its own.
             renderer.flush();
         }
     }
 
     @Inject(method = DRAW, at = @At("RETURN"))
-    private void recte$misc$endFrame(ChatComponent.ChatGraphicsAccess access, int guiHeight, int tick, boolean focused,
-                                     CallbackInfo ci) {
-        if (recte$misc$frame != null && recte$misc$graphics != null) {
+    private void recte$misc$endFrame(ChatComponent.ChatGraphicsAccess access, int guiHeight, int tick,
+                                     boolean focused, CallbackInfo ci) {
+        if (recte$misc$frame != null && ChatRendering.drawing()) {
             recte$misc$frame.finish();
         }
         recte$misc$frame = null;

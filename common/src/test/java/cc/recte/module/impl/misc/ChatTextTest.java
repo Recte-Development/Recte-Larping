@@ -2,6 +2,7 @@ package cc.recte.module.impl.misc;
 
 import cc.recte.font.FontAtlas;
 import cc.recte.platform.FontRole;
+import cc.recte.platform.Fonts;
 import cc.recte.platform.Renderer;
 import org.junit.jupiter.api.Test;
 
@@ -61,6 +62,38 @@ class ChatTextTest {
         assertEquals(interWidth(FontRole.SEMIBOLD, "ab"), segments.get(0).width(), 1e-4);
         assertFalse(segments.get(1).inter());
         assertEquals(12, segments.get(1).width(), 1e-4);
+    }
+
+    @Test
+    void theGameFontLayoutKeepsEveryRunWholeInTheGameFont() {
+        List<ChatText.Segment> segments = text.layoutInGameFont(Arrays.asList(run("ab", 0), run(HAN, ChatText.BOLD)));
+
+        assertEquals(2, segments.size());
+        assertFalse(segments.get(0).inter());
+        assertFalse(segments.get(1).inter());
+        assertEquals(12, segments.get(1).x(), 1e-4);
+        assertEquals(19, ChatText.width(segments), 1e-4);
+    }
+
+    @Test
+    void theLegacyGameFontMeasuresFormatsAsTheirCodes() {
+        List<String> measured = new ArrayList<String>();
+        Fonts fonts = new Fonts() {
+            @Override
+            public float width(FontRole font, String text) {
+                measured.add(font + " " + text);
+                return text.length();
+            }
+
+            @Override
+            public float lineHeight(FontRole font) {
+                return 9;
+            }
+        };
+
+        ChatText.legacy(fonts).layoutInGameFont(Collections.singletonList(run("ab", ChatText.BOLD)));
+
+        assertEquals(Collections.singletonList("MINECRAFT §lab"), measured);
     }
 
     @Test

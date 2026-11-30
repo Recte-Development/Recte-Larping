@@ -31,6 +31,7 @@
     "module.effects.TeleportMixin",
     "module.misc.EntityRendererMixin",
     "module.misc.GuiNewChatMixin",
+    "module.misc.GuiUtilRenderComponentsMixin",
     "module.misc.MapItemRendererInstanceMixin",
     "module.misc.MapItemRendererMixin",
     "module.misc.MinecraftTimerAccessor",
