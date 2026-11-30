@@ -16,6 +16,7 @@
     "module.cosmetic.ModelDragonAccessor",
     "module.cosmetic.RenderPlayerMixin",
     "module.cosmetic.ThreadDownloadImageDataAccessor",
+    "module.overlay.CrosshairMixin",
     "module.player.EntityItemMixin",
     "module.player.EntityLivingBaseMixin",
     "module.player.ItemRendererMixin",

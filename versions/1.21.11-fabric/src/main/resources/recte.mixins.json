@@ -15,6 +15,7 @@
     "module.cosmetic.ElytraLayerMixin",
     "module.cosmetic.LivingEntityRendererAccessor",
     "module.cosmetic.PlayerModelMixin",
+    "module.overlay.CrosshairMixin",
     "module.player.HumanoidArmorLayerMixin",
     "module.player.ItemEntityMixin",
     "module.player.ItemEntityRendererMixin",
