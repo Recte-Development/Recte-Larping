@@ -28,6 +28,7 @@ import cc.recte.module.impl.NoBlockRotation;
 import cc.recte.module.impl.Pets;
 import cc.recte.module.impl.PlayerModel;
 import cc.recte.module.impl.PlayerTrail;
+import cc.recte.module.impl.SkinChanger;
 import cc.recte.module.impl.SmoothCamera;
 import cc.recte.module.impl.SwingAnimation;
 import cc.recte.module.impl.ViewModel;
@@ -59,6 +60,7 @@ public final class Modules {
         manager.register(new AmbientParticles());
         manager.register(new ItemPhysic());
         manager.register(new PlayerModel());
+        manager.register(new SkinChanger());
         manager.register(new Capes());
         manager.register(new WalkStyle());
         Emotes emotes = new Emotes();

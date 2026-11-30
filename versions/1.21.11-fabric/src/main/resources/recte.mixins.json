@@ -27,6 +27,7 @@
     "module.cosmetic.LivingEntityRendererAccessor",
     "module.cosmetic.ModelPartAccessor",
     "module.cosmetic.PlayerModelMixin",
+    "module.cosmetic.SkinTextureDownloaderAccessor",
     "module.effects.AttackMixin",
     "module.effects.CombatMixin",
     "module.effects.CorpseMixin",
