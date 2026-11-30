@@ -92,7 +92,7 @@ final class GooPainter {
         Goo goo = new Goo(field, textX + left * unit, textY + top * unit, textX + right * unit, textY + bottom * unit,
                 (left - origin) * perUnit, (top - origin) * perUnit, (right - origin) * perUnit,
                 (bottom - origin) * perUnit, (dropX - origin) * perUnit, (dropY - origin) * perUnit, near, strength,
-                focus, clock, Theme.ACCENT | 0xFF000000);
+                focus, clock, Theme.accent() | 0xFF000000);
         if (drawer != null && renderer != null && drawer.draw(renderer, goo)) {
             return;
         }
@@ -127,7 +127,7 @@ final class GooPainter {
                 float columnRight = end == text.length() ? fieldLeft + fieldWidth : pen + advance;
                 canvas.texture(texture, columnLeft, fieldTop, columnRight - columnLeft, fieldHeight,
                         (columnLeft - fieldLeft) / fieldWidth, 0f, (columnRight - fieldLeft) / fieldWidth, 1f,
-                        Colors.withAlpha(Theme.ACCENT, strength));
+                        Colors.withAlpha(Theme.accent(), strength));
             }
             pen += advance;
             i = end;
