@@ -57,7 +57,6 @@ class AnimationTest {
         advanceMillis(10);
         animation.snap(0.3);
         assertEquals(0.3, animation.value(), 1e-9);
-        assertEquals(0.3, animation.target(), 1e-9);
         assertTrue(animation.isDone());
     }
 }

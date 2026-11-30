@@ -29,10 +29,6 @@ public final class Animation {
         return from + (to - from) * easing.apply((nanoClock.getAsLong() - startNanos) / durationNanos);
     }
 
-    public double target() {
-        return to;
-    }
-
     /** Eases toward the target with {@link Easing#CUBIC_OUT} and returns the current value. */
     public double animateTo(double target, int millis) {
         return animateTo(target, millis, Easing.CUBIC_OUT);

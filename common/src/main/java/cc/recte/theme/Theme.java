@@ -11,7 +11,6 @@ public final class Theme {
 
     /** Window and sidebar glass, with the window opacity applied. */
     public static final int WINDOW = 0xE0111115;
-    public static final int SURFACE = 0xFF111115;
     /** Deepest surface; the base of switch tracks. */
     public static final int SURFACE_DEEPEST = 0xFF08080B;
     public static final int CARD = 0xFF101013;

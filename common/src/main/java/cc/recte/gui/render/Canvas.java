@@ -35,10 +35,6 @@ public final class Canvas implements Renderer {
         this.fonts = fonts;
     }
 
-    public Fonts fonts() {
-        return fonts;
-    }
-
     /** Multiplies the alpha of everything drawn until the matching {@link #popOpacity}. */
     public void pushOpacity(double factor) {
         opacityStack[opacityDepth++] = opacity;

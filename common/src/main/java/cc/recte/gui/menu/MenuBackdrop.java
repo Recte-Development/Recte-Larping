@@ -15,9 +15,11 @@ public final class MenuBackdrop {
     private static final int LAYERS = 6;
     private static final int SLICES = 96;
     private static final int LOGO_SLOTS = 18;
-    /** Where the light changes across a fold, as fractions of its width from the screen edge... */
+    /**
+     * Across a fold, from the screen edge (0) to the fold's edge (1): at each stop, how far the grey sits between
+     * the fold's dark base and its lit peak. Brightest just inside the crest.
+     */
     private static final double[] FOLD_STOPS = {0.0, 0.67, 0.9, 0.975, 1.0};
-    /** ...and how far each point sits between the fold's dark base and lit peak grey: brightest just inside the crest. */
     private static final double[] FOLD_LIGHT = {0.0, 0.08, 0.5, 1.0, 0.35};
 
     // Seconds of motion so far, shared by every screen that draws the backdrop so the waves never jump.
