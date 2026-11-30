@@ -1,5 +1,6 @@
 package cc.recte.forge.mixin.module.cosmetic;
 
+import cc.recte.forge.cosmetic.CharacterView;
 import cc.recte.forge.cosmetic.CosmeticKorbloxLayer;
 import cc.recte.module.impl.HeadlessKorblox;
 import net.minecraft.client.entity.AbstractClientPlayer;
@@ -10,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** With Hide Helmets, no helmet draws on a hidden head. */
+/** With Hide Helmets, no helmet draws on a hidden head; no armor draws on a body a character replaces. */
 @Mixin(LayerArmorBase.class)
 public abstract class LayerArmorBaseMixin {
     @Inject(method = "renderLayer(Lnet/minecraft/entity/EntityLivingBase;FFFFFFFI)V", at = @At("HEAD"),
@@ -19,8 +20,8 @@ public abstract class LayerArmorBaseMixin {
                                         float partialTicks, float ageInTicks, float netHeadYaw, float headPitch,
                                         float scale, int armorSlot, CallbackInfo ci) {
         // Slot 4 is the helmet.
-        if (armorSlot == 4 && entity instanceof AbstractClientPlayer && CosmeticKorbloxLayer.headLevel(
-                (AbstractClientPlayer) entity) == HeadlessKorblox.HEAD_AND_HELMET_HIDDEN) {
+        if (CharacterView.replaces(entity) || armorSlot == 4 && entity instanceof AbstractClientPlayer
+                && CosmeticKorbloxLayer.headLevel((AbstractClientPlayer) entity) == HeadlessKorblox.HEAD_AND_HELMET_HIDDEN) {
             ci.cancel();
         }
     }

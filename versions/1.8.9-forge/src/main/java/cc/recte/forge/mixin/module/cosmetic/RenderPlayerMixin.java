@@ -1,5 +1,6 @@
 package cc.recte.forge.mixin.module.cosmetic;
 
+import cc.recte.forge.cosmetic.CharacterView;
 import cc.recte.forge.cosmetic.CosmeticHatsLayer;
 import cc.recte.forge.cosmetic.CosmeticKorbloxLayer;
 import cc.recte.forge.cosmetic.CosmeticWingsLayer;
@@ -31,6 +32,11 @@ public abstract class RenderPlayerMixin {
                 || CosmeticHatsLayer.hidesHead(player)) {
             model.bipedHead.showModel = false;
             model.bipedHeadwear.showModel = false;
+        }
+        if (CharacterView.replaces(player)) {
+            // Despite its name, false hides every box.
+            model.setInvisible(false);
+            return;
         }
         if (CosmeticKorbloxLayer.spikesRightLeg(player)) {
             model.bipedRightLeg.showModel = false;

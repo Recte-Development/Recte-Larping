@@ -81,6 +81,7 @@ public final class CosmeticWorldPass {
         if (player == null || level == null) {
             return;
         }
+        CharacterView.draw(context.consumers(), minecraft.gameRenderer.getMainCamera().position());
         CryptoPets coins = Recte.modules().get(CryptoPets.class);
         Pets pets = Recte.modules().get(Pets.class);
         if (!coins.isEnabled() && !pets.isEnabled()) {

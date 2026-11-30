@@ -1,5 +1,6 @@
 package cc.recte.fabric.mixin.module.cosmetic;
 
+import cc.recte.fabric.cosmetic.CharacterView;
 import cc.recte.fabric.cosmetic.CosmeticHatsLayer;
 import cc.recte.fabric.cosmetic.CosmeticKorbloxLayer;
 import cc.recte.fabric.cosmetic.CosmeticWingsLayer;
@@ -25,6 +26,12 @@ public abstract class AvatarRendererMixin {
         layers.recte$cosmetics$addLayer(new CosmeticWingsLayer(renderer));
         layers.recte$cosmetics$addLayer(new CosmeticHatsLayer(renderer));
         layers.recte$cosmetics$addLayer(new CosmeticKorbloxLayer(renderer));
+    }
+
+    @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V",
+            at = @At("TAIL"))
+    private void recte$cosmetics$showCharacter(Avatar avatar, AvatarRenderState state, float partialTick, CallbackInfo ci) {
+        CharacterView.replace(avatar, state);
     }
 
     /** With Hide Helmets, nothing draws on a hidden head: no helmet, carried block, pumpkin or skull. */

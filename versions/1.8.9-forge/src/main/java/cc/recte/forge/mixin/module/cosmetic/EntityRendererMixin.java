@@ -12,7 +12,7 @@ public abstract class EntityRendererMixin {
     @Inject(method = "renderWorldPass", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/ActiveRenderInfo;updateRenderInfo(Lnet/minecraft/entity/player/EntityPlayer;Z)V"))
     private void recte$cosmetics$captureView(int pass, float partialTicks, long finishTimeNano, CallbackInfo ci) {
-        CosmeticWorldPass.captureView();
+        CosmeticWorldPass.captureView(partialTicks);
     }
 
     /** Where Forge posts RenderWorldLastEvent: the world and translucent blocks are drawn, the hand is not. */

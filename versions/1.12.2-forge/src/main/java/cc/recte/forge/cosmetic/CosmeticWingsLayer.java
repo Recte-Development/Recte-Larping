@@ -82,6 +82,7 @@ public final class CosmeticWingsLayer implements LayerRenderer<AbstractClientPla
     private static boolean shows(Wings wings, AbstractClientPlayer player) {
         Minecraft minecraft = Minecraft.getMinecraft();
         if (!wings.isEnabled() || minecraft.player == null || !player.isEntityAlive() || player.isInvisible()
+                || CharacterView.replaces(player)
                 || player.isSpectator() || player.isPlayerSleeping() || player.isInWater()) {
             return false;
         }

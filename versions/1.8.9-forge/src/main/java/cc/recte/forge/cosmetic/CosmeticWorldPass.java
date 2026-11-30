@@ -46,8 +46,9 @@ public final class CosmeticWorldPass {
     }
 
     /** Once the camera is set up for a world pass, before anything is drawn in it. */
-    public static void captureView() {
+    public static void captureView(float partialTicks) {
         view = GlQuads.modelView();
+        CharacterView.pose(partialTicks);
     }
 
     static float[] view() {
@@ -61,6 +62,11 @@ public final class CosmeticWorldPass {
         if (player == null || world == null) {
             return;
         }
+        RenderManager renderManager = minecraft.getRenderManager();
+        double cameraX = renderManager.viewerPosX;
+        double cameraY = renderManager.viewerPosY;
+        double cameraZ = renderManager.viewerPosZ;
+        CharacterView.draw(cameraX, cameraY, cameraZ, partialTicks);
         CryptoPets coins = Recte.modules().get(CryptoPets.class);
         Pets pets = Recte.modules().get(Pets.class);
         if (!coins.isEnabled() && !pets.isEnabled()) {
@@ -79,10 +85,6 @@ public final class CosmeticWorldPass {
             return true;
         };
         boolean firstPerson = minecraft.gameSettings.thirdPersonView == 0;
-        RenderManager renderManager = minecraft.getRenderManager();
-        double cameraX = renderManager.viewerPosX;
-        double cameraY = renderManager.viewerPosY;
-        double cameraZ = renderManager.viewerPosZ;
         float[] right = new float[3];
         float[] up = new float[3];
         GlQuads.cameraAxes(right, up);

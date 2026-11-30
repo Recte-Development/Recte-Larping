@@ -45,6 +45,7 @@ public final class CosmeticHatsLayer implements LayerRenderer<AbstractClientPlay
         Hats hats = Recte.modules().get(Hats.class);
         Minecraft minecraft = Minecraft.getMinecraft();
         if (!hats.isEnabled() || minecraft.player == null || !player.isEntityAlive() || player.isInvisible()
+                || CharacterView.replaces(player)
                 || player.isSpectator() || player.isPlayerSleeping() || player.isElytraFlying()
                 || !hats.wears(player == minecraft.player, player.getDistanceSq(minecraft.player))) {
             return;
