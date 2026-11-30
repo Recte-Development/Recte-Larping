@@ -24,10 +24,10 @@ public abstract class AttackMixin {
         }
         AABB box = target.getBoundingBox();
         Vec3 center = box.getCenter();
-        Recte.onAttack(target instanceof Player, center.x, center.y, center.z);
         if (target instanceof LivingEntity) {
             FabricEffectWorld.INSTANCE.onHit(target.getId(), target instanceof Player, box.minX, box.minY, box.minZ,
                     box.maxX, box.maxY, box.maxZ);
         }
+        Recte.onAttack(target instanceof Player, center.x, center.y, center.z);
     }
 }

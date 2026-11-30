@@ -24,12 +24,12 @@ public abstract class AttackMixin {
             return;
         }
         AxisAlignedBB box = target.getEntityBoundingBox();
-        Recte.onAttack(target instanceof EntityPlayer, (box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2,
-                (box.minZ + box.maxZ) / 2);
         if (target instanceof EntityLivingBase) {
             ForgeEffectWorld.INSTANCE.onHit(target.getEntityId(), target instanceof EntityPlayer, box.minX, box.minY,
                     box.minZ, box.maxX, box.maxY, box.maxZ);
         }
+        Recte.onAttack(target instanceof EntityPlayer, (box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2,
+                (box.minZ + box.maxZ) / 2);
         // 1.12.2 does not say who hurt an entity, so the local player's own attacks stand for its hits.
         if (target instanceof EntityOtherPlayerMP) {
             ForgeEffectWorld.INSTANCE.onCombat(CombatEvent.Kind.HURT_BY_PLAYER, target.getEntityId());
