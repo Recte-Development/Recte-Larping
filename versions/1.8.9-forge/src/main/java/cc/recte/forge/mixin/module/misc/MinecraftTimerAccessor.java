@@ -9,5 +9,5 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(Minecraft.class)
 public interface MinecraftTimerAccessor {
     @Accessor("timer")
-    Timer recte$timer();
+    Timer recte$misc$timer();
 }

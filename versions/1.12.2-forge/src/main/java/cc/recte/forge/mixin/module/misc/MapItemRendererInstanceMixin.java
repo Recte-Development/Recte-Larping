@@ -30,44 +30,44 @@ public abstract class MapItemRendererInstanceMixin {
     private static final String BIND = "Lnet/minecraft/client/renderer/texture/TextureManager;bindTexture(Lnet/minecraft/util/ResourceLocation;)V";
 
     @Unique
-    private static int[] recte$palette;
+    private static int[] recte$misc$palette;
 
     @Shadow
     @Final
     private MapData mapData;
     @Unique
-    private DynamicTexture recte$texture;
+    private DynamicTexture recte$misc$texture;
     @Unique
-    private MapArtPicture recte$uploaded;
+    private MapArtPicture recte$misc$uploaded;
 
     @Redirect(method = "render", at = @At(value = "INVOKE", target = BIND, ordinal = 0))
-    private void recte$bindPicture(TextureManager textures, ResourceLocation mapTexture) {
+    private void recte$misc$bindPicture(TextureManager textures, ResourceLocation mapTexture) {
         MapArt mapArt = MapArt.active();
-        int mapId = recte$mapId();
-        MapArtPicture picture = mapArt == null || mapId < 0 ? null : mapArt.picture(mapId, recte$palette());
+        int mapId = recte$misc$mapId();
+        MapArtPicture picture = mapArt == null || mapId < 0 ? null : mapArt.picture(mapId, recte$misc$palette());
         if (picture == null) {
             textures.bindTexture(mapTexture);
             return;
         }
-        if (recte$texture == null) {
-            recte$texture = new DynamicTexture(MapArtImage.SIZE, MapArtImage.SIZE);
+        if (recte$misc$texture == null) {
+            recte$misc$texture = new DynamicTexture(MapArtImage.SIZE, MapArtImage.SIZE);
             // Registered so that clearing the loaded maps deletes it too.
-            textures.loadTexture(new ResourceLocation(Recte.MOD_ID, "mapart/" + mapData.mapName), recte$texture);
+            textures.loadTexture(new ResourceLocation(Recte.MOD_ID, "mapart/" + mapData.mapName), recte$misc$texture);
         }
-        if (recte$uploaded != picture) {
+        if (recte$misc$uploaded != picture) {
             // The map is drawn with premultiplied blending.
             int[] pixels = MapArtImage.premultiplied(picture.argb());
-            System.arraycopy(pixels, 0, recte$texture.getTextureData(), 0, pixels.length);
-            recte$texture.updateDynamicTexture();
-            recte$uploaded = picture;
+            System.arraycopy(pixels, 0, recte$misc$texture.getTextureData(), 0, pixels.length);
+            recte$misc$texture.updateDynamicTexture();
+            recte$misc$uploaded = picture;
         }
-        GlStateManager.bindTexture(recte$texture.getGlTextureId());
+        GlStateManager.bindTexture(recte$misc$texture.getGlTextureId());
     }
 
     @Inject(method = "render", at = @At(value = "INVOKE", target = BIND, ordinal = 1), cancellable = true)
-    private void recte$hideMarkers(boolean onlyFrameMarkers, CallbackInfo ci) {
+    private void recte$misc$hideMarkers(boolean onlyFrameMarkers, CallbackInfo ci) {
         MapArt mapArt = MapArt.active();
-        int mapId = recte$mapId();
+        int mapId = recte$misc$mapId();
         if (mapArt != null && mapId >= 0 && mapArt.hidesMarkers(mapId)) {
             ci.cancel();
         }
@@ -75,7 +75,7 @@ public abstract class MapItemRendererInstanceMixin {
 
     /** The ID in the data's name, map_&lt;id&gt;, or -1 for data some mod named otherwise. */
     @Unique
-    private int recte$mapId() {
+    private int recte$misc$mapId() {
         String name = mapData.mapName;
         if (!name.startsWith("map_")) {
             return -1;
@@ -89,8 +89,8 @@ public abstract class MapItemRendererInstanceMixin {
 
     /** The colors a map can show: every map color at the three brightnesses maps draw terrain with. */
     @Unique
-    private static int[] recte$palette() {
-        if (recte$palette == null) {
+    private static int[] recte$misc$palette() {
+        if (recte$misc$palette == null) {
             int[] colors = new int[MapColor.COLORS.length * 3];
             int count = 0;
             for (int id = 1; id < MapColor.COLORS.length; id++) {
@@ -102,8 +102,8 @@ public abstract class MapItemRendererInstanceMixin {
                     colors[count++] = color.getMapColor(brightness);
                 }
             }
-            recte$palette = Arrays.copyOf(colors, count);
+            recte$misc$palette = Arrays.copyOf(colors, count);
         }
-        return recte$palette;
+        return recte$misc$palette;
     }
 }
