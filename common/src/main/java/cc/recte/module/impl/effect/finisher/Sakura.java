@@ -252,8 +252,9 @@ public final class Sakura extends Finisher {
             float size = (0.28f + 0.18f * random(1200 + i)) * (float) Math.sqrt(settled);
             float shade = random(1300 + i);
             int color = Colors.lerp(Colors.lerp(primary, DEEP_PINK, 0.3f * shade), secondary, Math.max(0f, shade - 0.55f));
-            petal(p, originX + reach * Math.cos(angle), y, originZ + reach * Math.sin(angle), turn, tilt,
-                    0.5f * size, 0.37f * size, Colors.scaleAlpha(color, 0.97f * (1f - blown)));
+            petal(p, originX + reach * Math.cos(angle), y + 0.5 * Math.sin(tilt) * size,
+                    originZ + reach * Math.sin(angle), turn, tilt, size, 0.74f * size,
+                    Colors.scaleAlpha(color, 0.97f * (1f - blown)));
         }
     }
 
@@ -331,11 +332,12 @@ public final class Sakura extends Finisher {
             if (alpha <= 0f) {
                 continue;
             }
-            float size = burstOnly ? 0.065f : 0.12f;
+            float grow = burstOnly ? Math.min(1f, 6f * (t - 3.2f)) : Math.min(1f, 0.55f + 1.6f * (t - launch));
+            float size = (burstOnly ? 0.065f : 0.12f) * grow;
             float tumble = (1.4f + 2.2f * random(n + 15)) * t;
             float tilt = tumble * (1f - flatness);
             int color = burstOnly ? Colors.WHITE : Colors.lerp(primary, secondary, 0.7f * random(n + 16));
-            petal(p, x, y, z, TWO_PI * random(n + 17) + 0.5f * tumble, tilt, 0.575f * size, 0.425f * size,
+            petal(p, x, y, z, TWO_PI * random(n + 17) + 0.5f * tumble, tilt, 1.15f * size, 0.85f * size,
                     Colors.scaleAlpha(color, alpha));
         }
     }
