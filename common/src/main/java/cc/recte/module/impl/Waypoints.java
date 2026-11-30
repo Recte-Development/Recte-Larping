@@ -460,5 +460,4 @@ public final class Waypoints extends Module {
     private static Coordinates.BlockPos playerBlock(PlayerView player) {
         return Coordinates.BlockPos.containing(player.x(), player.y(), player.z());
     }
-
 }
