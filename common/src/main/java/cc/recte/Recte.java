@@ -6,6 +6,9 @@ import cc.recte.event.HudRenderEvent;
 import cc.recte.event.KeyEvent;
 import cc.recte.event.TickEvent;
 import cc.recte.gui.UiScreen;
+import cc.recte.gui.click.ClickGuiScreen;
+import cc.recte.gui.loading.LoadingScreen;
+import cc.recte.gui.menu.MainMenuScreen;
 import cc.recte.module.Module;
 import cc.recte.module.ModuleManager;
 import cc.recte.module.Modules;
@@ -115,12 +118,12 @@ public final class Recte {
 
     /** A new main menu, shown in place of Minecraft's title screen. */
     public static UiScreen createMainMenu() {
-        throw new UnsupportedOperationException("The main menu is not built yet");
+        return new MainMenuScreen();
     }
 
     /** A new click GUI, opened by the click GUI keybind. */
     public static UiScreen createClickGui() {
-        throw new UnsupportedOperationException("The click GUI is not built yet");
+        return new ClickGuiScreen();
     }
 
     /**
@@ -130,6 +133,7 @@ public final class Recte {
      */
     public static void renderLoadingScreen(Renderer renderer, Fonts fonts, Texture logo, int width, int height,
                                            float progress) {
+        LoadingScreen.render(renderer, fonts, logo, width, height, progress);
     }
 
     /** The game is closing. */
