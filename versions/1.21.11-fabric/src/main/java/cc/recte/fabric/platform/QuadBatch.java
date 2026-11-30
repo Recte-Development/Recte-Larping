@@ -27,9 +27,15 @@ final class QuadBatch {
     private float minY;
     private float maxX;
     private float maxY;
+    private boolean used;
 
     QuadBatch(GuiGraphics graphics) {
         this.graphics = graphics;
+    }
+
+    /** Whether any quad has been added since the batch was made, flushed or not. */
+    boolean isUsed() {
+        return used;
     }
 
     /** Prepares to add quads of this kind under the current clip, submitting what came before if it differs. */
@@ -86,6 +92,7 @@ final class QuadBatch {
         floats[floatCount++] = x;
         floats[floatCount++] = y;
         vertexCount++;
+        used = true;
     }
 
     /** Submits the collected quads as one element. */
