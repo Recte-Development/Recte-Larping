@@ -34,7 +34,9 @@ public final class CustomCrosshair extends Module {
     private final ActionSetting clearDrawing = add(new ActionSetting("Clear drawing",
             "Erase every cell of the drawing", this::clearDrawing));
     private final ModeSetting style = add(new ModeSetting("Style", "Crosshair geometry",
-            CrosshairStyle.STAR_OF_DAVID.label(), CrosshairStyle.labels()));
+            CrosshairStyle.STAR_OF_DAVID.label(), CrosshairStyle.labels())
+            .aliasOption("6-7", CrosshairStyle.SIXTY_SEVEN.label())
+            .aliasOption("Custom Image", CrosshairStyle.IMAGE.label()));
     private final TextSetting drawing = add(new TextSetting("Drawing", "Cells of the drawn crosshair",
             DrawingGrid.DEFAULT_CROSSHAIR.toHex(), DrawingGrid.HEX_LENGTH));
     private final NumberSetting size = add(new NumberSetting("Size", "Shape radius; half the image width", 7, 2, 24, 1));
