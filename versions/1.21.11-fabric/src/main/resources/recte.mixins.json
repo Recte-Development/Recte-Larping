@@ -5,7 +5,11 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "MinecraftMixin",
-    "module.cosmetic.CapeSkinMixin"
+    "module.cosmetic.AvatarRendererMixin",
+    "module.cosmetic.CapeLayerMixin",
+    "module.cosmetic.CapeSkinMixin",
+    "module.cosmetic.ElytraLayerMixin",
+    "module.cosmetic.LivingEntityRendererAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

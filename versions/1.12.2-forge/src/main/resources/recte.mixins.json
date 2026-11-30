@@ -7,6 +7,10 @@
   "client": [
     "MinecraftMixin",
     "module.cosmetic.CapeLocationMixin",
+    "module.cosmetic.LayerCapeMixin",
+    "module.cosmetic.LayerElytraMixin",
+    "module.cosmetic.ModelDragonAccessor",
+    "module.cosmetic.RenderPlayerMixin",
     "module.cosmetic.ThreadDownloadImageDataAccessor"
   ]
 }
