@@ -9,7 +9,6 @@
     "module.world.BlockOverlayMixin",
     "module.world.FogPassMixin",
     "module.world.NoBlockRotationFallingBlockMixin",
-    "module.world.NoBlockRotationOverlaySeedMixin",
     "module.world.NoBlockRotationRebuildMixin",
     "module.world.NoBlockRotationSeedMixin"
   ]
