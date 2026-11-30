@@ -7,6 +7,7 @@ import cc.recte.platform.Input;
 import cc.recte.platform.Keys;
 import cc.recte.platform.Platform;
 import cc.recte.platform.ScreenBridge;
+import cc.recte.platform.Sounds;
 import cc.recte.platform.Textures;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.io.IOException;
@@ -18,6 +19,10 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.Util;
 
 public final class FabricPlatform implements Platform {
     private final Path configDir = FabricLoader.getInstance().getConfigDir().resolve(Recte.MOD_ID);
@@ -81,5 +86,21 @@ public final class FabricPlatform implements Platform {
     public int clickGuiKey() {
         InputConstants.Key key = KeyBindingHelper.getBoundKeyOf(clickGui);
         return key.getType() == InputConstants.Type.KEYSYM ? key.getValue() : Keys.NONE;
+    }
+
+    @Override
+    public Sounds sounds() {
+        return FabricPlatform::playSound;
+    }
+
+    @Override
+    public void openFolder(Path folder) {
+        Util.getPlatform().openPath(folder);
+    }
+
+    private static void playSound(String event, float volume, float pitch) {
+        SoundEvent sound = SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(Recte.MOD_ID, event));
+        // forUI takes the pitch first.
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
     }
 }
