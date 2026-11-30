@@ -11,19 +11,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(RenderPlayer.class)
 public abstract class EmoteRenderPlayerMixin {
     @Inject(method = "doRender(Lnet/minecraft/client/entity/AbstractClientPlayer;DDDFF)V", at = @At("HEAD"))
-    private void recte$beginAnimation(AbstractClientPlayer player, double x, double y, double z, float entityYaw,
+    private void recte$anim$beginAnimation(AbstractClientPlayer player, double x, double y, double z, float entityYaw,
                                       float partialTicks, CallbackInfo ci) {
         PlayerAnimation.begin(player, partialTicks);
     }
 
     @Inject(method = "doRender(Lnet/minecraft/client/entity/AbstractClientPlayer;DDDFF)V", at = @At("RETURN"))
-    private void recte$endAnimation(AbstractClientPlayer player, double x, double y, double z, float entityYaw,
+    private void recte$anim$endAnimation(AbstractClientPlayer player, double x, double y, double z, float entityYaw,
                                     float partialTicks, CallbackInfo ci) {
         PlayerAnimation.end(player);
     }
 
     @Inject(method = "applyRotations(Lnet/minecraft/client/entity/AbstractClientPlayer;FFF)V", at = @At("RETURN"))
-    private void recte$moveWholeBody(AbstractClientPlayer player, float ageInTicks, float rotationYaw,
+    private void recte$anim$moveWholeBody(AbstractClientPlayer player, float ageInTicks, float rotationYaw,
                                      float partialTicks, CallbackInfo ci) {
         PlayerAnimation.moveWholeBody(player);
     }

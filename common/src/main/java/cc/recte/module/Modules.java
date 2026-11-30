@@ -33,6 +33,7 @@ import cc.recte.module.impl.ViewModel;
 import cc.recte.module.impl.WalkStyle;
 import cc.recte.module.impl.Waypoints;
 import cc.recte.module.impl.Wings;
+import cc.recte.module.impl.Yart;
 import cc.recte.module.impl.Zoom;
 
 /** Every module, in each tab's order in the reference client's click GUI. */
@@ -67,8 +68,10 @@ public final class Modules {
         manager.register(new Capes());
         manager.register(new WalkStyle());
         Emotes emotes = new Emotes();
+        Yart yart = new Yart(emotes);
         manager.register(emotes);
-        manager.register(new IdleEmote(emotes));
+        manager.register(new IdleEmote(emotes, yart));
+        manager.register(yart);
         manager.register(new AstralWeaponTrails());
         manager.register(new CelestialWeather());
         manager.register(new Fog());

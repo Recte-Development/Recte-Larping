@@ -8,6 +8,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Input;
 
 import java.util.function.DoubleSupplier;
@@ -159,5 +160,68 @@ public final class LocalEmoteHost implements EmoteHost {
             Minecraft.getInstance().getSoundManager().stop(music);
             music = null;
         }
+    }
+
+    @Override
+    public void fadeOutMusic() {
+        if (music != null) {
+            music.fadeOut();
+        }
+    }
+
+    @Override
+    public boolean usingMainHand() {
+        return local().isUsingItem() && local().getUsedItemHand() == InteractionHand.MAIN_HAND;
+    }
+
+    @Override
+    public boolean crouching() {
+        return local().isCrouching();
+    }
+
+    @Override
+    public float headYaw() {
+        return local().getYHeadRot();
+    }
+
+    @Override
+    public float scale() {
+        return local().getScale();
+    }
+
+    @Override
+    public double x() {
+        return local().getX();
+    }
+
+    @Override
+    public double y() {
+        return local().getY();
+    }
+
+    @Override
+    public double z() {
+        return local().getZ();
+    }
+
+    @Override
+    public double motionX() {
+        return local().getDeltaMovement().x;
+    }
+
+    @Override
+    public double motionY() {
+        return local().getDeltaMovement().y;
+    }
+
+    @Override
+    public double motionZ() {
+        return local().getDeltaMovement().z;
+    }
+
+    @Override
+    public boolean canAct() {
+        Minecraft minecraft = Minecraft.getInstance();
+        return minecraft.screen == null && minecraft.getOverlay() == null && minecraft.isWindowActive();
     }
 }

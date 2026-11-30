@@ -24,11 +24,19 @@ public final class FakeEmoteHost implements EmoteHost {
     public boolean spectator;
     public boolean onGround = true;
     public double horizontalSpeedSquared;
+    public boolean usingMainHand;
+    public boolean crouching;
+    public double x;
+    public double y;
+    public double z;
+    public double motionX;
+    public boolean canAct = true;
     public int camera = FIRST_PERSON;
     /** Whether a resource pack provides emote songs. */
     public boolean hasMusic = true;
     public final List<String> songs = new ArrayList<String>();
     public boolean musicPlaying;
+    public boolean musicFading;
 
     @Override
     public Object player() {
@@ -143,5 +151,66 @@ public final class FakeEmoteHost implements EmoteHost {
     @Override
     public void stopMusic() {
         musicPlaying = false;
+        musicFading = false;
+    }
+
+    @Override
+    public void fadeOutMusic() {
+        musicFading = musicPlaying;
+    }
+
+    @Override
+    public boolean usingMainHand() {
+        return usingMainHand;
+    }
+
+    @Override
+    public boolean crouching() {
+        return crouching;
+    }
+
+    @Override
+    public float headYaw() {
+        return yaw;
+    }
+
+    @Override
+    public float scale() {
+        return 1f;
+    }
+
+    @Override
+    public double x() {
+        return x;
+    }
+
+    @Override
+    public double y() {
+        return y;
+    }
+
+    @Override
+    public double z() {
+        return z;
+    }
+
+    @Override
+    public double motionX() {
+        return motionX;
+    }
+
+    @Override
+    public double motionY() {
+        return 0;
+    }
+
+    @Override
+    public double motionZ() {
+        return 0;
+    }
+
+    @Override
+    public boolean canAct() {
+        return canAct;
     }
 }
