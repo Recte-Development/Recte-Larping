@@ -40,6 +40,8 @@ final class Inspector {
     private Button reset;
     private List<String> description = new ArrayList<String>();
     private float descriptionWidth = -1f;
+    private String status = "";
+    private List<String> statusLines = new ArrayList<String>();
     // Bounds of the last frame, for input between frames.
     private float left;
     private float right;
@@ -125,12 +127,21 @@ final class Inspector {
         float rowWidth = Math.max(1f, right - left - 20f);
         float viewHeight = Math.max(0f, panelBottom - contentTop());
         scroll.setBounds(left, contentTop(), right - left, viewHeight);
-        if (descriptionWidth != rowWidth - 8f) {
+        String currentStatus = module.status();
+        if (descriptionWidth != rowWidth - 8f || !currentStatus.equals(status)) {
             descriptionWidth = rowWidth - 8f;
             description = canvas.wrap(FontRole.UI_BODY, module.description(), descriptionWidth);
+            status = currentStatus;
+            statusLines = canvas.wrap(FontRole.UI_BODY, status, descriptionWidth);
         }
         float bodyLine = canvas.lineHeight(FontRole.UI_BODY) + 1f;
-        float settingsTop = description.isEmpty() ? 4f : 4f + description.size() * bodyLine + 8f;
+        float statusTop = description.isEmpty() ? 4f : 4f + description.size() * bodyLine + 4f;
+        float settingsTop;
+        if (!statusLines.isEmpty()) {
+            settingsTop = statusTop + statusLines.size() * bodyLine + 8f;
+        } else {
+            settingsTop = description.isEmpty() ? 4f : statusTop + 4f;
+        }
 
         float offset = scroll.offset();
         float cursor = settingsTop;
@@ -143,9 +154,9 @@ final class Inspector {
                 widget.blur();
                 continue;
             }
-            widget.setBounds(rowX, contentTop() + cursor - offset, rowWidth, Theme.ROW_HEIGHT);
+            widget.setBounds(rowX, contentTop() + cursor - offset, rowWidth, widget.rowHeight());
             widget.setViewport(contentTop(), contentTop() + viewHeight);
-            cursor += Theme.ROW_HEIGHT + ROW_GAP;
+            cursor += widget.rowHeight() + ROW_GAP;
         }
         float keybindTitleY = keybind.y() - 4f - canvas.lineHeight(FontRole.UI_SECTION);
         cursor += SECTION_GAP;
@@ -157,6 +168,10 @@ final class Inspector {
         for (int i = 0; i < description.size(); i++) {
             canvas.text(FontRole.UI_BODY, description.get(i), rowX + 4f, contentTop() + 4f + i * bodyLine - offset,
                     Theme.TEXT_SECONDARY);
+        }
+        for (int i = 0; i < statusLines.size(); i++) {
+            canvas.text(FontRole.UI_BODY, statusLines.get(i), rowX + 4f,
+                    contentTop() + statusTop + i * bodyLine - offset, Theme.TEXT_SECONDARY);
         }
         boolean popupOpen = popupWidget() != null;
         float hoverX = popupOpen ? -1f : mouseX;

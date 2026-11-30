@@ -5,11 +5,13 @@ import cc.recte.config.Config;
 import cc.recte.gui.UiScreen;
 import cc.recte.gui.anim.Animation;
 import cc.recte.gui.menu.MenuBackdrop;
+import cc.recte.gui.profile.CosmeticPreset;
+import cc.recte.gui.profile.Profiles;
 import cc.recte.gui.render.Canvas;
-import cc.recte.gui.render.Icons;
 import cc.recte.gui.render.Shapes;
 import cc.recte.gui.widget.ScrollContainer;
 import cc.recte.gui.widget.TextField;
+import cc.recte.gui.widget.Toggle;
 import cc.recte.module.Category;
 import cc.recte.module.Module;
 import cc.recte.module.ModuleManager;
@@ -17,6 +19,7 @@ import cc.recte.platform.FontRole;
 import cc.recte.platform.Keys;
 import cc.recte.platform.Platform;
 import cc.recte.platform.Renderer;
+import cc.recte.platform.Texture;
 import cc.recte.theme.Colors;
 import cc.recte.theme.Theme;
 import com.google.gson.JsonElement;
@@ -27,17 +30,23 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 
 /**
- * The reference client's module GUI: a sidebar with the Visuals and Cosmetics tabs, a searchable grid of module
- * cards, and an inspector for the selected module's settings. It fades and grows in on open and plays that
+ * The reference client's module GUI: a sidebar with Favorites and a tab per category over the Editor and Configs
+ * entries, a searchable grid of module cards, and an inspector for the selected module's settings. The footer holds
+ * the Recte Preset switch, the active profile and the help line. It fades and grows in on open and plays that
  * backwards on close. The selected tab and list scroll are kept in the config.
  */
 public final class ClickGuiScreen extends UiScreen {
     /** The reference's default interface scale: 80% of what GUI scale 2 would show. */
     private static final float UNIT_SCALE = 0.8f;
     private static final String STATE_TAB = "tab";
+    private static final String STATE_FAVORITES_TAB = "FAVORITES";
     private static final String STATE_SCROLL = "scroll";
+    private static final String ICONS = "textures/gui/icons/";
+    private static final String PRESET_HELP =
+            "Purple cosmetic preset. Off restores your previous choices; your theme stays saved.";
 
     private final Platform platform;
     private final Config config;
@@ -47,11 +56,25 @@ public final class ClickGuiScreen extends UiScreen {
     private final ScrollContainer list = new ScrollContainer(Theme.SCROLL_STEP);
     private final Map<Module, ModuleCard> cardsByModule = new HashMap<Module, ModuleCard>();
     private final List<ModuleCard> cards = new ArrayList<ModuleCard>();
-    private final Map<Category, NavItem> navigation = new HashMap<Category, NavItem>();
+    private final List<NavItem> moduleTabs = new ArrayList<NavItem>();
+    private final List<NavItem> destinations = new ArrayList<NavItem>();
+    private final Favorites favorites;
+    private final CosmeticPreset preset;
+    private final Profiles profiles;
+    private final ConfigsPage configsPage;
+    private final Texture starIcon;
+    private final Texture starFilledIcon;
     private final Animation openness = new Animation(0.0);
     private final Animation inspectorProgress = new Animation(0.0);
     private final Animation tabFade = new Animation(1.0);
+    private final Animation presetHover = new Animation(0.0);
+    private final Animation presetSwitch;
     private Category tab = Category.VISUALS;
+    private boolean favoritesOpen;
+    /** The page shown in place of the module list, or null while the list shows. */
+    private Page page;
+    /** Shown in the help line until the GUI closes, as the reference shows "Join a world to edit the HUD.". */
+    private String warning = "";
     private Module selected;
     private boolean opened;
     private boolean closing;
@@ -79,11 +102,28 @@ public final class ClickGuiScreen extends UiScreen {
         search = new TextField(platform.input(), platform.fonts(), "Search modules...", true, 256);
         search.setOnChange(query -> showCards());
         inspector = new Inspector(platform.input(), platform.fonts(), this::deselect);
+        favorites = new Favorites(config);
+        preset = new CosmeticPreset(config, modules);
+        profiles = new Profiles(platform.configDir().resolve("profiles"), config, modules, preset);
+        configsPage = new ConfigsPage(profiles, platform.input(), platform.fonts());
+        starIcon = icon("star");
+        starFilledIcon = icon("star-filled");
+        presetSwitch = new Animation(preset.isOn() ? 1.0 : 0.0);
+        moduleTabs.add(new NavItem("Favorites", starIcon, () -> openTab(tab, true),
+                () -> page == null && favoritesOpen));
         for (Category category : Category.values()) {
-            navigation.put(category, new NavItem());
+            Texture categoryIcon = icon(category == Category.COSMETICS ? "paintbrush" : "eye");
+            moduleTabs.add(new NavItem(category.displayName(), categoryIcon, () -> openTab(category, false),
+                    () -> page == null && !favoritesOpen && tab == category));
         }
+        destinations.add(new NavItem("Editor", icon("panels-top-left"), this::openHudEditor, () -> false));
+        destinations.add(new NavItem("Configs", icon("folder"), () -> openPage(configsPage),
+                () -> page == configsPage));
         JsonObject state = config.gui();
-        tab = savedTab(state.get(STATE_TAB));
+        JsonElement savedTab = state.get(STATE_TAB);
+        favoritesOpen = savedTab != null && savedTab.isJsonPrimitive()
+                && STATE_FAVORITES_TAB.equals(savedTab.getAsString());
+        tab = savedTab(savedTab);
         showCards();
         JsonElement scroll = state.get(STATE_SCROLL);
         if (scroll != null && scroll.isJsonPrimitive() && scroll.getAsJsonPrimitive().isNumber()) {
@@ -130,21 +170,41 @@ public final class ClickGuiScreen extends UiScreen {
         return unit;
     }
 
-    /** The modules the list shows: the tab's in registration order, or every match while searching. */
+    private Texture icon(String name) {
+        return platform.textures().get(ICONS + name + ".png");
+    }
+
+    /** Rebuilds the list from the top. */
     private void showCards() {
+        refreshCards();
+        list.snapTo(0f);
+    }
+
+    /**
+     * The modules the list shows: every match while searching, the starred ones on Favorites, otherwise the tab's
+     * with starred ones first, each group in registration order.
+     */
+    private void refreshCards() {
         String query = search.text();
-        List<Module> shown = query.trim().isEmpty() ? modules.byCategory(tab) : search(modules.all(), query);
+        List<Module> shown;
+        if (!query.trim().isEmpty()) {
+            shown = search(modules.all(), query);
+        } else if (favoritesOpen) {
+            shown = favorites.of(modules.all());
+        } else {
+            shown = favorites.firstIn(modules.byCategory(tab));
+        }
         cards.clear();
         for (Module module : shown) {
             ModuleCard card = cardsByModule.get(module);
             if (card == null) {
-                card = new ModuleCard(module, () -> select(module));
+                card = new ModuleCard(module, favorites, starIcon, starFilledIcon, () -> select(module),
+                        this::refreshCards);
                 cardsByModule.put(module, card);
             }
             card.subtitle = query.trim().isEmpty() ? "" : module.category().displayName();
             cards.add(card);
         }
-        list.snapTo(0f);
     }
 
     /**
@@ -193,17 +253,49 @@ public final class ClickGuiScreen extends UiScreen {
         selected = null;
     }
 
-    private void switchTab(Category category) {
-        if (category == tab && search.text().isEmpty()) {
+    private void openTab(Category category, boolean favoritesTab) {
+        if (page == null && category == tab && favoritesTab == favoritesOpen && search.text().isEmpty()) {
             return;
         }
+        leavePage();
         tab = category;
+        favoritesOpen = favoritesTab;
         search.setText("");
         search.blur();
         deselect();
         showCards();
+        fadeIn();
+    }
+
+    private void openPage(Page next) {
+        if (page == next) {
+            return;
+        }
+        leavePage();
+        search.blur();
+        deselect();
+        page = next;
+        next.enter();
+        fadeIn();
+    }
+
+    private void leavePage() {
+        if (page != null) {
+            page.leave();
+            page = null;
+        }
+    }
+
+    private void fadeIn() {
         tabFade.snap(0.0);
         tabFade.animateTo(1.0, Theme.TAB_MS);
+    }
+
+    /** The reference opens the HUD editor from here, and only in a world. */
+    private void openHudEditor() {
+        if (!platform.screens().isInWorld()) {
+            warning = "Join a world to edit the HUD.";
+        }
     }
 
     private void startClosing() {
@@ -242,16 +334,22 @@ public final class ClickGuiScreen extends UiScreen {
             unitMouseX = unitMouseY = -1f;
         }
         Shapes.panel(canvas, layout.left, layout.top, layout.width, layout.height);
-        search.setBounds(layout.contentX, layout.top + 12, layout.right - layout.contentX, 26f);
-        search.render(canvas, unitMouseX, unitMouseY);
-        boolean listInWindow = layout.wide || inspectorShown < 0.999;
-        if (listInWindow) {
-            canvas.pushOpacity(layout.wide ? 1.0 : 1.0 - inspectorShown);
-            renderList(canvas, unitMouseX, unitMouseY, !layout.wide && selected != null);
+        if (page == null) {
+            search.setBounds(layout.contentX, layout.top + 12, layout.right - layout.contentX, 26f);
+            search.render(canvas, unitMouseX, unitMouseY);
+            boolean listInWindow = layout.wide || inspectorShown < 0.999;
+            if (listInWindow) {
+                canvas.pushOpacity(layout.wide ? 1.0 : 1.0 - inspectorShown);
+                renderList(canvas, unitMouseX, unitMouseY, !layout.wide && selected != null);
+                canvas.popOpacity();
+            }
+            renderInspector(canvas, inspectorShown, unitMouseX, unitMouseY);
+        } else {
+            canvas.pushOpacity(tabFade.animateTo(1.0, Theme.TAB_MS));
+            page.render(canvas, layout.contentX, layout.top + 12, layout.right, layout.bottom, unitMouseX, unitMouseY);
             canvas.popOpacity();
         }
-        renderInspector(canvas, inspectorShown, unitMouseX, unitMouseY);
-        renderHelp(canvas, unitMouseX, unitMouseY);
+        renderFooter(canvas, unitMouseX, unitMouseY);
         renderSidebar(canvas, unitMouseX, unitMouseY);
         canvas.popOpacity();
         canvas.popTransform();
@@ -292,7 +390,8 @@ public final class ClickGuiScreen extends UiScreen {
             }
         }
         if (cards.isEmpty()) {
-            String empty = search.text().trim().isEmpty() ? "No modules in this tab." : "No matches";
+            String empty = !search.text().trim().isEmpty() ? "No matches"
+                    : favoritesOpen ? "Star a module to add it here." : "No modules in this tab.";
             canvas.text(FontRole.UI_MEDIUM, empty, layout.contentX + 8f, layout.bodyTop + 12f, Theme.TEXT_SECONDARY);
         }
         list.endClip(canvas, layout.right - 3f);
@@ -329,7 +428,55 @@ public final class ClickGuiScreen extends UiScreen {
         canvas.popOpacity();
     }
 
-    private void renderHelp(Canvas canvas, float mouseX, float mouseY) {
+    private float presetX() {
+        return layout.left + 8f;
+    }
+
+    private float presetWidth() {
+        return Math.min(108f, (layout.width - 26f) / 2f);
+    }
+
+    private boolean inPreset(float pointX, float pointY) {
+        return pointX >= presetX() && pointX < presetX() + presetWidth() && pointY >= layout.bottom + 6f
+                && pointY < layout.bottom + 26f;
+    }
+
+    /** The reference's footer: the preset switch and the active profile above the help line. */
+    private void renderFooter(Canvas canvas, float mouseX, float mouseY) {
+        float presetY = layout.bottom + 6f;
+        boolean overPreset = inPreset(mouseX, mouseY);
+        double hovered = presetHover.animateTo(overPreset ? 1.0 : 0.0, Theme.HOVER_MS);
+        if (hovered > 0.001) {
+            canvas.roundedRect(presetX(), presetY, presetWidth(), 20f, Theme.RADIUS_CONTROL,
+                    Colors.withAlpha(Theme.TEXT, 0.065 * 0.6 * hovered));
+        }
+        canvas.text(FontRole.UI_MEDIUM, canvas.ellipsize(FontRole.UI_MEDIUM, CosmeticPreset.NAME, presetWidth() - 42f),
+                presetX() + 8f, presetY + (20f - canvas.lineHeight(FontRole.UI_MEDIUM)) / 2f, Theme.TEXT);
+        Toggle.paintSwitch(canvas, presetX() + presetWidth() - 32f, presetY + (20f - Toggle.SWITCH_HEIGHT) / 2f,
+                presetSwitch.animateTo(preset.isOn() ? 1.0 : 0.0, Theme.SWITCH_MS));
+        float profileX = presetX() + presetWidth() + 12f;
+        canvas.text(FontRole.UI_HELP, canvas.ellipsize(FontRole.UI_HELP, "Profile: " + profiles.active(),
+                Math.max(1f, layout.left + layout.width - 12f - profileX)), profileX, layout.bottom + 12f,
+                Theme.TEXT_SECONDARY);
+
+        String help;
+        int ink = Theme.TEXT_SECONDARY;
+        if (!warning.isEmpty()) {
+            help = warning;
+            ink = Theme.DANGER;
+        } else if (overPreset) {
+            help = PRESET_HELP;
+        } else if (page != null) {
+            help = page.help(mouseX, mouseY);
+            ink = page.helpIsError() ? Theme.DANGER : ink;
+        } else {
+            help = moduleHelp(mouseX, mouseY);
+        }
+        canvas.text(FontRole.UI_HELP, canvas.ellipsize(FontRole.UI_HELP, help, Math.max(1f, layout.width - 24f)),
+                layout.left + 12f, layout.bottom + 31f, ink);
+    }
+
+    private String moduleHelp(float mouseX, float mouseY) {
         String help = "";
         if (selected != null && inspectorProgress.value() > 0.2) {
             help = inspector.help(mouseX, mouseY);
@@ -337,18 +484,11 @@ public final class ClickGuiScreen extends UiScreen {
         if (help.isEmpty() && (layout.wide || selected == null) && list.contains(mouseX, mouseY)) {
             for (ModuleCard card : cards) {
                 if (card.contains(mouseX, mouseY)) {
-                    help = card.help();
-                    break;
+                    return card.help();
                 }
             }
         }
-        if (help.isEmpty()) {
-            return;
-        }
-        float helpWidth = Math.max(1f, layout.width - 24f);
-        float lineTop = layout.bottom + (44f - canvas.lineHeight(FontRole.UI_HELP)) / 2f;
-        canvas.text(FontRole.UI_HELP, canvas.ellipsize(FontRole.UI_HELP, help, helpWidth), layout.left + 12f, lineTop,
-                Theme.TEXT_SECONDARY);
+        return help;
     }
 
     private void renderSidebar(Canvas canvas, float mouseX, float mouseY) {
@@ -363,13 +503,18 @@ public final class ClickGuiScreen extends UiScreen {
                 Theme.TEXT_MUTED);
         canvas.rect(sideX + 10f, layout.top + 45f, 104f, 1f, Theme.RIM_BOTTOM);
 
-        Category[] tabs = Category.values();
-        int pitch = layout.navigationPitch(tabs.length);
+        // One empty slot between the module tabs and the other destinations, as the reference spaces its groups.
+        int pitch = layout.navigationPitch(moduleTabs.size() + destinations.size() + 1);
         float itemHeight = Math.min(24, pitch - 2);
-        for (int i = 0; i < tabs.length; i++) {
-            float itemY = layout.navigationTop() + i * pitch + (pitch - itemHeight) / 2f;
-            navigation.get(tabs[i]).render(canvas, tabs[i], tabs[i] == tab, sideX + 8f, itemY, 108f, itemHeight,
-                    mouseX, mouseY);
+        float slotY = layout.navigationTop();
+        for (NavItem item : moduleTabs) {
+            item.render(canvas, sideX + 8f, slotY + (pitch - itemHeight) / 2f, 108f, itemHeight, mouseX, mouseY);
+            slotY += pitch;
+        }
+        slotY += pitch;
+        for (NavItem item : destinations) {
+            item.render(canvas, sideX + 8f, slotY + (pitch - itemHeight) / 2f, 108f, itemHeight, mouseX, mouseY);
+            slotY += pitch;
         }
     }
 
@@ -384,16 +529,30 @@ public final class ClickGuiScreen extends UiScreen {
         if (inspectorLive && inspector.hasPopup()) {
             return inspector.mouseClicked(x, y, button);
         }
+        if (button == 0) {
+            for (NavItem item : moduleTabs) {
+                if (item.contains(x, y)) {
+                    item.press();
+                    return true;
+                }
+            }
+            for (NavItem item : destinations) {
+                if (item.contains(x, y)) {
+                    item.press();
+                    return true;
+                }
+            }
+            if (inPreset(x, y)) {
+                preset.toggle();
+                return true;
+            }
+        }
+        if (page != null) {
+            return page.mouseClicked(x, y, button);
+        }
         if (search.mouseClicked(x, y, button)) {
             inspector.blur();
             return true;
-        }
-        for (Map.Entry<Category, NavItem> item : navigation.entrySet()) {
-            if (button == 0 && item.getValue().contains(x, y)) {
-                item.getValue().press();
-                switchTab(item.getKey());
-                return true;
-            }
         }
         if (inspectorLive) {
             float[] bounds = inspectorBounds(inspectorProgress.value());
@@ -422,6 +581,9 @@ public final class ClickGuiScreen extends UiScreen {
         float y = toUnitsY(mouseY);
         search.mouseReleased(x, y, button);
         inspector.mouseReleased(x, y, button);
+        if (page != null) {
+            page.mouseReleased(x, y, button);
+        }
         return true;
     }
 
@@ -432,6 +594,9 @@ public final class ClickGuiScreen extends UiScreen {
         }
         float x = toUnitsX(mouseX);
         float y = toUnitsY(mouseY);
+        if (page != null) {
+            return page.mouseScrolled(x, y, amount);
+        }
         if (selected != null && inspectorProgress.value() > 0.2 && inspector.mouseScrolled(x, y, amount)) {
             return true;
         }
@@ -448,6 +613,17 @@ public final class ClickGuiScreen extends UiScreen {
             return true;
         }
         dropNextCharacter = false;
+        int clickGuiKey = platform.clickGuiKey();
+        if (page != null) {
+            if (page.keyPressed(key)) {
+                return true;
+            }
+            if (key == Keys.ESCAPE || clickGuiKey != Keys.NONE && key == clickGuiKey) {
+                startClosing();
+                return true;
+            }
+            return false;
+        }
         boolean capturing = inspector.capturesKeyboard();
         if (selected != null && inspector.keyPressed(key)) {
             dropNextCharacter = capturing && !inspector.capturesKeyboard();
@@ -469,7 +645,6 @@ public final class ClickGuiScreen extends UiScreen {
             search.keyPressed(key);
             return true;
         }
-        int clickGuiKey = platform.clickGuiKey();
         if (clickGuiKey != Keys.NONE && key == clickGuiKey && !inspector.capturesKeyboard()) {
             startClosing();
             return true;
@@ -487,6 +662,9 @@ public final class ClickGuiScreen extends UiScreen {
             dropNextCharacter = false;
             return true;
         }
+        if (page != null) {
+            return page.charTyped(character);
+        }
         if (selected != null && inspector.capturesKeyboard()) {
             return inspector.charTyped(character);
         }
@@ -499,13 +677,17 @@ public final class ClickGuiScreen extends UiScreen {
     @Override
     public void removed() {
         JsonObject state = config.gui();
-        state.addProperty(STATE_TAB, tab.name());
+        state.addProperty(STATE_TAB, favoritesOpen ? STATE_FAVORITES_TAB : tab.name());
         state.addProperty(STATE_SCROLL, list.target());
         config.markDirty();
     }
 
-    /** A sidebar tab: its icon and name, a hover wash, a glass pill while selected, a flash when pressed. */
+    /** A sidebar entry: its icon and name, a hover wash, a glass pill while selected, a flash when pressed. */
     private static final class NavItem {
+        private final String label;
+        private final Texture icon;
+        private final Runnable action;
+        private final BooleanSupplier selected;
         private final Animation hover = new Animation(0.0);
         private final Animation selection = new Animation(0.0);
         private final Animation flash = new Animation(0.0);
@@ -514,22 +696,31 @@ public final class ClickGuiScreen extends UiScreen {
         private float width;
         private float height;
 
+        NavItem(String label, Texture icon, Runnable action, BooleanSupplier selected) {
+            this.label = label;
+            this.icon = icon;
+            this.action = action;
+            this.selected = selected;
+        }
+
         boolean contains(float pointX, float pointY) {
             return pointX >= x && pointX < x + width && pointY >= y && pointY < y + height;
         }
 
         void press() {
             flash.snap(1.0);
+            action.run();
         }
 
-        void render(Canvas canvas, Category category, boolean selected, float itemX, float itemY, float itemWidth,
-                    float itemHeight, float mouseX, float mouseY) {
+        void render(Canvas canvas, float itemX, float itemY, float itemWidth, float itemHeight, float mouseX,
+                    float mouseY) {
+            boolean chosenNow = selected.getAsBoolean();
             x = itemX;
             y = itemY;
             width = itemWidth;
             height = itemHeight;
             double hovered = hover.animateTo(contains(mouseX, mouseY) ? 1.0 : 0.0, Theme.HOVER_MS);
-            double chosen = selection.animateTo(selected ? 1.0 : 0.0, Theme.SWITCH_MS);
+            double chosen = selection.animateTo(chosenNow ? 1.0 : 0.0, Theme.SWITCH_MS);
             double pressed = flash.animateTo(0.0, Theme.PRESS_MS);
             if (hovered > 0.001) {
                 canvas.roundedRect(x, y, width, height, Theme.RADIUS_CONTROL, Colors.withAlpha(Theme.TEXT, 0.065 * hovered));
@@ -542,14 +733,9 @@ public final class ClickGuiScreen extends UiScreen {
             if (pressed > 0.001) {
                 canvas.roundedRect(x, y, width, height, Theme.RADIUS_CONTROL, Colors.withAlpha(Theme.TEXT, 0.07 * pressed));
             }
-            int ink = selected ? Theme.TEXT : Colors.lerp(Theme.TEXT_SECONDARY, Theme.TEXT, hovered);
-            float iconY = y + (height - 13f) / 2f;
-            if (category == Category.COSMETICS) {
-                Icons.paintbrush(canvas, x + 8f, iconY, 13f, ink);
-            } else {
-                Icons.eye(canvas, x + 8f, iconY, 13f, ink);
-            }
-            canvas.text(FontRole.UI_MEDIUM, canvas.ellipsize(FontRole.UI_MEDIUM, category.displayName(), width - 33f),
+            int ink = chosenNow ? Theme.TEXT : Colors.lerp(Theme.TEXT_SECONDARY, Theme.TEXT, hovered);
+            canvas.texture(icon, x + 8f, y + (height - 12f) / 2f, 12f, 12f, ink);
+            canvas.text(FontRole.UI_MEDIUM, canvas.ellipsize(FontRole.UI_MEDIUM, label, width - 33f),
                     x + 27f, y + (height - canvas.lineHeight(FontRole.UI_MEDIUM)) / 2f, ink);
         }
     }
