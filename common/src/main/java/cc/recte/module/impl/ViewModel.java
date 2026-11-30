@@ -23,6 +23,7 @@ public final class ViewModel extends Module {
     public ViewModel() {
         super("ViewModel", "Resize, move and rotate the item in each hand and change swing speed",
                 Category.COSMETICS);
+        swingSpeed.displayAs("Speed");
         instance = this;
     }
 
@@ -79,18 +80,19 @@ public final class ViewModel extends Module {
 
         Hand(String prefix, String name, Setting.Condition visible) {
             this.visible = visible;
-            scale = number(prefix + " Scale", "Size of the " + name + " item or arm", 1, 0.1, 2, 0.05);
-            x = number(prefix + " X", "Positive moves the " + name + " outward", 0, -2.5, 2.5, 0.01);
-            y = number(prefix + " Y", "Vertical offset of the " + name, 0, -2, 2, 0.01);
-            z = number(prefix + " Z", "Negative moves the " + name + " away from you", 0, -2, 1, 0.01);
-            pitch = number(prefix + " Pitch", "Tilt of the " + name + " item", 0, -180, 180, 1);
-            yaw = number(prefix + " Yaw", "Turn of the " + name + " item", 0, -180, 180, 1);
-            roll = number(prefix + " Roll", "Roll of the " + name + " item", 0, -180, 180, 1);
+            scale = number(prefix + " Scale", "Size", "Size of the " + name + " item or arm", 1, 0.1, 2, 0.05);
+            x = number(prefix + " X", "Sideways", "Positive moves the " + name + " outward", 0, -2.5, 2.5, 0.01);
+            y = number(prefix + " Y", "Height", "Vertical offset of the " + name, 0, -2, 2, 0.01);
+            z = number(prefix + " Z", "Depth", "Negative moves the " + name + " away from you", 0, -2, 1, 0.01);
+            pitch = number(prefix + " Pitch", "Pitch", "Tilt of the " + name + " item", 0, -180, 180, 1);
+            yaw = number(prefix + " Yaw", "Yaw", "Turn of the " + name + " item", 0, -180, 180, 1);
+            roll = number(prefix + " Roll", "Roll", "Roll of the " + name + " item", 0, -180, 180, 1);
         }
 
-        private NumberSetting number(String name, String description, double defaultValue, double min, double max,
-                                     double step) {
+        private NumberSetting number(String name, String label, String description, double defaultValue, double min,
+                                     double max, double step) {
             NumberSetting setting = add(new NumberSetting(name, description, defaultValue, min, max, step));
+            setting.displayAs(label);
             setting.visibleWhen(visible);
             return setting;
         }
