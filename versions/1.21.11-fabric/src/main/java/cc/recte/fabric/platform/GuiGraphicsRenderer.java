@@ -2,16 +2,25 @@ package cc.recte.fabric.platform;
 
 import cc.recte.font.FontAtlas;
 import cc.recte.font.Glyph;
+import cc.recte.platform.EffectView;
 import cc.recte.platform.FontRole;
+import cc.recte.platform.ItemView;
 import cc.recte.platform.Renderer;
 import cc.recte.platform.Texture;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
+import org.joml.Matrix3x2fStack;
 import org.joml.Matrix3x2fc;
 
 /**
@@ -20,8 +29,12 @@ import org.joml.Matrix3x2fc;
  * nothing shows until {@link #flush} after the last one.
  */
 public final class GuiGraphicsRenderer implements Renderer {
+    /** Vanilla lays out an item and its decorations in a slot this many GUI pixels wide. */
+    private static final float ITEM_SLOT_SIZE = 16;
+
     private final GuiGraphics graphics;
     private final QuadBatch batch;
+    private boolean drewThroughVanilla;
 
     public GuiGraphicsRenderer(GuiGraphics graphics) {
         this.graphics = graphics;
@@ -35,7 +48,13 @@ public final class GuiGraphicsRenderer implements Renderer {
 
     /** True while no call so far has drawn anything visible. */
     public boolean isBlank() {
-        return !batch.isUsed();
+        return !batch.isUsed() && !drewThroughVanilla;
+    }
+
+    /** Records the batch so far, so that what vanilla draws next lands above it. */
+    private void flushBeforeVanilla() {
+        batch.flush();
+        drewThroughVanilla = true;
     }
 
     @Override
@@ -128,7 +147,9 @@ public final class GuiGraphicsRenderer implements Renderer {
         if (width <= 0 || height <= 0 || ARGB.alpha(tintArgb) == 0) {
             return;
         }
-        FabricTexture gpuTexture = (FabricTexture) texture;
+        AbstractTexture gpuTexture = texture instanceof SkinTexture skin
+                ? Minecraft.getInstance().getTextureManager().getTexture(skin.path())
+                : (FabricTexture) texture;
         batch.use(QuadsState.Kind.TEXTURED,
                 TextureSetup.singleTexture(gpuTexture.getTextureView(), gpuTexture.getSampler()));
         texturedQuad(graphics.pose(), x, y, x + width, y + height, u0, v0, u1, v1, tintArgb);
@@ -137,6 +158,10 @@ public final class GuiGraphicsRenderer implements Renderer {
     @Override
     public void text(FontRole font, String text, float x, float y, int argb, boolean shadow) {
         if (text.isEmpty() || ARGB.alpha(argb) == 0) {
+            return;
+        }
+        if (font.isVanilla()) {
+            vanillaText(text, x, y, argb, shadow);
             return;
         }
         FontAtlas atlas = FontAtlas.of(font);
@@ -157,6 +182,16 @@ public final class GuiGraphicsRenderer implements Renderer {
             glyphs(atlas, text, x + 1, y + 1, ARGB.scaleRGB(argb, 0.25F), firstPage, lastPage);
         }
         glyphs(atlas, text, x, y, argb, firstPage, lastPage);
+    }
+
+    private void vanillaText(String text, float x, float y, int argb, boolean shadow) {
+        flushBeforeVanilla();
+        Matrix3x2fStack pose = graphics.pose();
+        pose.pushMatrix();
+        // Vanilla text starts on whole GUI pixels; the translation keeps the fraction.
+        pose.translate(x, y);
+        graphics.drawString(Minecraft.getInstance().font, text, 0, 0, argb, shadow);
+        pose.popMatrix();
     }
 
     /** One textured quad per code point with pixels, page by page. */
@@ -229,6 +264,37 @@ public final class GuiGraphicsRenderer implements Renderer {
     @Override
     public void rotate(float radians) {
         graphics.pose().rotate(radians);
+    }
+
+    @Override
+    public void item(ItemView item, float x, float y, float size) {
+        if (size <= 0) {
+            return;
+        }
+        ItemStack stack = ((FabricItemView) item).stack();
+        flushBeforeVanilla();
+        Matrix3x2fStack pose = graphics.pose();
+        pose.pushMatrix();
+        pose.translate(x, y);
+        pose.scale(size / ITEM_SLOT_SIZE);
+        graphics.renderItem(stack, 0, 0);
+        graphics.renderItemDecorations(Minecraft.getInstance().font, stack, 0, 0);
+        pose.popMatrix();
+    }
+
+    @Override
+    public void effectIcon(EffectView effect, float x, float y, float size) {
+        if (size <= 0) {
+            return;
+        }
+        Identifier sprite = Gui.getMobEffectSprite(((FabricEffectView) effect).instance().getEffect());
+        flushBeforeVanilla();
+        Matrix3x2fStack pose = graphics.pose();
+        pose.pushMatrix();
+        pose.translate(x, y);
+        pose.scale(size);
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, 0, 0, 1, 1);
+        pose.popMatrix();
     }
 
     @Override
