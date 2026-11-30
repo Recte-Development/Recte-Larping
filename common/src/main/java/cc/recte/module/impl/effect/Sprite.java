@@ -3,7 +3,7 @@ package cc.recte.module.impl.effect;
 /**
  * A region of the effect atlas ({@link Mesh#ATLAS}). Its top row holds 64 px cells, white on transparency; the band
  * cells vary only down the cell, so strips map their length to u and their width to v. Below it are HitFX's Energy
- * sheet and the Cash bill.
+ * sheet and the Cash bill, and below those the Sahur model's texture and a sheet of label glyphs.
  */
 public enum Sprite {
     GLOW(0),
@@ -48,10 +48,14 @@ public enum Sprite {
      * The $100 bill, front on the left half and back on the right, as cash.png lays it out at 1056x256; map
      * coordinates of that image through {@link #u} and {@link #v}.
      */
-    CASH(0, 176, 1024, 248);
+    CASH(0, 176, 1024, 248),
+    /** The Sahur model's albedo; its mesh's texture coordinates map through {@link #u} and {@link #v}. */
+    SAHUR(0, 512, 512, 512),
+    /** White glyphs of Inter SemiBold at 64 px per em, laid out as Glyphs lists them. */
+    GLYPHS(512, 512, 512, 256);
 
     private static final float ATLAS_WIDTH = 1024f;
-    private static final float ATLAS_HEIGHT = 512f;
+    private static final float ATLAS_HEIGHT = 1024f;
     private static final int CELL = 64;
 
     /** Texture coordinates, inset half a texel so linear filtering never reads the neighbouring region. */

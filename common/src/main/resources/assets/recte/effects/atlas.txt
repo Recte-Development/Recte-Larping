@@ -1,4 +1,4 @@
-atlas.png: 1024x512.
+atlas.png: 1024x1024.
 
 Row 0, 16 cells of 64 px: cells 0-9 are particle shapes from the Particle Pack
 by Kenney (www.kenney.nl), released under CC0 1.0; see kenney-license.txt.
@@ -13,3 +13,11 @@ y 176-424: the reference client's cash.png scaled to 1024x248, the front and
 back of a $100 bill for HitFX's Cash preset. It is adapted from public-domain
 US Bureau of Engraving and Printing artwork (a US government work) and marked
 SPECIMEN.
+
+x 0-512, y 512-1024: the 512x512 texture of the Tung Tung Tung Sahur model by
+Foorleague2City, CC BY 4.0; see sahur/NOTICE.txt for the attribution and the
+changes made.
+
+x 512-1024, y 512-768: glyphs for KillFX's Rug Pull labels, rendered at 64 px
+per em from Recte's Inter SemiBold (assets/recte/fonts/semibold.ttf, SIL Open
+Font License 1.1; see assets/recte/fonts/licenses/Inter-OFL.txt).
