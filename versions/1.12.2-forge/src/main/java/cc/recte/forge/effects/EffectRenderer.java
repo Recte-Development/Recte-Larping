@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ModelPlayer;
 import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.entity.RenderManager;
@@ -79,6 +80,7 @@ public final class EffectRenderer {
             return;
         }
         boolean fog = GL11.glIsEnabled(GL11.GL_FOG);
+        boolean lightmap = isLightmapEnabled();
         mc.entityRenderer.disableLightmap();
         GlStateManager.disableFog();
         GlStateManager.disableLighting();
@@ -102,7 +104,18 @@ public final class EffectRenderer {
         if (fog) {
             GlStateManager.enableFog();
         }
-        mc.entityRenderer.enableLightmap();
+        // Restored rather than turned on: at this point vanilla usually has it off, and the 2D pass that follows
+        // when no hand is drawn (third person, F1) would otherwise be multiplied by the lightmap.
+        if (lightmap) {
+            mc.entityRenderer.enableLightmap();
+        }
+    }
+
+    private static boolean isLightmapEnabled() {
+        GlStateManager.setActiveTexture(OpenGlHelper.lightmapTexUnit);
+        boolean enabled = GL11.glIsEnabled(GL11.GL_TEXTURE_2D);
+        GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
+        return enabled;
     }
 
     private static void drawQuads(Minecraft mc, Mesh mesh) {
