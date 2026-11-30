@@ -116,10 +116,7 @@ public abstract class EntityRendererMixin {
         Homography warp = null;
         Ui3d ui = Ui3d.active();
         if (ui != null && container) {
-            GuiContainerAccessor box = (GuiContainerAccessor) screen;
-            double[] own = {box.recte$guiworld$left(), box.recte$guiworld$top(),
-                    box.recte$guiworld$left() + box.recte$guiworld$xSize(),
-                    box.recte$guiworld$top() + box.recte$guiworld$ySize()};
+            double[] own = MenuView.containerBox((GuiContainer) screen);
             boolean open = MenuView.isViewAvailable() && MenuView.isMenu(ui, screen);
             warp = ui.warp(open, null, own, screen.width, screen.height);
         }

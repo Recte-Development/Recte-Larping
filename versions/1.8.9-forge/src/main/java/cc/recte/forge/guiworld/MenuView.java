@@ -1,5 +1,6 @@
 package cc.recte.forge.guiworld;
 
+import cc.recte.forge.mixin.module.guiworld.GuiContainerAccessor;
 import cc.recte.module.impl.Ui3d;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
@@ -24,6 +25,16 @@ public final class MenuView {
         EntityPlayerSP player = minecraft.thePlayer;
         return player != null && minecraft.theWorld != null && player.isEntityAlive() && !player.isPlayerSleeping()
                 && !player.isSpectator();
+    }
+
+    /**
+     * The container's own box {left, top, right, bottom}. It is read here rather than in a mixin, where Mixin 0.7
+     * cannot resolve a local variable of an accessor's type.
+     */
+    public static double[] containerBox(GuiContainer screen) {
+        GuiContainerAccessor box = (GuiContainerAccessor) screen;
+        return new double[]{box.recte$guiworld$left(), box.recte$guiworld$top(),
+                box.recte$guiworld$left() + box.recte$guiworld$xSize(), box.recte$guiworld$top() + box.recte$guiworld$ySize()};
     }
 
     public static boolean isMenuOpen(Ui3d ui) {
