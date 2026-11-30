@@ -40,18 +40,18 @@ public final class ChunkTagging {
         return BLOCK.get();
     }
 
-    /**
-     * Sets the tags of a block about to be meshed at section-relative x, y, z; false when no module tags blocks,
-     * so there is nothing to clear afterwards.
-     */
-    public static boolean prepareBlock(BlockState state, float x, float y, float z, BlockGetter level, BlockPos pos) {
+    /** Sets the tags of the block about to be meshed at section-relative x, y, z, in place of the last block's. */
+    public static void prepareBlock(BlockState state, float x, float y, float z, BlockGetter level, BlockPos pos) {
         boolean snow = TerrainMaterials.tagsSnow();
         boolean foliage = TerrainMaterials.tagsFoliage();
         if (!snow && !foliage) {
-            return false;
+            return;
         }
         BlockTagger tagger = BLOCK.get();
         tagger.clear();
+        if (state.isAir()) {
+            return;
+        }
         if (snow && state.getFluidState().isEmpty()) {
             prepareSnow(tagger, state, x, y, z, level, pos);
         }
@@ -69,7 +69,6 @@ public final class ChunkTagging {
                 }
             }
         }
-        return true;
     }
 
     /** Where a prepared block's quads go: through a splitter into snow cells when it has an uncovered snowy top. */
