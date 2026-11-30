@@ -27,37 +27,37 @@ import cc.recte.module.impl.SwingAnimation;
 import cc.recte.module.impl.ViewModel;
 import cc.recte.module.impl.Wings;
 
-/** Every module, in click GUI order. */
+/** Every module, in each tab's order in the reference client's click GUI. */
 public final class Modules {
     private Modules() {
     }
 
     public static void registerAll(ModuleManager manager) {
-        manager.register(new HideArmour());
-        manager.register(new ViewModel());
-        manager.register(new SwingAnimation());
-        manager.register(new ItemPhysic());
-        manager.register(new Capes());
-        manager.register(new Wings());
-        manager.register(new Hats());
-        manager.register(new HeadlessKorblox());
-        manager.register(new CustomCrosshair());
-        manager.register(new ClickPulse());
-        manager.register(new Hud());
-        manager.register(new NoBlockRotation());
-        manager.register(new BlockOverlay());
-        manager.register(new MotionBlur());
-        manager.register(new Fog());
-        manager.register(new MenuBackground());
-        manager.register(new AmbientParticles());
-        manager.register(new JumpFx());
-        manager.register(new KillFx());
-        manager.register(new LineGlyphs());
-        manager.register(new PlayerTrail());
-        manager.register(new AstralWeaponTrails());
-        manager.register(new CelestialWeather());
         manager.register(new CustomChat());
+        manager.register(new MenuBackground());
+        manager.register(new BlockOverlay());
+        manager.register(new CustomCrosshair());
+        manager.register(new Hud());
         manager.register(new SmoothCamera());
         manager.register(new MapArt());
+        manager.register(new SwingAnimation());
+        manager.register(new ViewModel());
+        manager.register(new PlayerTrail());
+        manager.register(new ClickPulse());
+        manager.register(new JumpFx());
+        manager.register(new Hats());
+        manager.register(new Wings());
+        manager.register(new HeadlessKorblox());
+        manager.register(new HideArmour());
+        manager.register(new AmbientParticles());
+        manager.register(new ItemPhysic());
+        manager.register(new Capes());
+        manager.register(new AstralWeaponTrails());
+        manager.register(new CelestialWeather());
+        manager.register(new Fog());
+        manager.register(new KillFx());
+        manager.register(new LineGlyphs());
+        manager.register(new NoBlockRotation());
+        manager.register(new MotionBlur());
     }
 }
