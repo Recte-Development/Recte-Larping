@@ -2,6 +2,7 @@ package cc.recte.module.impl.overlay;
 
 import cc.recte.platform.FontRole;
 import cc.recte.platform.Fonts;
+import cc.recte.platform.ItemView;
 import cc.recte.platform.Renderer;
 import cc.recte.platform.Texture;
 
@@ -109,6 +110,12 @@ public final class RecordingRenderer implements Renderer {
     @Override
     public void texture(Texture texture, float x, float y, float width, float height, int tintArgb) {
         record("texture", x, y, width, height, tintArgb, null);
+    }
+
+    /** Recorded with the item's id as text. */
+    @Override
+    public void item(ItemView item, float x, float y, float size) {
+        record("item", x, y, size, size, 0, item.id());
     }
 
     /** Recorded with the region as text, for example "0.0 0.5 1.0 1.0". */
