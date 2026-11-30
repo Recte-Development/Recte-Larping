@@ -2,6 +2,7 @@ package cc.recte.module.impl;
 
 import cc.recte.module.Category;
 import cc.recte.module.Module;
+import cc.recte.module.impl.overlay.Accent;
 import cc.recte.module.impl.world.SelectionGlide;
 import cc.recte.module.impl.world.SelectionShape;
 import cc.recte.setting.BooleanSetting;
@@ -15,8 +16,6 @@ import cc.recte.setting.NumberSetting;
  * overlay never shows through other blocks.
  */
 public final class BlockOverlay extends Module {
-    /** Accent color of the default click GUI theme, which Color Mode "Theme" follows. */
-    private static final int THEME_ACCENT = 0xFFEAEAEA;
     /** How far the drawn box sits outside the shape, as vanilla's outline does, so it does not fight the faces. */
     private static final double INFLATE = 0.002;
 
@@ -143,7 +142,7 @@ public final class BlockOverlay extends Module {
     }
 
     private int color() {
-        return colorMode.is("Custom") ? color.argb() : THEME_ACCENT;
+        return colorMode.is("Custom") ? color.argb() : Accent.PRIMARY;
     }
 
     private static void ribbon(QuadConsumer out, double ax, double ay, double az, double bx, double by, double bz,
