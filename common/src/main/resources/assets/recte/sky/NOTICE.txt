@@ -1,0 +1,15 @@
+Sky shaders and textures
+
+Everything in this folder comes from the reference client whose sky modules
+Recte ports, used with that developer's permission. Recte's changes: the
+uniform declarations moved into its shader loader (SkyShaders.java), names
+carrying the reference's were changed, comments were translated to English,
+and GLSL 1.20 stand-ins were added where the shaders use GLSL 3.30's unsigned
+integers, for Minecraft 1.8.9 and 1.12.2.
+
+The reference marks these shaders as adapted from CC0 shaders: shader/water,
+caustic, nebula, aurora, starfall, blackhole, plasma, voronoi, core_caustic,
+core_nebula and sunset. Its christmas, sandstorm, thunderstorm and volcano
+shaders, the world/ programs and both textures are its own. The content
+credentials embedded in nebula_clouds.png record that it was made with an
+image generation model.
