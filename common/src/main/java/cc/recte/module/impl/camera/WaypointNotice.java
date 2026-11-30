@@ -58,6 +58,6 @@ public final class WaypointNotice {
         float textY = y + (HEIGHT - fonts.lineHeight(FONT)) / 2;
         renderer.text(FONT, title, x + PADDING, textY, Colors.multiplyAlpha(Theme.TEXT, opacity), false);
         renderer.text(FONT, detail, x + PADDING + titleWidth + GAP, textY,
-                Colors.multiplyAlpha(warning ? WARNING : Theme.ACCENT, opacity), false);
+                Colors.multiplyAlpha(warning ? WARNING : Theme.accent(), opacity), false);
     }
 }

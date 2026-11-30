@@ -1,5 +1,6 @@
 package cc.recte.module.impl.overlay;
 
+import cc.recte.theme.Theme;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -74,7 +75,7 @@ public final class KeybindsPanel {
                     Colors.scaleAlpha(KEY_PILL, alpha));
             String label = canvas.ellipsize(row.module, TEXT_SIZE, keyX - 12 - 14);
             canvas.text(label, 12, top, rowHeight, TEXT_SIZE,
-                    Colors.scaleAlpha(row.enabled ? Accent.PRIMARY : IDLE_LABEL, alpha));
+                    Colors.scaleAlpha(row.enabled ? Theme.accent() : IDLE_LABEL, alpha));
             canvas.text(row.key, keyX, top, rowHeight, TEXT_SIZE, Colors.scaleAlpha(HudCanvas.VALUE, alpha));
             canvas.popClip();
         }

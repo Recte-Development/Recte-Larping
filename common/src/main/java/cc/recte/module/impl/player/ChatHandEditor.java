@@ -17,7 +17,7 @@ import java.util.Locale;
 public final class ChatHandEditor {
     private static final FontRole FONT = FontRole.MEDIUM;
     private static final String HINT = "Drag to move, scroll to resize, right-click to reset";
-    private static final int SELECTED_OUTLINE = Colors.withAlpha(Theme.ACCENT, 0.95);
+    private static final int SELECTED_OUTLINE = Colors.withAlpha(Theme.accent(), 0.95);
     private static final int HOVERED_OUTLINE = 0xC8FFFFFF;
     private static final int OUTLINE = 0x60FFFFFF;
     private static final int SELECTED_LABEL = 0xFFFFFFFF;

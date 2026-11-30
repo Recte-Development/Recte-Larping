@@ -3,7 +3,6 @@ package cc.recte.module.impl;
 import cc.recte.Recte;
 import cc.recte.module.Category;
 import cc.recte.module.Module;
-import cc.recte.module.impl.overlay.Accent;
 import cc.recte.module.impl.overlay.CrosshairEditorScreen;
 import cc.recte.module.impl.overlay.CrosshairImage;
 import cc.recte.module.impl.overlay.CrosshairMask;
@@ -24,6 +23,7 @@ import cc.recte.setting.ColorSetting;
 import cc.recte.setting.ModeSetting;
 import cc.recte.setting.NumberSetting;
 import cc.recte.setting.TextSetting;
+import cc.recte.theme.Theme;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -197,7 +197,7 @@ public final class CustomCrosshair extends Module {
     }
 
     private int rawColor() {
-        return themeColor.isOn() ? Accent.PRIMARY : color.argb();
+        return themeColor.isOn() ? Theme.accent() : color.argb();
     }
 
     /** The outline style drawn; the image style falls back to Star of David while its picture is missing. */

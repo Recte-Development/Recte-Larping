@@ -2,13 +2,13 @@ package cc.recte.module.impl;
 
 import cc.recte.module.Category;
 import cc.recte.module.Module;
-import cc.recte.module.impl.overlay.Accent;
 import cc.recte.module.impl.world.SelectionGlide;
 import cc.recte.module.impl.world.SelectionShape;
 import cc.recte.setting.BooleanSetting;
 import cc.recte.setting.ColorSetting;
 import cc.recte.setting.ModeSetting;
 import cc.recte.setting.NumberSetting;
+import cc.recte.theme.Theme;
 
 /**
  * Replaces the outline of the block the player already targets with glowing edges and an optional fill that glide
@@ -142,7 +142,7 @@ public final class BlockOverlay extends Module {
     }
 
     private int color() {
-        return colorMode.is("Custom") ? color.argb() : Accent.PRIMARY;
+        return colorMode.is("Custom") ? color.argb() : Theme.accent();
     }
 
     private static void ribbon(QuadConsumer out, double ax, double ay, double az, double bx, double by, double bz,

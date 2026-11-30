@@ -1,6 +1,7 @@
 package cc.recte.module.impl.overlay;
 
 import cc.recte.platform.Texture;
+import cc.recte.theme.Theme;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -147,7 +148,7 @@ public final class Watermark {
             for (int i = 0; i < BAR_SPEEDS.length; i++) {
                 double wave = 0.5 + 0.5 * Math.sin(canvas.seconds() * BAR_SPEEDS[i] + BAR_PHASES[i]);
                 int height = 4 + (int) Math.round(10 * wave);
-                canvas.roundedRect(x + i * 4, bottom - height, 3, height, 1, Accent.PRIMARY);
+                canvas.roundedRect(x + i * 4, bottom - height, 3, height, 1, Theme.accent());
             }
         }
 

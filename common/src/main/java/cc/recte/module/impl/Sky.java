@@ -271,7 +271,7 @@ public final class Sky extends Module {
     }
 
     private int shaderTint() {
-        return themeColor.isOn() ? Theme.ACCENT : customColor.argb();
+        return themeColor.isOn() ? Theme.accent() : customColor.argb();
     }
 
     /** Whether atmospheric fog should take {@link #fogColor}: Match Fog for world styles, always for shader ones. */

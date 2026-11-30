@@ -1,6 +1,7 @@
 package cc.recte.module.impl.overlay;
 
 import cc.recte.platform.GameKey;
+import cc.recte.theme.Theme;
 
 import java.util.ArrayDeque;
 import java.util.HashMap;
@@ -109,8 +110,8 @@ public final class Keystrokes {
         lit.put(label, a);
         canvas.roundedRect(x, y, width, height, 4, Colors.withAlpha(HudCanvas.WHITE, 0.055 * (1 - a)));
         if (a > 0.01) {
-            canvas.outerGlow(x, y, width, height, 4, 6 * a, Colors.scaleAlpha(Accent.PRIMARY, 0.45 * a));
-            canvas.roundedRect(x, y, width, height, 4, Colors.scaleAlpha(Accent.PRIMARY, 0.9 * a));
+            canvas.outerGlow(x, y, width, height, 4, 6 * a, Colors.scaleAlpha(Theme.accent(), 0.45 * a));
+            canvas.roundedRect(x, y, width, height, 4, Colors.scaleAlpha(Theme.accent(), 0.9 * a));
         }
         if (label.isEmpty()) {
             return a;

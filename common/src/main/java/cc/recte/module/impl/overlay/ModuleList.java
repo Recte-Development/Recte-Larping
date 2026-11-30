@@ -1,5 +1,6 @@
 package cc.recte.module.impl.overlay;
 
+import cc.recte.theme.Theme;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -136,7 +137,7 @@ public final class ModuleList {
         int height = Math.max(MIN_ROWS_HEIGHT, Math.min(perColumn, names.size()) * ROW_HEIGHT);
         HudLayout.Bounds bounds = canvas.place(HudElement.MODULES, width, height);
         boolean againstRight = bounds.x + bounds.width / 2 > canvas.screenWidth() / 2;
-        int fade = Colors.lerp(Accent.PRIMARY, 0xFFFFFFFF, 0.45);
+        int fade = Colors.lerp(Theme.accent(), 0xFFFFFFFF, 0.45);
 
         for (int i = 0; i < names.size(); i++) {
             int column = i / perColumn;
@@ -149,8 +150,8 @@ public final class ModuleList {
             canvas.rect(pillLeft, y, pillWidth, ROW_HEIGHT, HudCanvas.TILE);
             canvas.rowGlow(pillLeft, y, pillWidth, ROW_HEIGHT, againstRight);
             canvas.sweep(pillLeft, y, pillWidth, ROW_HEIGHT, 0);
-            canvas.verticalGradient(againstRight ? pillRight - 2 : pillLeft, y, 2, ROW_HEIGHT, Accent.PRIMARY, fade);
-            canvas.text(names.get(i), pillLeft + (againstRight ? 5 : 7), y, ROW_HEIGHT, TEXT_SIZE, Accent.PRIMARY);
+            canvas.verticalGradient(againstRight ? pillRight - 2 : pillLeft, y, 2, ROW_HEIGHT, Theme.accent(), fade);
+            canvas.text(names.get(i), pillLeft + (againstRight ? 5 : 7), y, ROW_HEIGHT, TEXT_SIZE, Theme.accent());
         }
     }
 
@@ -194,8 +195,8 @@ public final class ModuleList {
         float unit = ICON / 24f;
         for (int row = 0; row < 3; row++) {
             float top = y + (5 + 6 * row) * unit;
-            canvas.roundedRect(x + 2 * unit, top, 2 * unit, 2 * unit, unit, Accent.PRIMARY);
-            canvas.roundedRect(x + 7 * unit, top, 15 * unit, 2 * unit, unit, Accent.PRIMARY);
+            canvas.roundedRect(x + 2 * unit, top, 2 * unit, 2 * unit, unit, Theme.accent());
+            canvas.roundedRect(x + 7 * unit, top, 15 * unit, 2 * unit, unit, Theme.accent());
         }
     }
 }

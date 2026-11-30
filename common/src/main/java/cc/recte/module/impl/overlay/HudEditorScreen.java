@@ -186,10 +186,10 @@ public final class HudEditorScreen extends UiScreen {
         }
         if (selected != null) {
             int[] rect = hitRect(selected);
-            outline(renderer, rect, Colors.withAlpha(Accent.PRIMARY, 0.85));
+            outline(renderer, rect, Colors.withAlpha(Theme.accent(), 0.85));
             int[] handle = handle(rect);
             renderer.roundedRect(handle[0], handle[1], HANDLE, HANDLE, 3, HANDLE_FILL);
-            renderer.roundedRect(handle[0] + 1, handle[1] + 1, HANDLE - 2, HANDLE - 2, 2, Accent.PRIMARY);
+            renderer.roundedRect(handle[0] + 1, handle[1] + 1, HANDLE - 2, HANDLE - 2, 2, Theme.accent());
         }
         if (gesture != Gesture.NONE && selected != null) {
             drawGuides(renderer);
@@ -230,7 +230,7 @@ public final class HudEditorScreen extends UiScreen {
 
     /** The middle lines while dragging, in the accent color where the panel snapped, and the edge it snapped to. */
     private void drawGuides(Renderer renderer) {
-        int snapped = Colors.withAlpha(Accent.PRIMARY, 0.9);
+        int snapped = Colors.withAlpha(Theme.accent(), 0.9);
         renderer.rect(width / 2, 0, 1, height, lockedAxis != 1 && guideX == width / 2 ? snapped : GUIDE);
         renderer.rect(0, height / 2, width, 1, lockedAxis != 0 && guideY == height / 2 ? snapped : GUIDE);
         if (lockedAxis != 1 && (guideX == 0 || guideX == width)) {

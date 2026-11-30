@@ -8,6 +8,7 @@ import cc.recte.platform.Fonts;
 import cc.recte.platform.ItemView;
 import cc.recte.platform.Renderer;
 import cc.recte.platform.Texture;
+import cc.recte.theme.Theme;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -255,7 +256,7 @@ public final class HudCanvas {
         float inset = Math.max(6, radius);
         text(title, x + inset, y, headerHeight, titleSize, LABEL);
         float iconSize = titleSize + 1;
-        icon.draw(this, x + width - inset - iconSize, y + (headerHeight - iconSize) / 2, iconSize, Accent.PRIMARY);
+        icon.draw(this, x + width - inset - iconSize, y + (headerHeight - iconSize) / 2, iconSize, Theme.accent());
     }
 
     /** Frosted glass: what is drawn behind the rounded rectangle, blurred, when Blur Panels is on. */
@@ -271,10 +272,10 @@ public final class HudCanvas {
             return;
         }
         double strength = accentStrength();
-        int wash = Colors.withAlpha(Accent.PRIMARY, 0.09 * strength);
-        int washEnd = Colors.withAlpha(Colors.lerp(Accent.PRIMARY, Accent.SECONDARY, 0.5), 0);
+        int wash = Colors.withAlpha(Theme.accent(), 0.09 * strength);
+        int washEnd = Colors.withAlpha(Colors.lerp(Theme.accent(), Theme.ACCENT_SECONDARY, 0.5), 0);
         roundedHorizontalGradient(x, y, width, height, radius, wash, washEnd);
-        int rim = Colors.withAlpha(Accent.PRIMARY, 0.12 * strength);
+        int rim = Colors.withAlpha(Theme.accent(), 0.12 * strength);
         renderer.roundedOutline(screenX(x), screenY(y), width * scale, height * scale, radius * scale, scale, rim);
     }
 
@@ -283,7 +284,7 @@ public final class HudCanvas {
         if (!glow) {
             return;
         }
-        int wash = Colors.withAlpha(Accent.PRIMARY, 0.09 * accentStrength());
+        int wash = Colors.withAlpha(Theme.accent(), 0.09 * accentStrength());
         int clear = wash & 0xFFFFFF;
         horizontalGradient(x, y, width, height, towardRight ? clear : wash, towardRight ? wash : clear);
     }
@@ -328,9 +329,9 @@ public final class HudCanvas {
 
     /** 0.4 for a grey accent up to 1 for a fully saturated one. */
     static double accentStrength() {
-        int red = Accent.PRIMARY >>> 16 & 0xFF;
-        int green = Accent.PRIMARY >>> 8 & 0xFF;
-        int blue = Accent.PRIMARY & 0xFF;
+        int red = Theme.accent() >>> 16 & 0xFF;
+        int green = Theme.accent() >>> 8 & 0xFF;
+        int blue = Theme.accent() & 0xFF;
         int max = Math.max(red, Math.max(green, blue));
         int min = Math.min(red, Math.min(green, blue));
         double saturation = max == 0 ? 0 : (double) (max - min) / max;

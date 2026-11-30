@@ -1,5 +1,6 @@
 package cc.recte.module.impl.overlay;
 
+import cc.recte.theme.Theme;
 import java.util.Locale;
 
 /** The player's coordinates in a pill. */
@@ -21,7 +22,7 @@ public final class InfoPanel {
         int width = 12 + canvas.textWidth(LABEL + " " + coordinates, TEXT_SIZE);
         canvas.place(HudElement.INFO, width, HEIGHT);
         canvas.panel(0, 0, width, HEIGHT, 8, HudCanvas.TILE);
-        canvas.text(LABEL, 6, 0, HEIGHT, TEXT_SIZE, Accent.PRIMARY);
+        canvas.text(LABEL, 6, 0, HEIGHT, TEXT_SIZE, Theme.accent());
         canvas.text(" " + coordinates, 6 + canvas.textWidth(LABEL, TEXT_SIZE), 0, HEIGHT, TEXT_SIZE, HudCanvas.WHITE);
     }
 }

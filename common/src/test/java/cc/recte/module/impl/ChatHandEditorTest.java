@@ -203,7 +203,7 @@ class ChatHandEditorTest {
 
         editor.paint(renderer, 0, 0, false);
 
-        assertOutline(renderer.calls("roundedOutline").get(0), 160, Colors.withAlpha(Theme.ACCENT, 0.95));
+        assertOutline(renderer.calls("roundedOutline").get(0), 160, Colors.withAlpha(Theme.accent(), 0.95));
     }
 
     @Test

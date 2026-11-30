@@ -3,7 +3,6 @@ package cc.recte.module.impl;
 import cc.recte.Recte;
 import cc.recte.module.Category;
 import cc.recte.module.Module;
-import cc.recte.module.impl.overlay.Accent;
 import cc.recte.module.impl.overlay.HudElement;
 import cc.recte.module.impl.overlay.HudLayout;
 import cc.recte.module.impl.overlay.VanillaCrosshair;
@@ -12,6 +11,7 @@ import cc.recte.setting.BooleanSetting;
 import cc.recte.setting.ColorSetting;
 import cc.recte.setting.ModeSetting;
 import cc.recte.setting.NumberSetting;
+import cc.recte.theme.Theme;
 
 import java.util.ArrayDeque;
 
@@ -100,7 +100,7 @@ public final class ClickPulse extends Module {
         while (!pulses.isEmpty() && now - pulses.peekFirst() >= durationNanos) {
             pulses.removeFirst();
         }
-        int argb = themeColor.isOn() ? Accent.PRIMARY : color.argb();
+        int argb = themeColor.isOn() ? Theme.accent() : color.argb();
         if (pulses.isEmpty() || argb >>> 24 == 0) {
             return;
         }
