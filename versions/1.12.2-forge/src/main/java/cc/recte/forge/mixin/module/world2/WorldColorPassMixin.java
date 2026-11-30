@@ -37,13 +37,13 @@ public abstract class WorldColorPassMixin {
     @Unique
     private int recte$world2$program;
     @Unique
-    private int recte$world2$controls;
+    private int recte$world2$controlsUniform;
     @Unique
-    private int recte$world2$tint;
+    private int recte$world2$tintUniform;
     @Unique
-    private int recte$world2$shadows;
+    private int recte$world2$shadowsUniform;
     @Unique
-    private int recte$world2$highlights;
+    private int recte$world2$highlightsUniform;
     @Unique
     private int recte$world2$frameCopy;
     @Unique
@@ -76,10 +76,10 @@ public abstract class WorldColorPassMixin {
         GL11.glDisable(GL11.GL_BLEND);
         GL11.glDisable(GL11.GL_FOG);
         GL20.glUseProgram(recte$world2$program);
-        GL20.glUniform4f(recte$world2$controls, g[0], g[1], g[2], g[3]);
-        GL20.glUniform4f(recte$world2$tint, g[4], g[5], g[6], g[7]);
-        GL20.glUniform4f(recte$world2$shadows, g[8], g[9], g[10], g[11]);
-        GL20.glUniform4f(recte$world2$highlights, g[12], g[13], g[14], g[15]);
+        GL20.glUniform4f(recte$world2$controlsUniform, g[0], g[1], g[2], g[3]);
+        GL20.glUniform4f(recte$world2$tintUniform, g[4], g[5], g[6], g[7]);
+        GL20.glUniform4f(recte$world2$shadowsUniform, g[8], g[9], g[10], g[11]);
+        GL20.glUniform4f(recte$world2$highlightsUniform, g[12], g[13], g[14], g[15]);
         GL11.glBegin(GL11.GL_QUADS);
         GL11.glVertex2f(-1, -1);
         GL11.glVertex2f(1, -1);
@@ -153,10 +153,10 @@ public abstract class WorldColorPassMixin {
             return false;
         }
         int program = recte$world2$program;
-        recte$world2$controls = GL20.glGetUniformLocation(program, "Controls");
-        recte$world2$tint = GL20.glGetUniformLocation(program, "Tint");
-        recte$world2$shadows = GL20.glGetUniformLocation(program, "Shadows");
-        recte$world2$highlights = GL20.glGetUniformLocation(program, "Highlights");
+        recte$world2$controlsUniform = GL20.glGetUniformLocation(program, "Controls");
+        recte$world2$tintUniform = GL20.glGetUniformLocation(program, "Tint");
+        recte$world2$shadowsUniform = GL20.glGetUniformLocation(program, "Shadows");
+        recte$world2$highlightsUniform = GL20.glGetUniformLocation(program, "Highlights");
         GL20.glUseProgram(program);
         GL20.glUniform1i(GL20.glGetUniformLocation(program, "Source"), 0);
         GL20.glUseProgram(0);

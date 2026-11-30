@@ -56,9 +56,9 @@ public abstract class WorldColorLightmapMixin {
     private boolean updateLightTexture;
 
     @Unique
-    private final float[] recte$world2$tint = {1, 1, 1};
+    private final float[] recte$world2$lightTint = {1, 1, 1};
     @Unique
-    private final float[] recte$world2$nextTint = new float[3];
+    private final float[] recte$world2$nextLightTint = new float[3];
     /** The tint as a uniform, written before vanilla opens its render pass; null while lighting is native. */
     @Unique
     private GpuBuffer recte$world2$tintBuffer;
@@ -67,7 +67,7 @@ public abstract class WorldColorLightmapMixin {
     @Inject(method = "updateLightTexture", at = @At("HEAD"))
     private void recte$world2$readTint(float partialTick, CallbackInfo ci) {
         WorldColor color = EnabledModules.get(WorldColor.class);
-        float[] next = recte$world2$nextTint;
+        float[] next = recte$world2$nextLightTint;
         boolean tinted = color != null && color.lightTint(next);
         if (!tinted) {
             Arrays.fill(next, 1);
@@ -79,8 +79,8 @@ public abstract class WorldColorLightmapMixin {
             Arrays.fill(next, 1);
             tinted = false;
         }
-        if (!Arrays.equals(next, recte$world2$tint) || tinted != (recte$world2$tintBuffer != null)) {
-            System.arraycopy(next, 0, recte$world2$tint, 0, 3);
+        if (!Arrays.equals(next, recte$world2$lightTint) || tinted != (recte$world2$tintBuffer != null)) {
+            System.arraycopy(next, 0, recte$world2$lightTint, 0, 3);
             updateLightTexture = true;
         }
         if (!tinted) {
@@ -96,7 +96,7 @@ public abstract class WorldColorLightmapMixin {
         }
         if (updateLightTexture) {
             try (MemoryStack stack = MemoryStack.stackPush()) {
-                float[] t = recte$world2$tint;
+                float[] t = recte$world2$lightTint;
                 device.createCommandEncoder().writeToBuffer(recte$world2$tintBuffer.slice(),
                         Std140Builder.onStack(stack, 16).putVec4(t[0], t[1], t[2], 0).get());
             }
