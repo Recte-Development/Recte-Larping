@@ -23,12 +23,17 @@ import cc.recte.module.impl.MapArt;
 import cc.recte.module.impl.MenuBackground;
 import cc.recte.module.impl.MotionBlur;
 import cc.recte.module.impl.NoBlockRotation;
+import cc.recte.module.impl.NoWeather;
+import cc.recte.module.impl.ParticleRemover;
+import cc.recte.module.impl.PearlParticles;
 import cc.recte.module.impl.PlayerTrail;
 import cc.recte.module.impl.SmoothCamera;
 import cc.recte.module.impl.SwingAnimation;
+import cc.recte.module.impl.TimeChanger;
 import cc.recte.module.impl.ViewModel;
 import cc.recte.module.impl.WalkStyle;
 import cc.recte.module.impl.Wings;
+import cc.recte.module.impl.WorldColor;
 
 /** Every module, in each tab's order in the reference client's click GUI. */
 public final class Modules {
@@ -36,7 +41,9 @@ public final class Modules {
     }
 
     public static void registerAll(ModuleManager manager) {
+        manager.register(new NoWeather());
         manager.register(new CustomChat());
+        manager.register(new ParticleRemover());
         manager.register(new MenuBackground());
         manager.register(new BlockOverlay());
         manager.register(new CustomCrosshair());
@@ -64,7 +71,10 @@ public final class Modules {
         manager.register(new Fog());
         manager.register(new KillFx());
         manager.register(new LineGlyphs());
+        manager.register(new PearlParticles());
         manager.register(new NoBlockRotation());
+        manager.register(new TimeChanger());
+        manager.register(new WorldColor());
         manager.register(new MotionBlur());
     }
 }
