@@ -9,6 +9,26 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ClickGuiLayoutTest {
+    @ParameterizedTest(name = "{0}x{1} window: {2} pixels per unit")
+    @CsvSource({
+            "1920, 1080, 1.6",
+            "1280, 720, 1.6",
+            "854, 480, 1.6",
+            "1100, 700, 1.6",
+            "639, 480, 0.8",
+            "800, 479, 0.8",
+    })
+    void unitsAreEightyPercentOfGuiScaleTwo(float width, float height, float unitPixels) {
+        assertEquals(unitPixels, ClickGuiScreen.unitPixels(width, height), 1e-6f);
+    }
+
+    @Test
+    void windowsJustShortOfTheWideLayoutGetExactlyItsWidth() {
+        assertEquals(1200f / ClickGuiLayout.WIDE_MIN_WIDTH, ClickGuiScreen.unitPixels(1200, 700), 1e-6f);
+        assertEquals(1.5f, ClickGuiScreen.unitPixels(1149, 700), 1e-6f);
+        assertEquals(1.6f, ClickGuiScreen.unitPixels(1148, 700), 1e-6f);
+    }
+
     @Test
     void smallScreensPutTheInspectorInsideTheWindow() {
         ClickGuiLayout layout = ClickGuiLayout.calculate(534, 300, 1.0);
