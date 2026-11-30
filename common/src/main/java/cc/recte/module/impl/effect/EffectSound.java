@@ -13,5 +13,7 @@ public enum EffectSound {
     CHERRY_LEAVES_BREAK,
     WIND_CHARGE_BURST,
     FREEZE_HURT,
-    GLASS_BREAK
+    GLASS_BREAK,
+    IRON_GOLEM_ATTACK,
+    ANVIL_LAND
 }

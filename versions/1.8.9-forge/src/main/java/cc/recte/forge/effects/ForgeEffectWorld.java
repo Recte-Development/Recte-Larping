@@ -252,6 +252,12 @@ public final class ForgeEffectWorld implements EffectWorld {
             case FREEZE_HURT:
                 name = "dig.snow";
                 break;
+            case IRON_GOLEM_ATTACK:
+                name = "mob.irongolem.throw";
+                break;
+            case ANVIL_LAND:
+                name = "random.anvil_land";
+                break;
             default:
                 name = "dig.glass";
                 break;

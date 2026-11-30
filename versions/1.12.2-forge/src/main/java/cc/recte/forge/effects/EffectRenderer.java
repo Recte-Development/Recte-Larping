@@ -124,9 +124,7 @@ public final class EffectRenderer {
 
     private static void drawQuads(Minecraft mc, Mesh mesh) {
         mc.getTextureManager().bindTexture(ATLAS);
-        GlStateManager.disableCull();
         GlStateManager.disableAlpha();
-        GlStateManager.depthMask(false);
         GlStateManager.shadeModel(GL11.GL_SMOOTH);
         Tessellator tessellator = Tessellator.getInstance();
         BufferBuilder buffer = tessellator.getBuffer();
@@ -140,6 +138,12 @@ public final class EffectRenderer {
                 GlStateManager.enableDepth();
             } else {
                 GlStateManager.disableDepth();
+            }
+            GlStateManager.depthMask(layer.solid);
+            if (layer.solid) {
+                GlStateManager.enableCull();
+            } else {
+                GlStateManager.disableCull();
             }
             if (layer.additive) {
                 GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);

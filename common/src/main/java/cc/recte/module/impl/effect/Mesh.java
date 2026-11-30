@@ -7,26 +7,31 @@ import java.util.List;
 /**
  * One frame of effect geometry: textured, vertex-colored quads that all sample {@link #ATLAS}, grouped by
  * {@link Layer}. Methods take world coordinates; the mesh stores them relative to the frame origin as floats.
- * Versions draw every layer in declaration order with depth writes off and culling off.
+ * Versions draw every layer in declaration order with depth writes and culling off, except on solid layers.
  */
 public final class Mesh {
     /** The effect atlas, under {@code assets/recte/}. Linear filtering, clamped (see its .mcmeta). */
     public static final String ATLAS = "effects/atlas.png";
 
     public enum Layer {
+        /** Closed models, blended as {@link #ALPHA}: they hide what is behind them, their own far side included. */
+        MODEL(false, true, true),
         /** Blended over the scene: src alpha, one minus src alpha. */
-        ALPHA(false, true),
+        ALPHA(false, true, false),
         /** Light added to the scene: src alpha, one. */
-        ADDITIVE(true, true),
-        ALPHA_THROUGH_WALLS(false, false),
-        ADDITIVE_THROUGH_WALLS(true, false);
+        ADDITIVE(true, true, false),
+        ALPHA_THROUGH_WALLS(false, false, false),
+        ADDITIVE_THROUGH_WALLS(true, false, false);
 
         public final boolean additive;
         public final boolean depthTested;
+        /** Writes depth and culls faces wound clockwise on screen. */
+        public final boolean solid;
 
-        Layer(boolean additive, boolean depthTested) {
+        Layer(boolean additive, boolean depthTested, boolean solid) {
             this.additive = additive;
             this.depthTested = depthTested;
+            this.solid = solid;
         }
     }
 
@@ -262,6 +267,31 @@ public final class Mesh {
     public void triangle(Layer layer, double x0, double y0, double z0, double x1, double y1, double z1,
                          double x2, double y2, double z2, int argb) {
         quad(layer, x0, y0, z0, argb, x1, y1, z1, argb, x2, y2, z2, argb, x2, y2, z2, argb);
+    }
+
+    /**
+     * Triangles of a textured model, each drawn as a quad with a repeated corner: one vertex per color, three per
+     * triangle, given in {@code vertices} as x, y, z offsets from the anchor and u, v across the sprite. Every
+     * color's alpha is scaled by {@code alpha}.
+     */
+    public void triangles(Layer layer, Sprite sprite, double anchorX, double anchorY, double anchorZ,
+                          float[] vertices, int[] colors, float alpha) {
+        if (alpha <= 0f) {
+            return;
+        }
+        float ax = (float) (anchorX - originX);
+        float ay = (float) (anchorY - originY);
+        float az = (float) (anchorZ - originZ);
+        Buffer buffer = buffer(layer);
+        for (int first = 0; first + 2 < colors.length; first += 3) {
+            for (int corner = 0; corner < 4; corner++) {
+                int vertex = first + Math.min(corner, 2);
+                int at = vertex * 5;
+                buffer.add(ax + vertices[at], ay + vertices[at + 1], az + vertices[at + 2],
+                        sprite.u(vertices[at + 3]), sprite.v(vertices[at + 4]),
+                        Colors.scaleAlpha(colors[vertex], alpha));
+            }
+        }
     }
 
     /**

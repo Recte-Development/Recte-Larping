@@ -257,6 +257,12 @@ public final class ForgeEffectWorld implements EffectWorld {
             case AMETHYST_CLUSTER_FALL:
                 name = SoundEvents.BLOCK_GLASS_FALL;
                 break;
+            case IRON_GOLEM_ATTACK:
+                name = SoundEvents.ENTITY_IRONGOLEM_ATTACK;
+                break;
+            case ANVIL_LAND:
+                name = SoundEvents.BLOCK_ANVIL_LAND;
+                break;
             default:
                 name = SoundEvents.BLOCK_GLASS_BREAK;
                 break;

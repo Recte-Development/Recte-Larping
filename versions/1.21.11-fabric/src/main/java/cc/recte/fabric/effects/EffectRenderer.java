@@ -52,8 +52,8 @@ public final class EffectRenderer {
                     .withFragmentShader("core/position_tex_color")
                     .withSampler("Sampler0")
                     .withBlend(layer.additive ? BlendFunction.LIGHTNING : BlendFunction.TRANSLUCENT)
-                    .withDepthWrite(false)
-                    .withCull(false)
+                    .withDepthWrite(layer.solid)
+                    .withCull(layer.solid)
                     .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS);
             if (!layer.depthTested) {
                 pipeline.withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST);
