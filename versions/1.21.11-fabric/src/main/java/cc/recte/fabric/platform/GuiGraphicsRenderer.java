@@ -2,16 +2,25 @@ package cc.recte.fabric.platform;
 
 import cc.recte.font.FontAtlas;
 import cc.recte.font.Glyph;
+import cc.recte.platform.EffectView;
 import cc.recte.platform.FontRole;
+import cc.recte.platform.ItemView;
 import cc.recte.platform.Renderer;
 import cc.recte.platform.Texture;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
+import org.joml.Matrix3x2fStack;
 import org.joml.Matrix3x2fc;
 
 /**
@@ -20,8 +29,12 @@ import org.joml.Matrix3x2fc;
  * nothing shows until {@link #flush} after the last one.
  */
 public final class GuiGraphicsRenderer implements Renderer {
+    /** Vanilla lays out an item and its decorations in a slot this many GUI pixels wide. */
+    private static final float ITEM_SLOT_SIZE = 16;
+
     private final GuiGraphics graphics;
     private final QuadBatch batch;
+    private boolean drewThroughVanilla;
 
     public GuiGraphicsRenderer(GuiGraphics graphics) {
         this.graphics = graphics;
@@ -33,9 +46,23 @@ public final class GuiGraphicsRenderer implements Renderer {
         batch.flush();
     }
 
+    /**
+     * The frame's graphics, for a caller that submits its own GUI elements. Call {@link #flush} first, so they land
+     * after what was drawn so far.
+     */
+    public GuiGraphics graphics() {
+        return graphics;
+    }
+
     /** True while no call so far has drawn anything visible. */
     public boolean isBlank() {
-        return !batch.isUsed();
+        return !batch.isUsed() && !drewThroughVanilla;
+    }
+
+    /** Records the batch so far, so that what vanilla draws next lands above it. */
+    private void flushBeforeVanilla() {
+        batch.flush();
+        drewThroughVanilla = true;
     }
 
     @Override
@@ -86,6 +113,11 @@ public final class GuiGraphicsRenderer implements Renderer {
     }
 
     private void shape(float x, float y, float width, float height, float radius, float thickness, int argb) {
+        shape(QuadsState.Kind.ROUNDED, TextureSetup.noTexture(), x, y, width, height, radius, thickness, argb);
+    }
+
+    private void shape(QuadsState.Kind kind, TextureSetup textureSetup, float x, float y, float width, float height,
+                       float radius, float thickness, int argb) {
         Matrix3x2fc pose = graphics.pose();
         float scale = (float) Math.min(Math.hypot(pose.m00(), pose.m01()), Math.hypot(pose.m10(), pose.m11()));
         if (width <= 0 || height <= 0 || ARGB.alpha(argb) == 0 || scale == 0) {
@@ -100,7 +132,7 @@ public final class GuiGraphicsRenderer implements Renderer {
         int radiusSixteenths = sixteenths(Mth.clamp(radius, 0, Math.min(width, height) / 2));
         int thicknessSixteenths = sixteenths(thickness);
         RoundedPipeline.compile();
-        batch.use(QuadsState.Kind.ROUNDED, TextureSetup.noTexture());
+        batch.use(kind, textureSetup);
         for (int corner = 0; corner < 4; corner++) {
             // Corners in vanilla's order: top left, bottom left, bottom right, top right.
             float localX = corner < 2 ? -halfWidth : halfWidth;
@@ -128,7 +160,9 @@ public final class GuiGraphicsRenderer implements Renderer {
         if (width <= 0 || height <= 0 || ARGB.alpha(tintArgb) == 0) {
             return;
         }
-        FabricTexture gpuTexture = (FabricTexture) texture;
+        AbstractTexture gpuTexture = texture instanceof SkinTexture skin
+                ? Minecraft.getInstance().getTextureManager().getTexture(skin.path())
+                : (FabricTexture) texture;
         batch.use(QuadsState.Kind.TEXTURED,
                 TextureSetup.singleTexture(gpuTexture.getTextureView(), gpuTexture.getSampler()));
         texturedQuad(graphics.pose(), x, y, x + width, y + height, u0, v0, u1, v1, tintArgb);
@@ -137,6 +171,10 @@ public final class GuiGraphicsRenderer implements Renderer {
     @Override
     public void text(FontRole font, String text, float x, float y, int argb, boolean shadow) {
         if (text.isEmpty() || ARGB.alpha(argb) == 0) {
+            return;
+        }
+        if (font.isVanilla()) {
+            vanillaText(text, x, y, argb, shadow);
             return;
         }
         FontAtlas atlas = FontAtlas.of(font);
@@ -157,6 +195,16 @@ public final class GuiGraphicsRenderer implements Renderer {
             glyphs(atlas, text, x + 1, y + 1, ARGB.scaleRGB(argb, 0.25F), firstPage, lastPage);
         }
         glyphs(atlas, text, x, y, argb, firstPage, lastPage);
+    }
+
+    private void vanillaText(String text, float x, float y, int argb, boolean shadow) {
+        flushBeforeVanilla();
+        Matrix3x2fStack pose = graphics.pose();
+        pose.pushMatrix();
+        // Vanilla text starts on whole GUI pixels; the translation keeps the fraction.
+        pose.translate(x, y);
+        graphics.drawString(Minecraft.getInstance().font, text, 0, 0, argb, shadow);
+        pose.popMatrix();
     }
 
     /** One textured quad per code point with pixels, page by page. */
@@ -229,6 +277,55 @@ public final class GuiGraphicsRenderer implements Renderer {
     @Override
     public void rotate(float radians) {
         graphics.pose().rotate(radians);
+    }
+
+    @Override
+    public void item(ItemView item, float x, float y, float size) {
+        if (size <= 0) {
+            return;
+        }
+        ItemStack stack = ((FabricItemView) item).stack();
+        flushBeforeVanilla();
+        Matrix3x2fStack pose = graphics.pose();
+        pose.pushMatrix();
+        pose.translate(x, y);
+        pose.scale(size / ITEM_SLOT_SIZE);
+        graphics.renderItem(stack, 0, 0);
+        graphics.renderItemDecorations(Minecraft.getInstance().font, stack, 0, 0);
+        pose.popMatrix();
+    }
+
+    @Override
+    public void effectIcon(EffectView effect, float x, float y, float size) {
+        if (size <= 0) {
+            return;
+        }
+        Identifier sprite = Gui.getMobEffectSprite(((FabricEffectView) effect).instance().getEffect());
+        flushBeforeVanilla();
+        Matrix3x2fStack pose = graphics.pose();
+        pose.pushMatrix();
+        pose.translate(x, y);
+        pose.scale(size);
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, 0, 0, 1, 1);
+        pose.popMatrix();
+    }
+
+    /**
+     * The shape draws a blurred copy of the frame that {@link RegionBlur} makes right before the shape's turn among
+     * the GUI's draws, so whatever is drawn below it is blurred, the world included.
+     */
+    @Override
+    public void blurBehind(float x, float y, float width, float height, float cornerRadius, float blurRadius) {
+        if (blurRadius <= 0) {
+            return;
+        }
+        TextureSetup backdrop = RegionBlur.backdrop();
+        batch.flush();
+        shape(QuadsState.Kind.BLURRED, backdrop, x, y, width, height, cornerRadius, 0, 0xFFFFFFFF);
+        ScreenRectangle area = batch.flush();
+        if (area != null) {
+            RegionBlur.request(backdrop, area, blurRadius);
+        }
     }
 
     @Override

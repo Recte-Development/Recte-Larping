@@ -15,6 +15,11 @@ flat in float radius;
 flat in float thickness;
 in vec4 vertexColor;
 
+#ifdef BLURRED
+// The blurred copy of the framebuffer, the same size.
+uniform sampler2D Sampler0;
+#endif
+
 out vec4 fragColor;
 
 // Signed distance to the outline of the rounded box, negative inside.
@@ -31,7 +36,11 @@ void main() {
     if (thickness > 0.0) {
         coverage -= clamp(0.5 - (dist + thickness) / pixel, 0.0, 1.0);
     }
+#ifdef BLURRED
+    vec4 color = vec4(texelFetch(Sampler0, ivec2(gl_FragCoord.xy), 0).rgb, 1.0) * vertexColor * ColorModulator;
+#else
     vec4 color = vertexColor * ColorModulator;
+#endif
     color.a *= coverage;
     if (color.a == 0.0) {
         discard;

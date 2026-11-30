@@ -2,6 +2,7 @@ package cc.recte.module.impl;
 
 import cc.recte.platform.Texture;
 import cc.recte.platform.Textures;
+import cc.recte.setting.ActionSetting;
 import cc.recte.setting.ModeSetting;
 import cc.recte.setting.Setting;
 import org.junit.jupiter.api.Test;
@@ -16,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -85,6 +87,44 @@ class MenuBackgroundTest {
     }
 
     @Test
+    void refreshOffersNewImagesAndDropsAChosenImageThatIsGone() throws IOException {
+        MenuBackground module = new MenuBackground(folder);
+        ModeSetting image = (ModeSetting) setting(module, "Image");
+        ActionSetting refresh = (ActionSetting) setting(module, "Refresh images");
+        assertEquals(Collections.singletonList(MenuBackground.NONE), image.options());
+
+        Files.write(folder.resolve("sky.png"), new byte[]{1});
+        refresh.run();
+        assertEquals(Arrays.asList(MenuBackground.NONE, "sky.png"), image.options());
+        image.set("sky.png");
+
+        Files.delete(folder.resolve("sky.png"));
+        refresh.run();
+        assertEquals(Collections.singletonList(MenuBackground.NONE), image.options());
+        assertEquals(MenuBackground.NONE, image.get());
+    }
+
+    @Test
+    void theStatusLineSaysWhatToDoNext() throws IOException {
+        MenuBackground module = new MenuBackground(folder);
+        assertEquals("Standard menu background", lastLine(module.status()));
+
+        module.setEnabled(true);
+        assertEquals("Add a PNG or JPG to the backgrounds folder", lastLine(module.status()));
+
+        Files.write(folder.resolve("sky.png"), new byte[]{1});
+        ((ActionSetting) setting(module, "Refresh images")).run();
+        assertEquals("Choose an image", lastLine(module.status()));
+
+        ((ModeSetting) setting(module, "Image")).set("sky.png");
+        assertEquals("Loading sky.png", lastLine(module.status()));
+    }
+
+    private static String lastLine(String status) {
+        return status.substring(status.lastIndexOf('\n') + 1);
+    }
+
+    @Test
     void createsTheFolderWhenItIsMissing() {
         Path missing = folder.resolve("backgrounds");
         new MenuBackground(missing);
@@ -110,6 +150,7 @@ class MenuBackgroundTest {
         }
 
         assertEquals(1, textures.creates);
+        assertEquals("Could not upload wall.png", lastLine(module.status()));
     }
 
     /** Refuses every upload, as a platform does for an image over the GPU's texture limit. */

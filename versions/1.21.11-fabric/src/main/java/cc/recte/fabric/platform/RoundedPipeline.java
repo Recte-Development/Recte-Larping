@@ -14,7 +14,10 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import org.apache.commons.io.IOUtils;
 
-/** The signed-distance quad behind rounded rectangles, outlines and circles; see {@code shaders/core/rounded}. */
+/**
+ * The signed-distance quad behind rounded rectangles, outlines, circles and blurred regions; see
+ * {@code shaders/core/rounded}.
+ */
 final class RoundedPipeline {
     private static final Identifier SHADER = Identifier.fromNamespaceAndPath(Recte.MOD_ID, "core/rounded");
     // UV0 is the position from the shape's center, Position.z the quad's margin, UV1 radius and thickness.
@@ -28,6 +31,15 @@ final class RoundedPipeline {
             .withLocation(Identifier.fromNamespaceAndPath(Recte.MOD_ID, "pipeline/rounded"))
             .withVertexShader(SHADER)
             .withFragmentShader(SHADER)
+            .withVertexFormat(FORMAT, VertexFormat.Mode.QUADS)
+            .build();
+    /** The same shapes filled from the blurred frame in Sampler0, pixel for pixel, instead of a color. */
+    static final RenderPipeline BLURRED = RenderPipeline.builder(RenderPipelines.GUI_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(Recte.MOD_ID, "pipeline/rounded_blurred"))
+            .withVertexShader(SHADER)
+            .withFragmentShader(SHADER)
+            .withShaderDefine("BLURRED")
+            .withSampler("Sampler0")
             .withVertexFormat(FORMAT, VertexFormat.Mode.QUADS)
             .build();
     // The game compiles pipelines from the shader manager, which stays empty until the first resource load has
@@ -44,8 +56,9 @@ final class RoundedPipeline {
     private RoundedPipeline() {
     }
 
-    /** Compiles {@link #PIPELINE} unless it already is: the first time, and again after a resource reload. */
+    /** Compiles the pipelines unless they already are: the first time, and again after a resource reload. */
     static void compile() {
         RenderSystem.getDevice().precompilePipeline(PIPELINE, SOURCE);
+        RenderSystem.getDevice().precompilePipeline(BLURRED, SOURCE);
     }
 }
