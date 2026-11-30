@@ -59,6 +59,6 @@ public final class Animation {
 
     /** True once the value has reached its target. */
     public boolean isDone() {
-        return nanoClock.getAsLong() - startNanos >= durationNanos;
+        return from == to || nanoClock.getAsLong() - startNanos >= durationNanos;
     }
 }

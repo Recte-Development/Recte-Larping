@@ -104,6 +104,27 @@ public final class Shapes {
         return below >= 1.0 ? 0.0 : (wanted - below) / (1.0 - below);
     }
 
+    /**
+     * A rounded rectangle filled left to right from one color to the other: a gradient between the rounded ends,
+     * and each end, clipped from a rounded rectangle, in its end color.
+     */
+    public static void roundedGradient(Canvas canvas, float x, float y, float width, float height, float radius,
+                                       int leftArgb, int rightArgb) {
+        float end = Math.min(radius, Math.min(width, height) / 2f);
+        if (Colors.alpha(leftArgb) > 0) {
+            canvas.pushClip(x, y, end, height);
+            canvas.roundedRect(x, y, 2f * end, height, end, leftArgb);
+            canvas.popClip();
+        }
+        canvas.horizontalGradient(x + end, y, width - 2f * end, height, Colors.lerp(leftArgb, rightArgb,
+                end / width), Colors.lerp(leftArgb, rightArgb, 1.0 - end / width));
+        if (Colors.alpha(rightArgb) > 0) {
+            canvas.pushClip(x + width - end, y, end, height);
+            canvas.roundedRect(x + width - 2f * end, y, 2f * end, height, end, rightArgb);
+            canvas.popClip();
+        }
+    }
+
     /** The glass control well behind text fields and value boxes; {@code focus} 0..1 lights its rim and glow. */
     public static void field(Canvas canvas, float x, float y, float width, float height, double focus) {
         float radius = Math.min(8f, height / 2f);
