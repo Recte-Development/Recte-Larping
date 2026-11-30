@@ -13,6 +13,7 @@ public final class HideArmour extends Module {
 
     public HideArmour() {
         super("Hide Armour", "Hides the armour players are wearing", Category.COSMETICS);
+        addSearchAliases("Hide Armor", "No Armor", "No Armour");
         instance = this;
     }
 

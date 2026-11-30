@@ -61,6 +61,9 @@ public final class SwingAnimation extends Module {
 
     public SwingAnimation() {
         super("SwingAnimation", "Change your swing animation and make held items spin", Category.COSMETICS);
+        // The reference client's id for this module.
+        addSearchAliases("Animations");
+        swing.displayAs("Mode");
         legacyStrength.visibleWhen(() -> LEGACY_PRESETS.contains(swing.get()));
         swingStrength.visibleWhen(() -> STRENGTH_PRESETS.contains(swing.get()));
         angle.visibleWhen(() -> swing.is("Module 2") || swing.is("Module 4"));
