@@ -1,6 +1,6 @@
 package cc.recte.fabric.mixin.module.cosmetic;
 
-import cc.recte.fabric.cosmetic.SelectedCape;
+import cc.recte.fabric.cosmetic.CapeDownloads;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.world.entity.player.PlayerSkin;
@@ -12,8 +12,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(AbstractClientPlayer.class)
 public abstract class CapeSkinMixin {
     @Inject(method = "getSkin", at = @At("RETURN"), cancellable = true)
-    private void recte$wearSelectedCape(CallbackInfoReturnable<PlayerSkin> cir) {
-        ClientAsset.Texture cape = SelectedCape.texture((AbstractClientPlayer) (Object) this);
+    private void recte$cosmetics$wearSelectedCape(CallbackInfoReturnable<PlayerSkin> cir) {
+        ClientAsset.Texture cape = CapeDownloads.capeFor((AbstractClientPlayer) (Object) this);
         if (cape != null) {
             PlayerSkin skin = cir.getReturnValue();
             // With no elytra texture, vanilla draws the elytra with the cape.

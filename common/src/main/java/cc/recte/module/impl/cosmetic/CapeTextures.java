@@ -1,5 +1,6 @@
 package cc.recte.module.impl.cosmetic;
 
+import cc.recte.Recte;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -13,7 +14,8 @@ import java.util.concurrent.TimeUnit;
 /**
  * Cape textures, each loaded once through the version's texture downloader and cached on disk as
  * {@code <hash>.png}. A failed load deletes its cache file, since that file may be what failed to decode, and is
- * retried after {@link #RETRY_DELAY_NANOS}. Use from the client thread.
+ * retried after {@link #RETRY_DELAY_NANOS}. Each version provides one through {@link cc.recte.platform.Services}.
+ * Use from the client thread.
  *
  * @param <T> the version's handle for a registered texture
  */
@@ -23,9 +25,13 @@ public abstract class CapeTextures<T> {
 
     private final Map<String, Load<T>> loads = new HashMap<String, Load<T>>();
     private final Map<String, Long> failedAt = new HashMap<String, Long>();
-    private final Path cacheDir;
+    private Path cacheDir;
 
-    protected CapeTextures(Path cacheDir) {
+    /** Caches under {@code config/recte/capes}, resolved on the first load. */
+    protected CapeTextures() {
+    }
+
+    CapeTextures(Path cacheDir) {
         this.cacheDir = cacheDir;
     }
 
@@ -39,6 +45,9 @@ public abstract class CapeTextures<T> {
                 return null;
             }
             failedAt.remove(hash);
+            if (cacheDir == null) {
+                cacheDir = Recte.platform().configDir().resolve("capes");
+            }
             load = start(cape, cacheDir.resolve(hash + ".png"));
             loads.put(hash, load);
         }
@@ -55,6 +64,15 @@ public abstract class CapeTextures<T> {
             deleteCache(cacheDir.resolve(hash + ".png"));
         }
         return null;
+    }
+
+    /** The cape's label once it shows, else what its load is doing; starts the load if it has not started. */
+    public final String status(CapeCatalog.Cape cape) {
+        if (get(cape) != null) {
+            return cape.label();
+        }
+        return failedAt.containsKey(cape.hash()) ? "Could not load " + cape.label() + ". Retrying in 30 seconds"
+                : "Loading " + cape.label() + "...";
     }
 
     /** Starts downloading the cape, or reading it from the cache file if that exists, and registers the texture. */
