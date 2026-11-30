@@ -3,6 +3,7 @@ package cc.recte.module.impl.effect.finisher;
 import cc.recte.module.impl.effect.Avatar;
 import cc.recte.module.impl.effect.BodyPart;
 import cc.recte.module.impl.effect.Colors;
+import cc.recte.module.impl.effect.EffectFrame;
 import cc.recte.module.impl.effect.EffectSound;
 import cc.recte.module.impl.effect.EffectWorld;
 import cc.recte.module.impl.effect.Easing;
@@ -188,6 +189,8 @@ public abstract class Finisher {
     /** Draws for one finisher in one frame: the reference's rings, walls, beams, sparks and petals. */
     public static final class Paint {
         public Mesh mesh;
+        /** The frame being drawn, for the eye and the screen's axes. */
+        public EffectFrame frame;
         /** The retire fade of the finisher being drawn. */
         public float fade;
         public boolean bloom;
@@ -198,7 +201,13 @@ public abstract class Finisher {
 
         /** A flat ring: opaque at {@code radius}, 0.22 at half the width out, gone {@code width} away. */
         void ring(double x, double y, double z, float radius, float width, int argb) {
-            mesh.arc(Mesh.Layer.ADDITIVE, Sprite.RING, x, y, z, 1f, 0f, 0f, 0f, 0f, 1f, radius, 2f * width,
+            ring(x, y, z, 1f, 0f, 0f, 0f, 0f, 1f, radius, width, argb);
+        }
+
+        /** As {@link #ring(double, double, double, float, float, int)}, in the plane of the unit vectors a and b. */
+        void ring(double x, double y, double z, float ax, float ay, float az, float bx, float by, float bz,
+                  float radius, float width, int argb) {
+            mesh.arc(Mesh.Layer.ADDITIVE, Sprite.RING, x, y, z, ax, ay, az, bx, by, bz, radius, 2f * width,
                     0f, TWO_PI, 64, argb);
         }
 

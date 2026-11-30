@@ -270,6 +270,16 @@ public final class Mesh {
      */
     public void part(Avatar avatar, BodyPart part, double x, double y, double z, float yaw,
                      float rotX, float rotY, float rotZ, float scale, int argb) {
+        part(avatar, part, x, y, z, yaw, rotX, rotY, rotZ, scale, 1f, 1f, 1f, argb);
+    }
+
+    /**
+     * As {@link #part(Avatar, BodyPart, double, double, double, float, float, float, float, float, int)}, also
+     * stretched along the box's own width, height and depth.
+     */
+    public void part(Avatar avatar, BodyPart part, double x, double y, double z, float yaw,
+                     float rotX, float rotY, float rotZ, float scale, float stretchX, float stretchY, float stretchZ,
+                     int argb) {
         if (invisible(argb) || scale <= 0.001f) {
             return;
         }
@@ -287,6 +297,9 @@ public final class Mesh {
         draw.rotY = rotY;
         draw.rotZ = rotZ;
         draw.scale = scale;
+        draw.stretchX = stretchX;
+        draw.stretchY = stretchY;
+        draw.stretchZ = stretchZ;
         draw.argb = argb;
     }
 
@@ -445,9 +458,9 @@ public final class Mesh {
     /**
      * One player model part to draw. Versions draw it fullbright and translucent, tinted by {@link #argb}, with
      * this transform: translate to (x, y, z), rotate about Y by pi minus {@link #yaw}, then about X, Y and Z by
-     * the part rotations, scale by (-0.9375, -0.9375, 0.9375) times {@link #scale}, translate by minus the part's
-     * box center over 16 ({@link BodyPart#boxX}, {@link BodyPart#boxY}), and render the part and, if the avatar
-     * shows it, its outer layer, both in their rest pose. Angles are radians.
+     * the part rotations, scale by (-0.9375, -0.9375, 0.9375) times {@link #scale} and the stretch, translate by
+     * minus the part's box center over 16 ({@link BodyPart#boxX}, {@link BodyPart#boxY}), and render the part and,
+     * if the avatar shows it, its outer layer, both in their rest pose. Angles are radians.
      */
     public static final class PartDraw {
         public Avatar avatar;
@@ -457,6 +470,8 @@ public final class Mesh {
         public float yaw;
         public float rotX, rotY, rotZ;
         public float scale;
+        /** Extra scale along the box's own width, height and depth; 1 for its true shape. */
+        public float stretchX, stretchY, stretchZ;
         public int argb;
     }
 

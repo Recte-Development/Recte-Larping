@@ -164,7 +164,7 @@ public final class EffectRenderer {
             pose.mulPose(Axis.YP.rotation(draw.rotY));
             pose.mulPose(Axis.ZP.rotation(draw.rotZ));
             float scale = 0.9375f * draw.scale;
-            pose.scale(-scale, -scale, scale);
+            pose.scale(-scale * draw.stretchX, -scale * draw.stretchY, scale * draw.stretchZ);
             pose.translate(-draw.part.boxX(draw.avatar.slim) / 16f, -draw.part.boxY / 16f, 0f);
             VertexConsumer buffer = consumers.getBuffer(RenderTypes.entityTranslucent((Identifier) draw.avatar.skin));
             box.render(pose, buffer, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, draw.argb);

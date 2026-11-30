@@ -186,7 +186,7 @@ public final class EffectRenderer {
             GlStateManager.rotate((float) Math.toDegrees(draw.rotY), 0f, 1f, 0f);
             GlStateManager.rotate((float) Math.toDegrees(draw.rotZ), 0f, 0f, 1f);
             float scale = 0.9375f * draw.scale;
-            GlStateManager.scale(-scale, -scale, scale);
+            GlStateManager.scale(-scale * draw.stretchX, -scale * draw.stretchY, scale * draw.stretchZ);
             GlStateManager.translate(-draw.part.boxX(draw.avatar.slim) / 16f, -draw.part.boxY / 16f, 0f);
             box(model, draw).render(0.0625f);
             if ((draw.avatar.layers & draw.part.layer) != 0) {
