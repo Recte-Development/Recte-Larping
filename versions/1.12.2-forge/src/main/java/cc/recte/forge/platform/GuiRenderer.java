@@ -1,6 +1,5 @@
 package cc.recte.forge.platform;
 
-import cc.recte.platform.Texture;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
@@ -78,10 +77,5 @@ public final class GuiRenderer extends GlRenderer {
     @Override
     protected void bindTexture(int texture) {
         GlStateManager.bindTexture(texture);
-    }
-
-    @Override
-    protected int textureId(Texture texture) {
-        return ((TextureAsset) texture).getGlTextureId();
     }
 }

@@ -73,8 +73,6 @@ abstract class GlRenderer implements Renderer {
     /** Binds the texture outside a batch, for uploads. */
     protected abstract void bindTexture(int texture);
 
-    protected abstract int textureId(Texture texture);
-
     /** Limits drawing to the clip, in framebuffer pixels from the top left; null turns the limit off. */
     protected void scissor(int[] clip) {
         if (clip == null) {
@@ -188,7 +186,7 @@ abstract class GlRenderer implements Renderer {
         if (width <= 0 || height <= 0 || tintArgb >>> 24 == 0) {
             return;
         }
-        textured(textureId(texture));
+        textured(((GlTexture) texture).glId());
         texturedQuad(x, y, x + width, y + height, u0, v0, u1, v1, tintArgb);
     }
 

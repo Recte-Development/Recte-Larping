@@ -196,11 +196,6 @@ class GlRendererTest {
         }
 
         @Override
-        protected int textureId(Texture texture) {
-            return ((FakeTexture) texture).id;
-        }
-
-        @Override
         protected void scissor(int[] clip) {
             scissors.add(clip);
         }
@@ -247,11 +242,16 @@ class GlRendererTest {
         }
     }
 
-    private static final class FakeTexture implements Texture {
+    private static final class FakeTexture implements GlTexture {
         final int id;
 
         FakeTexture(int id) {
             this.id = id;
+        }
+
+        @Override
+        public int glId() {
+            return id;
         }
 
         @Override

@@ -125,12 +125,7 @@ public final class SplashRenderer extends GlRenderer {
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
     }
 
-    @Override
-    protected int textureId(Texture texture) {
-        return ((LoadedTexture) texture).id;
-    }
-
-    private static final class LoadedTexture implements Texture {
+    private static final class LoadedTexture implements GlTexture {
         final int id;
         final int width;
         final int height;
@@ -139,6 +134,11 @@ public final class SplashRenderer extends GlRenderer {
             this.id = id;
             this.width = width;
             this.height = height;
+        }
+
+        @Override
+        public int glId() {
+            return id;
         }
 
         @Override
