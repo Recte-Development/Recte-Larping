@@ -2,7 +2,6 @@ package cc.recte.fabric.mixin.module.terrain;
 
 import cc.recte.fabric.terrain.ChunkTagging;
 import cc.recte.fabric.terrain.SodiumTerrain;
-import cc.recte.module.impl.terrain.TerrainMaterials;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.core.BlockPos;
@@ -17,12 +16,12 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Snow tags for the blocks Sodium meshes: set when its BlockRenderer starts a block, written into each quad's
- * vertices just before they are buffered. Translucent blocks get none, as they keep Sodium's own program.
+ * Foliage and snow tags for the blocks Sodium meshes: set when its BlockRenderer starts a block, written into each
+ * quad's vertices just before they are buffered. Translucent blocks get none, as they keep Sodium's own program.
  */
 @Pseudo
 @Mixin(targets = "net.caffeinemc.mods.sodium.client.render.chunk.compile.pipeline.BlockRenderer", remap = false)
-public abstract class SodiumSnowMeshMixin {
+public abstract class SodiumMeshTagMixin {
     @Unique
     private BlockGetter recte$terrain$level;
 
@@ -41,7 +40,7 @@ public abstract class SodiumSnowMeshMixin {
     @Inject(method = "renderModel", at = @At("HEAD"), require = 0, remap = false)
     private void recte$terrain$tagBlock(@Coerce Object model, BlockState state, BlockPos pos, BlockPos origin,
                                         CallbackInfo ci) {
-        if (!TerrainMaterials.tagsSnow()) {
+        if (!SodiumTerrain.tagsMeshes()) {
             return;
         }
         if (recte$terrain$level != null

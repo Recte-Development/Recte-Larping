@@ -25,10 +25,11 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Wet Ground and Snow Ground with Sodium 0.8: Sodium's chunk program gets a variant with the materials inserted
- * around its main(), compiled the first time Sodium asks for a program and bound to the material parameters, and
- * the vertices Sodium meshes get snow tags. Anything unexpected keeps Sodium's own output until shaders reload.
- * Sodium's classes are reached by reflection, so this compiles and loads without Sodium.
+ * Waving Foliage, Wet Ground and Snow Ground with Sodium 0.8: Sodium's chunk program gets a variant with the
+ * materials inserted around its main(), compiled the first time Sodium asks for a program and bound to the material
+ * parameters, and the vertices Sodium meshes get foliage and snow tags. Translucent passes, and with them Realistic
+ * Water, keep Sodium's own program. Anything unexpected keeps Sodium's output until shaders reload. Sodium's classes
+ * are reached by reflection, so this compiles and loads without Sodium.
  */
 public final class SodiumTerrain {
     private static final Logger LOGGER = LogManager.getLogger(Recte.NAME);
@@ -81,9 +82,9 @@ public final class SodiumTerrain {
                     version(), PATIENCE);
             updateSupport();
         }
-        if (TerrainMaterials.tagsSnow() && !meshed && ++framesWithoutMesh == PATIENCE) {
-            LOGGER.warn("Sodium {} built no chunk mesh through the Snow Ground hook in {} frames; Snow Ground keeps"
-                    + " its output", version(), PATIENCE);
+        if (tagsMeshes() && !meshed && ++framesWithoutMesh == PATIENCE) {
+            LOGGER.warn("Sodium {} built no chunk mesh through the mesh tag hook in {} frames; Waving Foliage and Snow"
+                    + " Ground keep its output", version(), PATIENCE);
             updateSupport();
         }
     }
@@ -96,7 +97,7 @@ public final class SodiumTerrain {
         drawn = true;
         GpuBuffer uniforms = TerrainRenderer.uniforms();
         if (variantFailed || uniforms == null || !TerrainMaterials.active(Material.WET)
-                && !TerrainMaterials.active(Material.SNOW)) {
+                && !TerrainMaterials.active(Material.SNOW) && !TerrainMaterials.active(Material.FOLIAGE)) {
             return null;
         }
         try {
@@ -112,14 +113,14 @@ public final class SodiumTerrain {
                 }
                 program = compileVariant(renderer, options);
                 programs.put(options, program);
-                LOGGER.info("Wet Ground and Snow Ground draw Sodium {} pass {} through their variant program",
-                        version(), options);
+                LOGGER.info("Terrain materials draw Sodium {} pass {} through their variant program", version(),
+                        options);
             }
             GL31C.glBindBufferBase(GL31C.GL_UNIFORM_BUFFER, BINDING, TerrainRenderer.uniformsHandle());
             return program;
         } catch (ReflectiveOperationException | IOException | RuntimeException e) {
             variantFailed = true;
-            LOGGER.error("Sodium's chunk program variant failed; Wet Ground and Snow Ground keep Sodium's output until"
+            LOGGER.error("Sodium's chunk program variant failed; the terrain materials keep Sodium's output until"
                     + " shaders reload", e);
             updateSupport();
             return null;
@@ -160,12 +161,17 @@ public final class SodiumTerrain {
         }
     }
 
+    /** Whether meshes Sodium builds carry foliage or snow tags. */
+    public static boolean tagsMeshes() {
+        return TerrainMaterials.tagsSnow() || TerrainMaterials.tagsFoliage();
+    }
+
     /**
-     * Sodium's BlockRenderer is about to buffer a quad of the block it renders: writes the block's snow tags into
-     * the quad's vertices.
+     * Sodium's BlockRenderer is about to buffer a quad of the block it renders: writes the block's foliage or snow
+     * tags into the quad's vertices.
      */
     public static void tagQuad(Object blockRenderer) {
-        if (meshFailed || !TerrainMaterials.tagsSnow()) {
+        if (meshFailed || !tagsMeshes()) {
             return;
         }
         BlockTagger tagger = ChunkTagging.tagger();
@@ -182,21 +188,23 @@ public final class SodiumTerrain {
             }
             if (!meshed) {
                 meshed = true;
-                LOGGER.info("Snow Ground tags Sodium {} chunk meshes; drift relief follows block corners", version());
+                LOGGER.info("Waving Foliage and Snow Ground tag Sodium {} chunk meshes; drift relief follows block"
+                        + " corners", version());
             }
         } catch (ReflectiveOperationException | RuntimeException e) {
             meshFailed = true;
-            LOGGER.error("Snow Ground could not tag Sodium's chunk meshes and keeps Sodium's output until shaders"
-                    + " reload", e);
+            LOGGER.error("Sodium's chunk meshes could not be tagged; Waving Foliage and Snow Ground keep Sodium's"
+                    + " output until shaders reload", e);
             updateSupport();
         }
     }
 
-    private static void updateSupport() {
+    /** Tells the modules what Sodium's variant can draw now; Realistic Water always keeps Sodium's output. */
+    static void updateSupport() {
         boolean variant = isSupported() && !variantFailed && (drawn || framesWithoutDraw < PATIENCE);
-        boolean snow = variant && !meshFailed && (meshed || framesWithoutMesh < PATIENCE);
-        if (snow) {
-            TerrainMaterials.setSupported(Material.WET, Material.SNOW);
+        boolean meshes = variant && !meshFailed && (meshed || framesWithoutMesh < PATIENCE);
+        if (meshes) {
+            TerrainMaterials.setSupported(Material.FOLIAGE, Material.WET, Material.SNOW);
         } else if (variant) {
             TerrainMaterials.setSupported(Material.WET);
         } else {

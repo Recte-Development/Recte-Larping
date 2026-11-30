@@ -52,8 +52,9 @@ import java.util.OptionalInt;
 
 /**
  * Draws the terrain materials on 1.21.11. With vanilla chunk rendering, chunk layers draw through material variants
- * of the terrain pipelines; with Sodium, Wet Ground and Snow Ground draw through a variant of Sodium's program
- * ({@link SodiumTerrain}) and the other materials fall back; with Iris installed, every material falls back.
+ * of the terrain pipelines; with Sodium, Waving Foliage, Wet Ground and Snow Ground draw through a variant of
+ * Sodium's program ({@link SodiumTerrain}) and Realistic Water falls back; with Iris installed, every material
+ * falls back.
  * Full-screen passes add Wet Ground's reflections, Volumetric droplets and the underwater grade. Snowfall draws in
  * all of these cases.
  */
@@ -87,14 +88,9 @@ public final class TerrainRenderer {
             LOGGER.warn("Iris is installed; terrain materials keep its output, Snow Ground still snows");
             TerrainMaterials.setSupported();
         } else if (sodium) {
-            boolean variant = SodiumTerrain.isSupported();
-            LOGGER.info("Sodium {} is installed; Wet Ground and Snow Ground {}", SodiumTerrain.version(),
-                    variant ? "draw through a variant of its chunk program" : "keep its output");
-            if (variant) {
-                TerrainMaterials.setSupported(Material.WET, Material.SNOW);
-            } else {
-                TerrainMaterials.setSupported();
-            }
+            LOGGER.info("Sodium {} is installed; Waving Foliage, Wet Ground and Snow Ground {}", SodiumTerrain.version(),
+                    SodiumTerrain.isSupported() ? "draw through a variant of its chunk program" : "keep its output");
+            SodiumTerrain.updateSupport();
         }
         WorldRenderEvents.START_MAIN.register(context -> prepare(context.worldState()));
         WorldRenderEvents.AFTER_ENTITIES.register(context -> drawWetReflection());
