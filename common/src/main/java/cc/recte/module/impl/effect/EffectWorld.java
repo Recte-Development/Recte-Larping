@@ -7,6 +7,9 @@ public interface EffectWorld {
     /** The local player; the same instance every tick. */
     PlayerState player();
 
+    /** The field of view option, in degrees. */
+    float fieldOfView();
+
     /** True in the overworld, where the sky is the overworld sky. */
     boolean isOverworld();
 

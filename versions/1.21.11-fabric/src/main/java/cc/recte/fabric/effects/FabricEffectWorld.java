@@ -135,6 +135,11 @@ public final class FabricEffectWorld implements EffectWorld {
     }
 
     @Override
+    public float fieldOfView() {
+        return Minecraft.getInstance().options.fov().get();
+    }
+
+    @Override
     public boolean isOverworld() {
         return level.dimension() == Level.OVERWORLD;
     }

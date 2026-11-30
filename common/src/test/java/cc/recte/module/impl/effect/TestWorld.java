@@ -92,6 +92,11 @@ public final class TestWorld implements EffectWorld {
     }
 
     @Override
+    public float fieldOfView() {
+        return 70f;
+    }
+
+    @Override
     public boolean isOverworld() {
         return true;
     }

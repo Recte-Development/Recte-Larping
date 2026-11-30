@@ -129,6 +129,11 @@ public final class ForgeEffectWorld implements EffectWorld {
     }
 
     @Override
+    public float fieldOfView() {
+        return Minecraft.getMinecraft().gameSettings.fovSetting;
+    }
+
+    @Override
     public boolean isOverworld() {
         return world.provider.getDimension() == 0;
     }
