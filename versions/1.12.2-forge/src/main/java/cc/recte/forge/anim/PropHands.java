@@ -206,7 +206,7 @@ public final class PropHands {
 
     /**
      * Instead of the main hand in first person while a hit holds its prop up; false when vanilla should draw. The
-     * caller has the hand's light set, as vanilla's first-person pass does.
+     * caller has set the hand's light and normal rescaling, as vanilla's first-person pass does.
      */
     public static boolean renderInView(boolean rightHanded, float partialTicks) {
         Yart yart = Recte.modules().get(Yart.class);
@@ -219,9 +219,7 @@ public final class PropHands {
         boolean shown = YartProps.placeInView(prop, POSE, age, yart.exit(partialTicks), yart.cough(partialTicks),
                 rightHanded);
         if (shown) {
-            GlStateManager.enableRescaleNormal();
             yartProp(prop, YartProps.glow(prop, age));
-            GlStateManager.disableRescaleNormal();
         }
         GlStateManager.popMatrix();
         return shown;
