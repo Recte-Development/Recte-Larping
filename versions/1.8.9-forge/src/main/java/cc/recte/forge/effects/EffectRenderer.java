@@ -39,7 +39,7 @@ public final class EffectRenderer {
         fillFrame(mc, partialTicks);
         FRAME.player = world.player();
         Effects.render(FRAME, MESH, mc.isGamePaused());
-        draw(mc);
+        draw(mc, MESH);
     }
 
     /**
@@ -69,12 +69,13 @@ public final class EffectRenderer {
         FRAME.firstPerson = mc.gameSettings.thirdPersonView == 0 && mc.getRenderViewEntity() == mc.thePlayer;
     }
 
-    private static void draw(Minecraft mc) {
+    /** Draws a mesh relative to the current model-view, then restores the GL state the world pass expects. */
+    static void draw(Minecraft mc, Mesh mesh) {
         boolean quads = false;
         for (Mesh.Layer layer : Mesh.Layer.values()) {
-            quads |= MESH.buffer(layer).vertexCount() > 0;
+            quads |= mesh.buffer(layer).vertexCount() > 0;
         }
-        if (!quads && MESH.partCount() == 0) {
+        if (!quads && mesh.partCount() == 0) {
             return;
         }
         boolean fog = GL11.glIsEnabled(GL11.GL_FOG);
@@ -83,11 +84,11 @@ public final class EffectRenderer {
         GlStateManager.disableLighting();
         GlStateManager.enableBlend();
         GlStateManager.depthFunc(GL11.GL_LEQUAL);
-        if (MESH.partCount() > 0) {
-            drawParts(mc);
+        if (mesh.partCount() > 0) {
+            drawParts(mc, mesh);
         }
         if (quads) {
-            drawQuads(mc);
+            drawQuads(mc, mesh);
         }
         GlStateManager.enableDepth();
         GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
@@ -104,7 +105,7 @@ public final class EffectRenderer {
         mc.entityRenderer.enableLightmap();
     }
 
-    private static void drawQuads(Minecraft mc) {
+    private static void drawQuads(Minecraft mc, Mesh mesh) {
         mc.getTextureManager().bindTexture(ATLAS);
         GlStateManager.disableCull();
         GlStateManager.disableAlpha();
@@ -113,7 +114,7 @@ public final class EffectRenderer {
         Tessellator tessellator = Tessellator.getInstance();
         WorldRenderer buffer = tessellator.getWorldRenderer();
         for (Mesh.Layer layer : Mesh.Layer.values()) {
-            Mesh.Buffer vertices = MESH.buffer(layer);
+            Mesh.Buffer vertices = mesh.buffer(layer);
             int count = vertices.vertexCount();
             if (count == 0) {
                 continue;
@@ -142,7 +143,7 @@ public final class EffectRenderer {
     }
 
     /** Player model parts from finishers, fullbright and translucent, in their rest pose. */
-    private static void drawParts(Minecraft mc) {
+    private static void drawParts(Minecraft mc, Mesh mesh) {
         if (wideModel == null) {
             wideModel = new ModelPlayer(0f, false);
             slimModel = new ModelPlayer(0f, true);
@@ -154,8 +155,8 @@ public final class EffectRenderer {
         GlStateManager.alphaFunc(GL11.GL_GREATER, 0.004F);
         GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE,
                 GL11.GL_ONE_MINUS_SRC_ALPHA);
-        for (int i = 0; i < MESH.partCount(); i++) {
-            Mesh.PartDraw draw = MESH.part(i);
+        for (int i = 0; i < mesh.partCount(); i++) {
+            Mesh.PartDraw draw = mesh.part(i);
             ModelPlayer model = draw.avatar.slim ? slimModel : wideModel;
             mc.getTextureManager().bindTexture((ResourceLocation) draw.avatar.skin);
             int argb = draw.argb;

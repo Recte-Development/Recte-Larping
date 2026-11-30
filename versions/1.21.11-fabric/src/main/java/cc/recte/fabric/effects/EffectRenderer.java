@@ -69,6 +69,11 @@ public final class EffectRenderer {
     private EffectRenderer() {
     }
 
+    /** The render type a mesh layer draws with. */
+    static RenderType layerType(Mesh.Layer layer) {
+        return LAYER_TYPES[layer.ordinal()];
+    }
+
     /** Once, when the client starts. */
     public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(FabricEffectWorld.INSTANCE::tick);

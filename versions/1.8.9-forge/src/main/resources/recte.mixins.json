@@ -11,6 +11,8 @@
     "module.effects.EffectRenderMixin",
     "module.effects.EffectTickMixin",
     "module.effects.EntityStatusMixin",
+    "module.effects.HandMixin",
+    "module.effects.ItemModelMixin",
     "module.effects.JumpMixin",
     "module.effects.TeleportMixin"
   ]

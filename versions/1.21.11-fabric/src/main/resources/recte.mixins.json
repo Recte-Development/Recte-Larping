@@ -8,6 +8,8 @@
     "module.effects.CombatMixin",
     "module.effects.CorpseMixin",
     "module.effects.EffectBootstrapMixin",
+    "module.effects.HandMixin",
+    "module.effects.ItemLayerMixin",
     "module.effects.JumpMixin",
     "module.effects.TeleportMixin"
   ],
