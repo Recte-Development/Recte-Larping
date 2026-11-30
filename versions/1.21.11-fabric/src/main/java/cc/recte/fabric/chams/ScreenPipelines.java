@@ -31,6 +31,9 @@ import java.util.OptionalInt;
 final class ScreenPipelines {
     private static final String SHADER_PATH = "chams/";
     private static final ByteBuffer UPLOAD = ByteBuffer.allocateDirect(256).order(ByteOrder.nativeOrder());
+    /** The bloom: its blur replaces each target, and the blurred glow is added onto the frame. */
+    static final RenderPipeline BLOOM_BLUR = create(ScreenShader.BLOOM_BLUR, null, "");
+    static final RenderPipeline BLOOM = create(ScreenShader.BLOOM, BlendFunction.ADDITIVE, "");
 
     private ScreenPipelines() {
     }
