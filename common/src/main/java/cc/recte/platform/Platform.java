@@ -31,7 +31,10 @@ public interface Platform {
         throw new UnsupportedOperationException(getClass().getName() + " has no sounds yet");
     }
 
-    /** Opens the folder in the system file manager. */
+    /**
+     * Opens the folder in the system file manager. A system with no file manager to open is logged rather than
+     * thrown, as the game's own folder buttons do.
+     */
     default void openFolder(Path folder) {
         throw new UnsupportedOperationException(getClass().getName() + " cannot open folders yet");
     }
@@ -39,5 +42,18 @@ public interface Platform {
     /** The local player, or null while no world is loaded. */
     default PlayerView player() {
         throw new UnsupportedOperationException(getClass().getName() + " has no player view yet");
+    }
+
+    /**
+     * A fresh stack of one item by registry id ("minecraft:diamond_sword"), for previews such as the HUD editor's
+     * when the player has nothing to show; null for an id this version does not have.
+     */
+    default ItemView previewItem(String id) {
+        throw new UnsupportedOperationException(getClass().getName() + " has no item previews yet");
+    }
+
+    /** A status effect by registry id ("minecraft:speed"), for previews; null for an id this version does not have. */
+    default EffectView previewEffect(String id, int amplifier, int durationTicks) {
+        throw new UnsupportedOperationException(getClass().getName() + " has no effect previews yet");
     }
 }

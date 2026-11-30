@@ -9,6 +9,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -94,16 +95,50 @@ class SliderTest {
 
     @Test
     void readsTypedValuesWithAPointOrAComma() {
-        assertEquals(2.5, Slider.parse(" 2.5 "), 0.0);
-        assertEquals(2.5, Slider.parse("2,5"), 0.0);
-        assertEquals(-3.0, Slider.parse("-3"), 0.0);
+        NumberSetting plain = new NumberSetting("Size", "", 0, -10, 10, 0.5);
+        assertEquals(2.5, Slider.parse(plain, " 2.5 "), 0.0);
+        assertEquals(2.5, Slider.parse(plain, "2,5"), 0.0);
+        assertEquals(-3.0, Slider.parse(plain, "-3"), 0.0);
     }
 
     @Test
     void rejectsTextThatIsNotAFiniteNumber() {
-        assertNull(Slider.parse(""));
-        assertNull(Slider.parse("abc"));
-        assertNull(Slider.parse("NaN"));
-        assertNull(Slider.parse("Infinity"));
+        NumberSetting plain = new NumberSetting("Size", "", 0, -10, 10, 0.5);
+        assertNull(Slider.parse(plain, ""));
+        assertNull(Slider.parse(plain, "abc"));
+        assertNull(Slider.parse(plain, "NaN"));
+        assertNull(Slider.parse(plain, "Infinity"));
+    }
+
+    @Test
+    void percentSettingsShowAndTakeHundredths() {
+        NumberSetting opacity = new NumberSetting("Opacity", "", 0.25, 0, 1, 0.05).displayAsPercent();
+        assertEquals("25%", Slider.display(opacity, opacity.get()));
+        assertEquals("25", Slider.editable(opacity));
+        assertEquals(0.3, Slider.parse(opacity, "30"), 1e-9);
+        assertEquals(0.3, Slider.parse(opacity, "30 %"), 1e-9);
+    }
+
+    @Test
+    void settingsWithAUnitShowItAndAcceptItWhenTyped() {
+        NumberSetting duration = new NumberSetting("Duration", "", 2.5, 0, 10, 0.5).suffix(" blocks");
+        assertEquals("2.5 blocks", Slider.display(duration, duration.get()));
+        assertEquals("2.5", Slider.editable(duration));
+        assertEquals(3.0, Slider.parse(duration, "3 blocks"), 0.0);
+        assertEquals(3.0, Slider.parse(duration, "3"), 0.0);
+    }
+
+    @Test
+    void aSettingWithAUnitPutsItsTrackOnASecondLine() {
+        NumberSetting duration = new NumberSetting("Duration", "", 2.5, 0, 10, 0.5).suffix("s");
+        Slider slider = new Slider(duration, NO_INPUT, FIXED_WIDTH);
+        assertEquals(38f, slider.rowHeight(), 0f);
+        slider.setBounds(0, 0, 220, 38);
+
+        assertFalse(slider.mouseClicked(20, 10, 0));
+        assertTrue(slider.mouseClicked(20, 31, 0));
+        slider.mouseReleased(20, 31, 0);
+        assertTrue(slider.mouseClicked(200, 10, 0));
+        assertTrue(slider.capturesKeyboard());
     }
 }

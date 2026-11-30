@@ -18,8 +18,8 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class CrosshairMixin {
     @WrapWithCondition(method = "renderCrosshair", at = @At(value = "INVOKE", ordinal = 0,
             target = "Lnet/minecraft/client/gui/GuiGraphics;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
-    private boolean recte$reportCrosshair(GuiGraphics graphics, RenderPipeline pipeline, Identifier sprite,
+    private boolean recte$overlay$reportCrosshair(GuiGraphics graphics, RenderPipeline pipeline, Identifier sprite,
                                           int x, int y, int width, int height) {
-        return VanillaCrosshair.report(x + width / 2f, y + height / 2f, Minecraft.getInstance().getWindow().getGuiScale());
+        return VanillaCrosshair.report(Minecraft.getInstance().getWindow().getGuiScale());
     }
 }
