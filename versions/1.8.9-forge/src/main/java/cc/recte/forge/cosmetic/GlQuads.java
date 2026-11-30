@@ -91,6 +91,29 @@ final class GlQuads {
         up[2] = modelView[9];
     }
 
+    /**
+     * Projects a camera-relative point with the current matrices into normalized device coordinates (-1..1, +y up);
+     * false when it lies outside the view.
+     */
+    static boolean project(float x, float y, float z, float[] ndc) {
+        float[] m = read(GL11.GL_MODELVIEW_MATRIX);
+        float[] p = read(GL11.GL_PROJECTION_MATRIX);
+        float ex = m[0] * x + m[4] * y + m[8] * z + m[12];
+        float ey = m[1] * x + m[5] * y + m[9] * z + m[13];
+        float ez = m[2] * x + m[6] * y + m[10] * z + m[14];
+        float ew = m[3] * x + m[7] * y + m[11] * z + m[15];
+        float cx = p[0] * ex + p[4] * ey + p[8] * ez + p[12] * ew;
+        float cy = p[1] * ex + p[5] * ey + p[9] * ez + p[13] * ew;
+        float cz = p[2] * ex + p[6] * ey + p[10] * ez + p[14] * ew;
+        float cw = p[3] * ex + p[7] * ey + p[11] * ez + p[15] * ew;
+        if (cw <= 1e-4f || Math.abs(cx) > cw || Math.abs(cy) > cw || Math.abs(cz) > cw) {
+            return false;
+        }
+        ndc[0] = cx / cw;
+        ndc[1] = cy / cw;
+        return true;
+    }
+
     private static void begin(boolean blended) {
         lighting = GL11.glIsEnabled(GL11.GL_LIGHTING);
         shadeModel = GL11.glGetInteger(GL11.GL_SHADE_MODEL);

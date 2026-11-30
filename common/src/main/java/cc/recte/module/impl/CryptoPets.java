@@ -2,6 +2,7 @@ package cc.recte.module.impl;
 
 import cc.recte.module.Category;
 import cc.recte.module.Module;
+import cc.recte.module.impl.cosmetic.BlockClip;
 import cc.recte.module.impl.cosmetic.CoinRing;
 import cc.recte.module.impl.cosmetic.CryptoCoin;
 import cc.recte.module.impl.cosmetic.PetMeshes;
@@ -65,7 +66,7 @@ public final class CryptoPets extends Module {
      * arguments.
      */
     public boolean update(float partialTicks, Object level, double eyeX, double eyeY, double eyeZ, boolean swinging,
-            int swingProgress, boolean firstPerson, CoinRing.Blocks blocks) {
+            int swingProgress, boolean firstPerson, BlockClip blocks) {
         if (PetMeshes.coin() == null) {
             return false;
         }

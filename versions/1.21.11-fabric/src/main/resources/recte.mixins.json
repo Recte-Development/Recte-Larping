@@ -20,6 +20,7 @@
     "module.cosmetic.CapeSkinMixin",
     "module.cosmetic.CosmeticBootstrapMixin",
     "module.cosmetic.ElytraLayerMixin",
+    "module.cosmetic.LevelRendererMixin",
     "module.cosmetic.LivingEntityRendererAccessor",
     "module.cosmetic.PlayerModelMixin",
     "module.effects.AttackMixin",

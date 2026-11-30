@@ -15,6 +15,10 @@ public final class PetMesh {
     static final int COIN = 0x42544331;
     static final int COIN_MAX_VERTICES = 3072;
     static final String COIN_RESOURCE = "/assets/recte/cosmetics/pets/bitcoin/mesh.bin";
+    /** "SAH1", Tung Tung Tung Sahur. */
+    static final int SAHUR = 0x53414831;
+    static final int SAHUR_MAX_VERTICES = 9000;
+    static final String SAHUR_RESOURCE = "/assets/recte/cosmetics/pets/sahur/mesh.bin";
     private static final int VERTEX_BYTES = 24;
 
     /** x, y, z, u, v per vertex. */
@@ -86,6 +90,17 @@ public final class PetMesh {
             colors[i] = color;
         }
         return new PetMesh(vertices, colors);
+    }
+
+    /** From the lowest vertex to the highest. */
+    float height() {
+        float min = Float.MAX_VALUE;
+        float max = -Float.MAX_VALUE;
+        for (int i = 0; i < colors.length; i++) {
+            min = Math.min(min, vertices[i * 5 + 1]);
+            max = Math.max(max, vertices[i * 5 + 1]);
+        }
+        return max - min;
     }
 
     /** Each triangle as a quad that repeats its last corner. */

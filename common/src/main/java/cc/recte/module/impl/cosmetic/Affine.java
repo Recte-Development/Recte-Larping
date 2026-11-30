@@ -9,6 +9,52 @@ final class Affine {
     private float m10, m11 = 1, m12, m13;
     private float m20, m21, m22 = 1, m23;
 
+    Affine copy() {
+        Affine copy = new Affine();
+        copy.m00 = m00;
+        copy.m01 = m01;
+        copy.m02 = m02;
+        copy.m03 = m03;
+        copy.m10 = m10;
+        copy.m11 = m11;
+        copy.m12 = m12;
+        copy.m13 = m13;
+        copy.m20 = m20;
+        copy.m21 = m21;
+        copy.m22 = m22;
+        copy.m23 = m23;
+        return copy;
+    }
+
+    /** Applies other inside this transform: this = this * other. */
+    Affine multiply(Affine other) {
+        float a00 = m00 * other.m00 + m01 * other.m10 + m02 * other.m20;
+        float a01 = m00 * other.m01 + m01 * other.m11 + m02 * other.m21;
+        float a02 = m00 * other.m02 + m01 * other.m12 + m02 * other.m22;
+        float a03 = m00 * other.m03 + m01 * other.m13 + m02 * other.m23 + m03;
+        float a10 = m10 * other.m00 + m11 * other.m10 + m12 * other.m20;
+        float a11 = m10 * other.m01 + m11 * other.m11 + m12 * other.m21;
+        float a12 = m10 * other.m02 + m11 * other.m12 + m12 * other.m22;
+        float a13 = m10 * other.m03 + m11 * other.m13 + m12 * other.m23 + m13;
+        float a20 = m20 * other.m00 + m21 * other.m10 + m22 * other.m20;
+        float a21 = m20 * other.m01 + m21 * other.m11 + m22 * other.m21;
+        float a22 = m20 * other.m02 + m21 * other.m12 + m22 * other.m22;
+        float a23 = m20 * other.m03 + m21 * other.m13 + m22 * other.m23 + m23;
+        m00 = a00;
+        m01 = a01;
+        m02 = a02;
+        m03 = a03;
+        m10 = a10;
+        m11 = a11;
+        m12 = a12;
+        m13 = a13;
+        m20 = a20;
+        m21 = a21;
+        m22 = a22;
+        m23 = a23;
+        return this;
+    }
+
     Affine translate(float x, float y, float z) {
         m03 += m00 * x + m01 * y + m02 * z;
         m13 += m10 * x + m11 * y + m12 * z;

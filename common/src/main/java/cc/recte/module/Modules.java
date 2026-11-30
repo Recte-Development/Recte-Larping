@@ -24,6 +24,7 @@ import cc.recte.module.impl.MapArt;
 import cc.recte.module.impl.MenuBackground;
 import cc.recte.module.impl.MotionBlur;
 import cc.recte.module.impl.NoBlockRotation;
+import cc.recte.module.impl.Pets;
 import cc.recte.module.impl.PlayerTrail;
 import cc.recte.module.impl.SmoothCamera;
 import cc.recte.module.impl.SwingAnimation;
@@ -60,6 +61,7 @@ public final class Modules {
         Emotes emotes = new Emotes();
         manager.register(emotes);
         manager.register(new IdleEmote(emotes));
+        manager.register(new Pets());
         manager.register(new CryptoPets());
         manager.register(new AstralWeaponTrails());
         manager.register(new CelestialWeather());

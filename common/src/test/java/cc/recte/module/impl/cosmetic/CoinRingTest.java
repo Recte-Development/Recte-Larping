@@ -14,7 +14,7 @@ class CoinRingTest {
     private static final List<CryptoCoin> ALL = Arrays.asList(CryptoCoin.values());
     private static final Object LEVEL = new Object();
     /** Open air with a floor at y = 0. */
-    private static final CoinRing.Blocks FLOOR = (fromX, fromY, fromZ, toX, toY, toZ, liquids, hit) -> {
+    private static final BlockClip FLOOR = (fromX, fromY, fromZ, toX, toY, toZ, liquids, hit) -> {
         if (toY >= 0) {
             return false;
         }
@@ -78,7 +78,7 @@ class CoinRingTest {
 
     @Test
     void aCoinInsideAWallIsPulledBackToItsSurface() {
-        CoinRing.Blocks wall = (fromX, fromY, fromZ, toX, toY, toZ, liquids, hit) -> {
+        BlockClip wall = (fromX, fromY, fromZ, toX, toY, toZ, liquids, hit) -> {
             if (liquids || toX < 1) {
                 return false;
             }
@@ -126,7 +126,7 @@ class CoinRingTest {
         for (int step = 0; step < 400; step++) {
             frame(10 + step * 0.1, 12, ALL);
         }
-        assertEquals(CoinRing.MAX_SPARKS, ring.sparkCount());
+        assertEquals(SparkTrail.MAX, ring.sparkCount());
     }
 
     @Test

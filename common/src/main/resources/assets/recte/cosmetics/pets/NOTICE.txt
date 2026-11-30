@@ -1,5 +1,22 @@
 Pets: asset credits
 
+Tung Tung Tung Sahur (sahur/mesh.bin, sahur/albedo.png)
+
+"Tung tung tung sahur - Brainrot italian", model and texture by Foorleague2City
+Creator: https://sketchfab.com/Foorleague2City
+Original: https://sketchfab.com/3d-models/tung-tung-tung-sahur-brainrot-italian-e73bef48b374447b8a282f06d69b00df
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Legal terms: https://creativecommons.org/licenses/by/4.0/legalcode
+
+Changes made by the developer of the reference client whose cosmetics Recte
+ports: UV-preserving simplification from 203,834 to 1,800 triangles, a fixed
+standing pose, a centered 0.6-block height with the face toward +Z, a 512x512
+albedo and soft lighting baked into the vertex colors; the normal and metallic
+maps were removed. Recte uses those files unchanged. The asset's CC BY 4.0
+terms are separate from Recte's code license.
+
+
 Crypto coins (bitcoin/mesh.bin and the albedo.png in bitcoin, solana,
 ethereum, litecoin and monero)
 
