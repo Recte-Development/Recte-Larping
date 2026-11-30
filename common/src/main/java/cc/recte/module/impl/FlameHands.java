@@ -87,15 +87,15 @@ public final class FlameHands extends Module {
     }
 
     /**
-     * Drops the flames when the world or player changed, the player moved more than 8 blocks since the last call,
-     * or the view is not first person. Versions call it every tick.
+     * Drops the flames when the world or player changed or the player moved more than 8 blocks since the last call.
+     * Versions call it once a frame before the hands are drawn; a hand that is not drawn for a moment loses its
+     * flames on its own.
      */
-    public void sync(Object world, Object player, double x, double y, double z, boolean firstPerson) {
+    public void sync(Object world, Object player, double x, double y, double z) {
         double dx = x - lastX;
         double dy = y - lastY;
         double dz = z - lastZ;
-        if (world != this.world || player != this.player || !firstPerson
-                || dx * dx + dy * dy + dz * dz > TELEPORT_DISTANCE_SQ) {
+        if (world != this.world || player != this.player || dx * dx + dy * dy + dz * dz > TELEPORT_DISTANCE_SQ) {
             clear();
         }
         this.world = world;
