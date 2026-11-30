@@ -34,6 +34,7 @@ public final class GuiRenderer extends GlRenderer {
     private final VanillaTexture statusIcons = new VanillaTexture(Minecraft.getMinecraft().getTextureManager(),
             GuiContainer.INVENTORY_BACKGROUND, 256, 256);
     private final FloatBuffer matrix = BufferUtils.createFloatBuffer(16);
+    private final FrameBlur blur = new FrameBlur();
     private ByteBuffer vertices = BufferUtils.createByteBuffer(1 << 20);
     private IntBuffer words = vertices.asIntBuffer();
     private int vertexCount;
@@ -47,6 +48,13 @@ public final class GuiRenderer extends GlRenderer {
 
     public void endFrame() {
         finishFrame();
+    }
+
+    @Override
+    protected int blurScreen(int[] box, int scaleFactor, float sigma, float[] mapping) {
+        Minecraft minecraft = Minecraft.getMinecraft();
+        return blur.blur(box[0], box[1], box[2], box[3], minecraft.displayWidth, minecraft.displayHeight, scaleFactor,
+                sigma, mapping);
     }
 
     /** The font renderer would draw alpha under 4 opaque, as it reads such colors as having no alpha at all. */
