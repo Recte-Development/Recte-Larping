@@ -32,10 +32,10 @@ public final class ClientEvents {
     @SubscribeEvent
     public void onGuiOpen(GuiOpenEvent event) {
         if (event.gui instanceof GuiMainMenu) {
-            event.gui = new ScreenHost(Recte.createMainMenu(), null, platform.renderer());
-            // What displayGuiScreen does for a title screen, which it no longer sees.
+            // displayGuiScreen resets F3 and the chat only for a GuiMainMenu, which the replacement no longer is.
             minecraft.gameSettings.showDebugInfo = false;
             minecraft.ingameGUI.getChatGUI().clearChatMessages();
+            event.gui = new ScreenHost(Recte.createMainMenu(), null, platform.renderer());
         }
     }
 
