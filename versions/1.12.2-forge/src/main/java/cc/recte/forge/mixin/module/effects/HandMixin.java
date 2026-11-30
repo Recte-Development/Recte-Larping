@@ -13,25 +13,25 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ItemRenderer.class)
 public abstract class HandMixin {
     @Inject(method = "renderItemInFirstPerson(F)V", at = @At("HEAD"))
-    private void recte$beginHands(float partialTicks, CallbackInfo ci) {
+    private void recte$effects$beginHands(float partialTicks, CallbackInfo ci) {
         HandTrails.begin(partialTicks);
     }
 
     @Inject(method = "renderItemInFirstPerson(F)V", at = @At("RETURN"))
-    private void recte$drawHandTrails(float partialTicks, CallbackInfo ci) {
+    private void recte$effects$drawHandTrails(float partialTicks, CallbackInfo ci) {
         HandTrails.end();
     }
 
     @Inject(method = "renderItemInFirstPerson(Lnet/minecraft/client/entity/AbstractClientPlayer;FFLnet/minecraft/util/EnumHand;FLnet/minecraft/item/ItemStack;F)V",
             at = @At("HEAD"))
-    private void recte$beginHand(AbstractClientPlayer player, float partialTicks, float pitch, EnumHand hand,
+    private void recte$effects$beginHand(AbstractClientPlayer player, float partialTicks, float pitch, EnumHand hand,
                                  float swingProgress, ItemStack stack, float equipProgress, CallbackInfo ci) {
         HandTrails.beginHand(hand, swingProgress);
     }
 
     @Inject(method = "renderItemInFirstPerson(Lnet/minecraft/client/entity/AbstractClientPlayer;FFLnet/minecraft/util/EnumHand;FLnet/minecraft/item/ItemStack;F)V",
             at = @At("RETURN"))
-    private void recte$endHand(AbstractClientPlayer player, float partialTicks, float pitch, EnumHand hand,
+    private void recte$effects$endHand(AbstractClientPlayer player, float partialTicks, float pitch, EnumHand hand,
                                float swingProgress, ItemStack stack, float equipProgress, CallbackInfo ci) {
         HandTrails.endHand();
     }

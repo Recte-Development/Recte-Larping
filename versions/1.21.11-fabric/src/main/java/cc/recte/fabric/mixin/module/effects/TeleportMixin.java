@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ClientPacketListener.class)
 public abstract class TeleportMixin {
     @Inject(method = "handleMovePlayer", at = @At("TAIL"))
-    private void recte$observeTeleport(ClientboundPlayerPositionPacket packet, CallbackInfo ci) {
+    private void recte$effects$observeTeleport(ClientboundPlayerPositionPacket packet, CallbackInfo ci) {
         FabricEffectWorld.INSTANCE.onTeleport();
     }
 }
