@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 public abstract class CrosshairMixin {
     @Redirect(method = "renderCrosshairs(II)V", require = 1, at = @At(value = "INVOKE", remap = true,
             target = "Lnet/minecraftforge/client/GuiIngameForge;drawTexturedModalRect(IIIIII)V"))
-    private void recte$reportCrosshair(GuiIngameForge gui, int x, int y, int u, int v, int width, int height) {
+    private void recte$overlay$reportCrosshair(GuiIngameForge gui, int x, int y, int u, int v, int width, int height) {
         // The crosshair glyph is 15 pixels wide in its 16-pixel cell, so its center is 7.5 in.
         int guiScale = new ScaledResolution(Minecraft.getMinecraft()).getScaleFactor();
         if (VanillaCrosshair.report(x + 7.5f, y + 7.5f, guiScale)) {
