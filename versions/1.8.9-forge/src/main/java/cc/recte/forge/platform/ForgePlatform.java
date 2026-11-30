@@ -22,6 +22,7 @@ import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Util;
 import net.minecraftforge.fml.common.Loader;
+import org.apache.logging.log4j.LogManager;
 import org.lwjgl.Sys;
 
 import java.io.IOException;
@@ -113,9 +114,6 @@ public final class ForgePlatform implements Platform {
     /** Explorer and Finder directly; other systems through LWJGL's URL handler, as vanilla's pack button does. */
     @Override
     public void openFolder(Path folder) {
-        if (!Files.isDirectory(folder)) {
-            throw new IllegalArgumentException("Cannot open " + folder + " in a file manager: it is not a folder");
-        }
         String path = folder.toAbsolutePath().toString();
         try {
             switch (Util.getOSType()) {
@@ -129,10 +127,11 @@ public final class ForgePlatform implements Platform {
                     break;
             }
         } catch (IOException e) {
-            throw new UncheckedIOException("Cannot open " + folder + " in a file manager", e);
+            LogManager.getLogger(Recte.NAME).error("Could not open {} in a file manager", folder, e);
+            return;
         }
         if (!Sys.openURL(folder.toUri().toString())) {
-            throw new IllegalStateException("No file manager opened " + folder);
+            LogManager.getLogger(Recte.NAME).error("No file manager opened {}", folder);
         }
     }
 

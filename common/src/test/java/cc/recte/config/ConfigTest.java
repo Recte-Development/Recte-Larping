@@ -266,6 +266,51 @@ class ConfigTest {
         assertEquals("Visuals", json(read(file())).getAsJsonObject("gui").get("tab").getAsString());
     }
 
+    @Test
+    void aProfileRestoresTheStateItWasTakenFrom() {
+        SampleModule module = new SampleModule("Sample");
+        Config config = load(module);
+        module.setEnabled(true);
+        module.keybind().set(Keys.RIGHT_SHIFT);
+        module.size.set(7.5);
+        module.style.set("Round");
+        config.gui().addProperty("tab", "Cosmetics");
+        JsonObject profile = config.profile();
+        assertFalse(profile.has("gui"));
+        assertEquals(1, profile.get("version").getAsInt());
+
+        module.setEnabled(false);
+        module.keybind().set(Keys.NONE);
+        module.size.set(2.0);
+        module.style.set("Flat");
+        config.applyProfile(profile);
+
+        assertTrue(module.isEnabled());
+        assertEquals(Keys.RIGHT_SHIFT, module.keybind().key());
+        assertEquals(7.5, module.size.get(), 0.0);
+        assertEquals("Round", module.style.get());
+    }
+
+    @Test
+    void aProfileLeavesWhatItOmitsAndKeepsModulesThisBuildDoesNotHave() throws IOException {
+        SampleModule listed = new SampleModule("Listed");
+        SampleModule omitted = new SampleModule("Omitted");
+        Config config = load(listed, omitted);
+        listed.flag.set(true);
+        omitted.size.set(3.0);
+
+        config.applyProfile(json("{\"version\": 1, \"modules\": {\"Listed\": {\"settings\": {\"Size\": 4}},"
+                + " \"Ghost\": {\"enabled\": true}}}"));
+
+        assertEquals(4.0, listed.size.get(), 0.0);
+        assertTrue(listed.flag.isOn());
+        assertEquals(3.0, omitted.size.get(), 0.0);
+        now.addAndGet(1000);
+        config.onTick();
+        JsonObject ghost = json(read(file())).getAsJsonObject("modules").getAsJsonObject("Ghost");
+        assertTrue(ghost.get("enabled").getAsBoolean());
+    }
+
     private Config load(Module... modules) {
         ModuleManager manager = new ModuleManager();
         for (Module module : modules) {

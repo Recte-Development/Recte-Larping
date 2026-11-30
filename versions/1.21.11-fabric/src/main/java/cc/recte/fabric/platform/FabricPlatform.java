@@ -23,9 +23,10 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
-import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Util;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.item.ItemStack;
@@ -129,9 +130,11 @@ public final class FabricPlatform implements Platform {
                 .orElse(null);
     }
 
-    private static void playSound(String event, float volume, float pitch) {
-        SoundEvent sound = SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(Recte.MOD_ID, event));
-        // forUI takes the pitch first.
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
+    /** As vanilla's SimpleSoundInstance.forUI, with the channel's sound source. */
+    private static void playSound(String event, Sounds.Channel channel, float volume, float pitch) {
+        SoundSource source = channel == Sounds.Channel.PLAYERS ? SoundSource.PLAYERS : SoundSource.UI;
+        Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(
+                Identifier.fromNamespaceAndPath(Recte.MOD_ID, event), source, volume, pitch,
+                SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true));
     }
 }
