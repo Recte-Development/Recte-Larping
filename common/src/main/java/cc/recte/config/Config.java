@@ -4,12 +4,14 @@ import cc.recte.Recte;
 import cc.recte.module.Module;
 import cc.recte.module.ModuleManager;
 import cc.recte.platform.Keys;
+import cc.recte.setting.ActionSetting;
 import cc.recte.setting.BooleanSetting;
 import cc.recte.setting.ColorSetting;
 import cc.recte.setting.KeySetting;
 import cc.recte.setting.ModeSetting;
 import cc.recte.setting.NumberSetting;
 import cc.recte.setting.Setting;
+import cc.recte.setting.TextSetting;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
@@ -172,6 +174,8 @@ public final class Config {
             ((BooleanSetting) setting).set(value.getAsBoolean());
         } else if (setting instanceof NumberSetting && value.isNumber()) {
             ((NumberSetting) setting).set(value.getAsDouble());
+        } else if (setting instanceof TextSetting && value.isString()) {
+            ((TextSetting) setting).set(value.getAsString());
         } else if (setting instanceof ModeSetting && value.isString()) {
             ((ModeSetting) setting).set(value.getAsString());
         } else if (setting instanceof ColorSetting && value.isString() && COLOR.matcher(value.getAsString()).matches()) {
@@ -218,7 +222,9 @@ public final class Config {
                 settings.add(entry.getKey(), entry.getValue());
             }
             for (Setting<?> setting : module.settings()) {
-                settings.add(setting.name(), encode(setting));
+                if (!(setting instanceof ActionSetting)) {
+                    settings.add(setting.name(), encode(setting));
+                }
             }
             JsonObject saved = new JsonObject();
             saved.addProperty("enabled", module.isEnabled());
@@ -242,6 +248,9 @@ public final class Config {
         }
         if (setting instanceof ModeSetting) {
             return new JsonPrimitive(((ModeSetting) setting).get());
+        }
+        if (setting instanceof TextSetting) {
+            return new JsonPrimitive(((TextSetting) setting).get());
         }
         if (setting instanceof ColorSetting) {
             return new JsonPrimitive(String.format(Locale.ROOT, "#%08X", ((ColorSetting) setting).argb()));

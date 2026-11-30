@@ -4,11 +4,13 @@ import cc.recte.module.Category;
 import cc.recte.module.Module;
 import cc.recte.module.ModuleManager;
 import cc.recte.platform.Keys;
+import cc.recte.setting.ActionSetting;
 import cc.recte.setting.BooleanSetting;
 import cc.recte.setting.ColorSetting;
 import cc.recte.setting.KeySetting;
 import cc.recte.setting.ModeSetting;
 import cc.recte.setting.NumberSetting;
+import cc.recte.setting.TextSetting;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
@@ -307,6 +309,32 @@ class ConfigTest {
 
     private static JsonObject json(String text) {
         return new JsonParser().parse(text).getAsJsonObject();
+    }
+
+    @Test
+    void savesTextSettingsAndLeavesActionButtonsOut() throws IOException {
+        NotesModule notes = new NotesModule();
+        Config config = load(notes);
+        notes.label.set("base camp");
+        config.save();
+
+        JsonObject settings = new JsonParser().parse(read(file())).getAsJsonObject().getAsJsonObject("modules")
+                .getAsJsonObject("Notes").getAsJsonObject("settings");
+        assertEquals("base camp", settings.get("Label").getAsString());
+        assertFalse(settings.has("Refresh"));
+
+        NotesModule reloaded = new NotesModule();
+        load(reloaded);
+        assertEquals("base camp", reloaded.label.get());
+    }
+
+    private static final class NotesModule extends Module {
+        final TextSetting label = add(new TextSetting("Label", "", "", 32));
+        final ActionSetting refresh = add(new ActionSetting("Refresh", "", () -> { }));
+
+        NotesModule() {
+            super("Notes", "", Category.VISUALS);
+        }
     }
 
     private static final class SampleModule extends Module {
