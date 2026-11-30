@@ -232,7 +232,7 @@ public final class IslandPill {
         if (current.kind == Kind.IDLE) {
             double pulse = 0.5 + 0.5 * Math.sin(nanos / 9e8);
             canvas.circle(left + pillWidth / 2f, top + pillHeight / 2f, 2.2f,
-                    Colors.multiplyAlpha(Theme.ACCENT, 0.55 + 0.35 * pulse));
+                    Colors.multiplyAlpha(Theme.accent(), 0.55 + 0.35 * pulse));
         } else {
             line(canvas, current, left, top, pillWidth, pillHeight, logo, nanos, scrolled, reveal, style);
         }
@@ -313,7 +313,7 @@ public final class IslandPill {
 
     private static void bars(Canvas canvas, float x, float middle, boolean playing, long nanos) {
         double seconds = nanos / 1e9;
-        int color = Colors.multiplyAlpha(Theme.ACCENT, 0.95);
+        int color = Colors.multiplyAlpha(Theme.accent(), 0.95);
         for (int i = 0; i < 4; i++) {
             float barHeight = playing
                     ? (float) (3 + 5 * Math.abs(Math.sin(seconds * (2.6 + i * 1.1) + i * 1.7)))

@@ -146,7 +146,7 @@ public final class WorldLyrics extends Module {
         List<LyricTrail.Frame> shown = trail.frames(frame, size.get(), tilt, seconds, text::width);
         WorldText.Motion kind = motion.is("Pop") ? WorldText.Motion.POP
                 : motion.is("Wave") ? WorldText.Motion.WAVE : WorldText.Motion.FADE;
-        TextMesh mesh = text.layout(shown, frame, kind, color.argb(), gradient.isOn() ? Theme.ACCENT : 0,
+        TextMesh mesh = text.layout(shown, frame, kind, color.argb(), gradient.isOn() ? Theme.accent() : 0,
                 words ? WORD_REVEAL_SECONDS : LINE_REVEAL_SECONDS, animationSeconds, glow.isOn(), throughWalls.isOn());
         return mesh.isEmpty() ? null : mesh;
     }
