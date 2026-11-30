@@ -1,21 +1,32 @@
 package cc.recte.fabric.mixin.module.player;
 
+import cc.recte.module.impl.ViewModel;
+import cc.recte.module.impl.player.ChatHandEditor;
 import cc.recte.module.impl.player.FirstPersonHands;
+import cc.recte.module.impl.player.HandBounds;
 import cc.recte.module.impl.player.Transform;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwingAnimationType;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -26,6 +37,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ItemInHandRendererMixin {
     @Unique
     private final Matrix4f recte$player$matrix = new Matrix4f();
+    @Unique
+    private final Matrix4f recte$player$toView = new Matrix4f();
+    @Unique
+    private final Vector3f recte$player$point = new Vector3f();
 
     @Inject(method = "renderArmWithItem", at = @At(value = "INVOKE",
             target = "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V", shift = At.Shift.AFTER))
@@ -107,7 +122,47 @@ public abstract class ItemInHandRendererMixin {
         poseStack.pushPose();
         recte$player$multiply(poseStack, pose);
         original.call(renderer, poseStack, collector, light, skin, sleeve);
+        ChatHandEditor editor = ViewModel.chatEditor();
+        if (editor != null) {
+            recte$player$trackArm(editor.bounds(), renderer.getModel(), poseStack, leftArm);
+        }
         poseStack.popPose();
+    }
+
+    @WrapOperation(method = "renderItem", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/renderer/item/ItemStackRenderState;submit(Lcom/mojang/blaze3d/vertex/PoseStack;"
+                    + "Lnet/minecraft/client/renderer/SubmitNodeCollector;III)V"))
+    private void recte$player$trackItem(ItemStackRenderState item, PoseStack poseStack, SubmitNodeCollector collector,
+                                        int light, int overlay, int outline, Operation<Void> original,
+                                        @Local(argsOnly = true) LivingEntity entity,
+                                        @Local(argsOnly = true) ItemDisplayContext context) {
+        original.call(item, poseStack, collector, light, overlay, outline);
+        ChatHandEditor editor = ViewModel.chatEditor();
+        if (editor == null || !context.firstPerson() || entity != Minecraft.getInstance().player) {
+            return;
+        }
+        HandBounds bounds = editor.bounds();
+        boolean leftArm = context.leftHand();
+        boolean offhand = leftArm != (entity.getMainArm() == HumanoidArm.LEFT);
+        Matrix4f toView = recte$player$toView.set(RenderSystem.getModelViewStack()).mul(poseStack.last().pose());
+        Vector3f view = recte$player$point;
+        item.visitExtents(point -> {
+            toView.transformPosition(point, view);
+            bounds.add(offhand, leftArm, view.x, view.y, view.z);
+        });
+    }
+
+    /** The arm of an empty main hand, or of the hand holding a map on its own. */
+    @Unique
+    private void recte$player$trackArm(HandBounds bounds, PlayerModel model, PoseStack poseStack, boolean leftArm) {
+        ModelPart arm = leftArm ? model.leftArm : model.rightArm;
+        boolean offhand = leftArm != (Minecraft.getInstance().player.getMainArm() == HumanoidArm.LEFT);
+        Matrix4f toView = recte$player$toView.set(RenderSystem.getModelViewStack());
+        Vector3f view = recte$player$point;
+        arm.getExtentsForGui(poseStack, point -> {
+            toView.transformPosition(point, view);
+            bounds.add(offhand, leftArm, view.x, view.y, view.z);
+        });
     }
 
     @Unique
