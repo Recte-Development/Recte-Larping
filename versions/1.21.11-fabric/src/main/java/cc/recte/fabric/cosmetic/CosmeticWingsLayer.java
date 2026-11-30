@@ -93,8 +93,9 @@ public final class CosmeticWingsLayer extends RenderLayer<AvatarRenderState, Pla
             dragonParts = new DragonParts(EnderDragonModel.createBodyLayer().bakeRoot().getChild("body"));
         }
         DragonParts parts = dragonParts;
+        // Both faces, as vanilla draws the dragon: the wing skins are flat, and the left wing is a mirrored copy.
         RenderType type = Argb.alpha(color) == 255
-                ? RenderTypes.entityCutout(DRAGON_TEXTURE) : RenderTypes.entityTranslucent(DRAGON_TEXTURE);
+                ? RenderTypes.entityCutoutNoCull(DRAGON_TEXTURE) : RenderTypes.entityTranslucent(DRAGON_TEXTURE);
         for (int side = -1; side <= 1; side += 2) {
             boolean left = side > 0;
             poseStack.pushPose();
