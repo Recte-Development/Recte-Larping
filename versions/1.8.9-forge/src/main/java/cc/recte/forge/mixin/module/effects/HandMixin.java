@@ -10,12 +10,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ItemRenderer.class)
 public abstract class HandMixin {
     @Inject(method = "renderItemInFirstPerson", at = @At("HEAD"))
-    private void recte$beginHand(float partialTicks, CallbackInfo ci) {
+    private void recte$effects$beginHand(float partialTicks, CallbackInfo ci) {
         HandTrails.begin(partialTicks);
     }
 
     @Inject(method = "renderItemInFirstPerson", at = @At("RETURN"))
-    private void recte$drawHandTrails(float partialTicks, CallbackInfo ci) {
+    private void recte$effects$drawHandTrails(float partialTicks, CallbackInfo ci) {
         HandTrails.end();
     }
 }

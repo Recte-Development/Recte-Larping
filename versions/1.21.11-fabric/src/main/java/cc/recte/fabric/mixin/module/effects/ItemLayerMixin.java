@@ -23,7 +23,7 @@ public abstract class ItemLayerMixin {
     /** The layer's display transform is applied here, just before its quads are submitted. */
     @Inject(method = "submit", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitItem(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/world/item/ItemDisplayContext;III[ILjava/util/List;Lnet/minecraft/client/renderer/rendertype/RenderType;Lnet/minecraft/client/renderer/item/ItemStackRenderState$FoilType;)V"))
-    private void recte$captureBlade(PoseStack poseStack, SubmitNodeCollector collector, int light, int overlay,
+    private void recte$effects$captureBlade(PoseStack poseStack, SubmitNodeCollector collector, int light, int overlay,
                                     int outline, CallbackInfo ci) {
         HandTrails.capture(poseStack.last().pose(), quads);
     }
