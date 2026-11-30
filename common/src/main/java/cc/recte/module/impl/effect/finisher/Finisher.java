@@ -142,10 +142,15 @@ public abstract class Finisher {
      * falling as they fly, each a short beam with a star at its head.
      */
     final void burst(Paint p, float tau, double x, double y, double z, int count, float speed) {
+        burst(p, tau, x, y, z, count, speed, 1f);
+    }
+
+    /** As {@link #burst(Paint, float, double, double, double, int, float)}, at {@code strength} times the opacity. */
+    final void burst(Paint p, float tau, double x, double y, double z, int count, float speed, float strength) {
         if (tau < 0f || tau > 1.2f) {
             return;
         }
-        float alpha = window(tau, 0f, 1.2f) * p.fade;
+        float alpha = window(tau, 0f, 1.2f) * p.fade * strength;
         for (int i = 0; i < count; i++) {
             float theta = TWO_PI * random(i + 400);
             float dx = speed * (float) Math.cos(theta);
@@ -156,6 +161,21 @@ public abstract class Finisher {
             double pz = z + dz * tau;
             p.beam(px - 0.06f * dx, py - 0.06f * dy, pz - 0.06f * dz, px, py, pz, 0.022f, 0.022f, alpha, alpha);
             p.spark(px, py, pz, 0.027f, theta, Colors.scaleAlpha(secondary, alpha));
+        }
+    }
+
+    /**
+     * The body tipping forward about its feet onto its face, {@code fall} 0 standing to 1 flat with the parts resting
+     * on the ground, then burning away by {@code dissolve}.
+     */
+    final void fallForward(Paint p, float fall, float alpha, float dissolve) {
+        float angle = fall * HALF_PI;
+        for (BodyPart part : BodyPart.values()) {
+            int i = part.ordinal();
+            double ahead = restY[i] * Math.sin(angle);
+            part(p, part, originX + restX[i] - ahead * Math.sin(yaw),
+                    originY + restY[i] * Math.cos(angle) + 0.27 * fall, originZ + restZ[i] + ahead * Math.cos(yaw),
+                    -angle, 0f, 0f, 1f, alpha, dissolve);
         }
     }
 

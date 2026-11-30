@@ -16,6 +16,7 @@ import cc.recte.module.impl.effect.finisher.Singularity;
 import cc.recte.module.impl.effect.finisher.SoulPyre;
 import cc.recte.module.impl.effect.finisher.StarOfDavid;
 import cc.recte.module.impl.effect.finisher.TungTung;
+import cc.recte.module.impl.effect.finisher.TungTungFloss;
 import cc.recte.setting.BooleanSetting;
 import cc.recte.setting.ColorSetting;
 import cc.recte.setting.ModeSetting;
@@ -33,7 +34,7 @@ import java.util.Map;
  */
 public final class KillFx extends EffectModule {
     private static final String[] STYLES = {"Execution", "Singularity", "Soul Pyre", "Star of David", "Tung Tung",
-            "Sakura", "Shatter"};
+            "Tung Tung Floss", "Sakura", "Shatter"};
     private static final float CLAIM_SECONDS = 3f;
     private static final float CONFIRMED_SECONDS = 12f;
     private static final int MAX_TRACKED = 64;
@@ -41,7 +42,8 @@ public final class KillFx extends EffectModule {
     private static final int MAX_KEPT = 8;
 
     private final ModeSetting style = add(new ModeSetting("Style", "Choose a finisher or vary each kill", "Random",
-            "Random", "Execution", "Singularity", "Soul Pyre", "Star of David", "Tung Tung", "Sakura", "Shatter"));
+            "Random", "Execution", "Singularity", "Soul Pyre", "Star of David", "Tung Tung", "Tung Tung Floss",
+            "Sakura", "Shatter"));
     private final ModeSetting colors = add(new ModeSetting("Colors", "Authored palettes, your theme or custom colors",
             "Style", "Style", "Theme", "Custom"));
     private final ColorSetting primaryColor = add(new ColorSetting("Primary Color", "Main energy color", 0xFF65DCFF));
@@ -85,6 +87,9 @@ public final class KillFx extends EffectModule {
             return "Lifts the body and turns its six skinned parts into two interlocking triangles facing your view.";
         } else if (name.equals("Tung Tung")) {
             return "Summons a towering Tung Tung Sahur, who raises his wooden bat and slams the victim to the ground.";
+        } else if (name.equals("Tung Tung Floss")) {
+            return "Sahur crouches, jumps onto the fallen player and dances the Floss with swinging arms and "
+                    + "counter-swaying hips.";
         } else if (name.equals("Sakura")) {
             return "A petal shockwave drops the victim, the body blooms into a swirling sphere under a pillar of "
                     + "light, then bursts and settles into a glowing yin-yang seal.";
@@ -233,6 +238,10 @@ public final class KillFx extends EffectModule {
         if (name.equals("Tung Tung")) {
             return new TungTung(victimId, avatar, seed, own ? TungTung.PRIMARY : primary,
                     own ? TungTung.SECONDARY : secondary);
+        }
+        if (name.equals("Tung Tung Floss")) {
+            return new TungTungFloss(victimId, avatar, seed, own ? TungTungFloss.PRIMARY : primary,
+                    own ? TungTungFloss.SECONDARY : secondary);
         }
         if (name.equals("Sakura")) {
             return new Sakura(victimId, avatar, seed, own ? Sakura.PRIMARY : primary, own ? Sakura.SECONDARY : secondary);

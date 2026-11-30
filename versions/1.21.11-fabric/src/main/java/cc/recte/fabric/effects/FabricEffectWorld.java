@@ -226,6 +226,8 @@ public final class FabricEffectWorld implements EffectWorld {
             case GLASS_BREAK -> SoundEvents.GLASS_BREAK;
             case IRON_GOLEM_ATTACK -> SoundEvents.IRON_GOLEM_ATTACK;
             case ANVIL_LAND -> SoundEvents.ANVIL_LAND;
+            case ATTACK_SWEEP -> SoundEvents.PLAYER_ATTACK_SWEEP;
+            case BIG_FALL -> SoundEvents.PLAYER_BIG_FALL;
         };
         level.playLocalSound(x, y, z, event, SoundSource.PLAYERS, volume, pitch, false);
     }

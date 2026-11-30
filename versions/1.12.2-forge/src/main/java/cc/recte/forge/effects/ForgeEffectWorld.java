@@ -263,6 +263,12 @@ public final class ForgeEffectWorld implements EffectWorld {
             case ANVIL_LAND:
                 name = SoundEvents.BLOCK_ANVIL_LAND;
                 break;
+            case ATTACK_SWEEP:
+                name = SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP;
+                break;
+            case BIG_FALL:
+                name = SoundEvents.ENTITY_PLAYER_BIG_FALL;
+                break;
             default:
                 name = SoundEvents.BLOCK_GLASS_BREAK;
                 break;

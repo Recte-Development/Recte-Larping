@@ -15,5 +15,7 @@ public enum EffectSound {
     FREEZE_HURT,
     GLASS_BREAK,
     IRON_GOLEM_ATTACK,
-    ANVIL_LAND
+    ANVIL_LAND,
+    ATTACK_SWEEP,
+    BIG_FALL
 }

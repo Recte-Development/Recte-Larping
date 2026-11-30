@@ -1,7 +1,6 @@
 package cc.recte.module.impl.effect.finisher;
 
 import cc.recte.module.impl.effect.Avatar;
-import cc.recte.module.impl.effect.BodyPart;
 import cc.recte.module.impl.effect.Colors;
 import cc.recte.module.impl.effect.EffectSound;
 import cc.recte.module.impl.effect.Mesh;
@@ -104,7 +103,7 @@ public final class TungTung extends Finisher {
 
     @Override
     void paint(Paint p, float t) {
-        drawVictim(p, t);
+        fallForward(p, smooth((t - STRIKE) / 0.28f), smooth((3.65f - t) / 0.9f), smooth((t - 2.6f) / 1.05f));
         if (model != null) {
             drawSahur(p, t);
             drawSwing(p, t);
@@ -118,21 +117,6 @@ public final class TungTung extends Finisher {
         p.ring(originX, originY + 0.045, originZ, 0.12f + 2.35f * Math.max(0f, tau), 0.018f,
                 Colors.scaleAlpha(secondary, 0.7f * impact));
         burst(p, tau, originX, headY, originZ, 40, 1.7f);
-    }
-
-    /** The victim stands until the bat lands, then falls flat on their face and burns away. */
-    private void drawVictim(Paint p, float t) {
-        float fall = smooth((t - STRIKE) / 0.28f);
-        float angle = fall * HALF_PI;
-        float alpha = smooth((3.65f - t) / 0.9f);
-        float dissolve = smooth((t - 2.6f) / 1.05f);
-        for (BodyPart part : BodyPart.values()) {
-            int i = part.ordinal();
-            double ahead = restY[i] * Math.sin(angle);
-            part(p, part, originX + restX[i] - ahead * Math.sin(yaw),
-                    originY + restY[i] * Math.cos(angle) + 0.27 * fall, originZ + restZ[i] + ahead * Math.cos(yaw),
-                    -angle, 0f, 0f, 1f, alpha, dissolve);
-        }
     }
 
     private void drawSahur(Paint p, float t) {

@@ -258,6 +258,12 @@ public final class ForgeEffectWorld implements EffectWorld {
             case ANVIL_LAND:
                 name = "random.anvil_land";
                 break;
+            case ATTACK_SWEEP:
+                name = "random.bow";
+                break;
+            case BIG_FALL:
+                name = "game.player.hurt.fall.big";
+                break;
             default:
                 name = "dig.glass";
                 break;
