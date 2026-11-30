@@ -6,6 +6,7 @@
   "compatibilityLevel": "JAVA_8",
   "client": [
     "MinecraftMixin",
+    "module.world.FogPassMixin",
     "module.world.NoBlockRotationFallingBlockMixin",
     "module.world.NoBlockRotationOverlaySeedMixin",
     "module.world.NoBlockRotationRebuildMixin",

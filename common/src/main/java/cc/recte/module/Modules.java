@@ -1,5 +1,6 @@
 package cc.recte.module;
 
+import cc.recte.module.impl.Fog;
 import cc.recte.module.impl.NoBlockRotation;
 
 /** Every module, in click GUI order. */
@@ -9,5 +10,6 @@ public final class Modules {
 
     public static void registerAll(ModuleManager manager) {
         manager.register(new NoBlockRotation());
+        manager.register(new Fog());
     }
 }
