@@ -196,7 +196,7 @@ final class Inspector {
         float rowY = enableRowY();
         canvas.text(FontRole.UI_HELP, module.isEnabled() ? "Enabled" : "Disabled", left + 12f,
                 rowY + (16f - canvas.lineHeight(FontRole.UI_HELP)) / 2f,
-                Colors.lerp(Theme.TEXT_SECONDARY, Theme.ACCENT, on));
+                Colors.lerp(Theme.TEXT_SECONDARY, Theme.accent(), on));
         Toggle.paintSwitch(canvas, right - 12f - 28f, rowY + (16f - Toggle.SWITCH_HEIGHT) / 2f, on);
     }
 

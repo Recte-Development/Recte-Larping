@@ -45,7 +45,7 @@ public final class Button extends Widget {
         float radius = Math.min(8f, height / 2f);
         Shapes.field(canvas, x, y, width, height, 0.35 * hovered);
         if (kind == Kind.ACCENT) {
-            canvas.roundedRect(x, y, width, height, radius, Colors.withAlpha(Theme.ACCENT, 0.12 + 0.08 * hovered));
+            canvas.roundedRect(x, y, width, height, radius, Colors.withAlpha(Theme.accent(), 0.12 + 0.08 * hovered));
         }
         if (pressed > 0.001) {
             canvas.roundedRect(x, y, width, height, radius, Colors.withAlpha(Theme.TEXT, 0.07 * pressed));

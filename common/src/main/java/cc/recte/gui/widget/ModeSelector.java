@@ -78,7 +78,7 @@ public final class ModeSelector extends SettingWidget<ModeSetting> {
             boolean selected = setting.is(options.get(i));
             if (hovered) {
                 canvas.roundedRect(popupX + 2f, itemY + 1f, popupWidth - 4f, ITEM_HEIGHT - 2f, Theme.RADIUS_CONTROL,
-                        Colors.withAlpha(Theme.ACCENT, selected ? 0.26 : 0.2));
+                        Colors.withAlpha(Theme.accent(), selected ? 0.26 : 0.2));
             } else if (selected) {
                 canvas.roundedRect(popupX + 2f, itemY + 1f, popupWidth - 4f, ITEM_HEIGHT - 2f, Theme.RADIUS_CONTROL,
                         Colors.withAlpha(Theme.TEXT, 0.08));

@@ -32,7 +32,9 @@ public final class Theme {
     /** The reference's default opacity, at which the window glass is {@link #WINDOW_BASE}. */
     private static final double DEFAULT_OPACITY = 0.67;
 
-    public static int ACCENT = 0xFFEAEAEA;
+    /** The reference's default accent; {@link #accent} is the one the user chose. */
+    public static final int ACCENT = 0xFFEAEAEA;
+    private static int accent = ACCENT;
     public static int ACCENT_SECONDARY = 0xFFA0A0A0;
     /** 0.4 for a grey accent up to 1 for a fully saturated one; scales the window's accent rim, wash and glow. */
     public static double ACCENT_SATURATION = 0.4;
@@ -100,11 +102,11 @@ public final class Theme {
     /** Sets everything the interface preferences change; {@code nowMillis} drives the animated gradient. */
     public static void apply(InterfacePreferences preferences, long nowMillis) {
         millis = nowMillis;
-        ACCENT = preferences.primary.argb();
+        accent = preferences.primary.argb();
         ACCENT_SECONDARY = preferences.secondary.argb();
         accentGradient = preferences.gradient.isOn();
-        ACCENT_SATURATION = 0.4 + 0.6 * Colors.toHsb(ACCENT)[1];
-        PANEL_RIM_TOP = Colors.lerp(RIM_TOP, Colors.withAlpha(ACCENT, 0.5), 0.65 * ACCENT_SATURATION);
+        ACCENT_SATURATION = 0.4 + 0.6 * Colors.toHsb(accent)[1];
+        PANEL_RIM_TOP = Colors.lerp(RIM_TOP, Colors.withAlpha(accent, 0.5), 0.65 * ACCENT_SATURATION);
         CARD = tint(CARD_BASE, 0.11);
         CARD_HOVER = tint(CARD_HOVER_BASE, 0.11);
         RAISED = tint(RAISED_BASE, 0.2);
@@ -135,9 +137,9 @@ public final class Theme {
      * its palette toward the accent; a grey accent changes nothing.
      */
     private static int tint(int base, double strength) {
-        int red = (ACCENT >> 16) & 0xFF;
-        int green = (ACCENT >> 8) & 0xFF;
-        int blue = ACCENT & 0xFF;
+        int red = (accent >> 16) & 0xFF;
+        int green = (accent >> 8) & 0xFF;
+        int blue = accent & 0xFF;
         double luma = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
         int tinted = base & 0xFF000000;
         tinted |= shift((base >> 16) & 0xFF, red - luma, strength) << 16;
@@ -149,11 +151,16 @@ public final class Theme {
         return (int) Math.max(0, Math.min(255, channel + offset * strength));
     }
 
+    /** The user's accent from the interface preferences, or {@link #ACCENT} until they are applied. */
+    public static int accent() {
+        return accent;
+    }
+
     /** The accent at a horizontal position: with the animated gradient on, it drifts between the two accents. */
     public static int accentAt(float x) {
         if (!accentGradient) {
-            return ACCENT;
+            return accent;
         }
-        return Colors.lerp(ACCENT, ACCENT_SECONDARY, 0.5 + 0.5 * Math.sin(millis / 800.0 + 0.008 * x));
+        return Colors.lerp(accent, ACCENT_SECONDARY, 0.5 + 0.5 * Math.sin(millis / 800.0 + 0.008 * x));
     }
 }

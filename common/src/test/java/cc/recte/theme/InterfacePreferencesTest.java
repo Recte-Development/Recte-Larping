@@ -94,12 +94,12 @@ class InterfacePreferencesTest {
     void theAnimatedGradientDriftsBetweenTheAccentsAcrossTheScreen() {
         InterfacePreferences preferences = new InterfacePreferences(config(null));
         Theme.apply(preferences, 0L);
-        assertEquals(Theme.ACCENT, Theme.accentAt(0f));
+        assertEquals(Theme.accent(), Theme.accentAt(0f));
 
         preferences.gradient.set(true);
         Theme.apply(preferences, 0L);
 
-        assertEquals(Colors.lerp(Theme.ACCENT, Theme.ACCENT_SECONDARY, 0.5), Theme.accentAt(0f));
+        assertEquals(Colors.lerp(Theme.accent(), Theme.ACCENT_SECONDARY, 0.5), Theme.accentAt(0f));
         assertNotEquals(Theme.accentAt(0f), Theme.accentAt(100f));
     }
 

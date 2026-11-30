@@ -136,7 +136,7 @@ public final class TextField extends Widget {
                 float from = canvas.width(FONT, text.substring(0, Math.min(anchor, caret)));
                 float to = canvas.width(FONT, text.substring(0, Math.max(anchor, caret)));
                 canvas.rect(textX + from, textY, to - from, canvas.lineHeight(FONT),
-                        Colors.withAlpha(Theme.ACCENT, 0.3));
+                        Colors.withAlpha(Theme.accent(), 0.3));
             }
             canvas.text(FONT, text, textX, textY, Theme.TEXT);
         }

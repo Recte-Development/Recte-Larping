@@ -131,9 +131,9 @@ public final class Shapes {
     /** The glass control well behind text fields and value boxes; {@code focus} 0..1 lights its rim and glow. */
     public static void field(Canvas canvas, float x, float y, float width, float height, double focus) {
         float radius = Math.min(8f, height / 2f) * Theme.rounding;
-        int rimAccent = Colors.withAlpha(Theme.ACCENT, 0.9);
+        int rimAccent = Colors.withAlpha(Theme.accent(), 0.9);
         if (focus > 0.001) {
-            int glow = Colors.withAlpha(Theme.ACCENT, 0.24 * focus);
+            int glow = Colors.withAlpha(Theme.accent(), 0.24 * focus);
             glow(canvas, x, y, width, height, radius, 7f, glow, glow);
         }
         canvas.roundedRect(x, y, width, height, radius, Colors.withAlpha(Theme.TEXT, 0.055 + 0.03 * focus));

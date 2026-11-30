@@ -388,7 +388,7 @@ public final class ClickGuiScreen extends UiScreen {
         if (Theme.accentGlow) {
             // The reference's breathing halo: its alpha swings by 0.05 at 1.6 radians a second.
             double breathing = 0.5 + 0.5 * Math.sin(1.6 * System.nanoTime() / 1e9);
-            int glow = Colors.withAlpha(Theme.ACCENT, (0.12 + 0.05 * breathing) * Theme.ACCENT_SATURATION);
+            int glow = Colors.withAlpha(Theme.accent(), (0.12 + 0.05 * breathing) * Theme.ACCENT_SATURATION);
             Shapes.glow(canvas, layout.left, layout.top, layout.width, layout.height, Theme.RADIUS_WINDOW, 14f, glow,
                     glow);
         }
@@ -431,7 +431,7 @@ public final class ClickGuiScreen extends UiScreen {
             canvas.rect(0f, 0f, width, height, Colors.multiplyAlpha(dim, open));
             return;
         }
-        int bottom = Colors.lerp(dim, Colors.withAlpha(Theme.ACCENT, 0.5), 0.35);
+        int bottom = Colors.lerp(dim, Colors.withAlpha(Theme.accent(), 0.5), 0.35);
         canvas.verticalGradient(0f, 0f, width, height, Colors.multiplyAlpha(dim, open),
                 Colors.multiplyAlpha(bottom, open));
     }

@@ -160,7 +160,7 @@ final class ModuleCard extends Widget {
         canvas.texture(star, iconX, iconY, STAR_ICON, STAR_ICON,
                 Colors.lerp(Theme.TEXT_SECONDARY, Theme.TEXT, 0.5 * hovered));
         if (filled > 0.001) {
-            canvas.texture(starFilled, iconX, iconY, STAR_ICON, STAR_ICON, Colors.multiplyAlpha(Theme.ACCENT, filled));
+            canvas.texture(starFilled, iconX, iconY, STAR_ICON, STAR_ICON, Colors.multiplyAlpha(Theme.accent(), filled));
         }
     }
 
