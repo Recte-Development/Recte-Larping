@@ -151,6 +151,11 @@ public final class RecordingRenderer implements Renderer {
     }
 
     @Override
+    public void rotate(float radians) {
+        throw new UnsupportedOperationException("The overlay draws without rotation");
+    }
+
+    @Override
     public void popTransform() {
         scale = savedScales.pop();
     }

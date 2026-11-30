@@ -166,6 +166,10 @@ class ClickGuiScreenTest {
         }
 
         @Override
+        public void rotate(float radians) {
+        }
+
+        @Override
         public void popTransform() {
         }
     };
@@ -255,7 +259,22 @@ class ClickGuiScreenTest {
 
             @Override
             public Textures textures() {
-                return path -> logo;
+                return new Textures() {
+                    @Override
+                    public Texture get(String path) {
+                        return logo;
+                    }
+
+                    @Override
+                    public Texture create(int width, int height, int[] argb) {
+                        throw new AssertionError("The click GUI creates no textures");
+                    }
+
+                    @Override
+                    public void release(Texture texture) {
+                        throw new AssertionError("The click GUI creates no textures");
+                    }
+                };
             }
 
             @Override
