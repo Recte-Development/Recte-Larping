@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(EntityLivingBase.class)
 public abstract class JumpMixin {
     @Inject(method = "jump", at = @At("RETURN"))
-    private void recte$observeJump(CallbackInfo ci) {
+    private void recte$effects$observeJump(CallbackInfo ci) {
         if ((Object) this == Minecraft.getMinecraft().player) {
             ForgeEffectWorld.INSTANCE.onJump();
         }
