@@ -132,6 +132,16 @@ class KillFxTest {
     }
 
     @Test
+    void statusDescribesTheChosenStyle() {
+        assertEquals("Varies between all finishers without repeating the last animation.", killFx.status());
+
+        TestWorld.<ModeSetting>setting(killFx, "Style").set("Star of David");
+
+        assertEquals("Lifts the body and turns its six skinned parts into two interlocking triangles facing your view.",
+                killFx.status());
+    }
+
+    @Test
     void openingSoundMatchesTheStyle() {
         TestWorld.<ModeSetting>setting(killFx, "Style").set("Soul Pyre");
         tick(new CombatEvent(CombatEvent.Kind.HURT_BY_PLAYER, VICTIM));

@@ -72,6 +72,27 @@ public final class KillFx extends EffectModule {
     }
 
     @Override
+    public String status() {
+        String name = style.get();
+        if (name.equals("Execution")) {
+            return "Lifts the victim into a double helix, slices the body and drops the skinned pieces onto terrain.";
+        } else if (name.equals("Singularity")) {
+            return "Twists the body into a collapsing star vortex, then releases a sharp ring of light.";
+        } else if (name.equals("Soul Pyre")) {
+            return "Burns the skin away in glowing fragments while spiralling soul embers rise from the body.";
+        } else if (name.equals("Star of David")) {
+            return "Lifts the body and turns its six skinned parts into two interlocking triangles facing your view.";
+        } else if (name.equals("Sakura")) {
+            return "A petal shockwave drops the victim, the body blooms into a swirling sphere under a pillar of "
+                    + "light, then bursts and settles into a glowing yin-yang seal.";
+        } else if (name.equals("Shatter")) {
+            return "Frost climbs the frozen victim and cracks of light spread before the body shatters into ice "
+                    + "shards and tumbling pieces that melt away.";
+        }
+        return "Varies between all finishers without repeating the last animation.";
+    }
+
+    @Override
     public void clear() {
         playing.clear();
         claims.clear();
