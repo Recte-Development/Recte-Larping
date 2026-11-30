@@ -1,8 +1,11 @@
 package cc.recte.module.impl;
 
+import cc.recte.Recte;
 import cc.recte.module.Category;
 import cc.recte.module.Module;
 import cc.recte.module.impl.overlay.Accent;
+import cc.recte.module.impl.overlay.HudElement;
+import cc.recte.module.impl.overlay.HudLayout;
 import cc.recte.module.impl.overlay.VanillaCrosshair;
 import cc.recte.platform.Renderer;
 import cc.recte.setting.BooleanSetting;
@@ -102,8 +105,10 @@ public final class ClickPulse extends Module {
             return;
         }
         int guiScale = VanillaCrosshair.guiScale();
-        float centerX = VanillaCrosshair.centerX() * guiScale;
-        float centerY = VanillaCrosshair.centerY() * guiScale;
+        HudLayout.Bounds crosshair = Recte.modules().get(Hud.class).crosshair(width, height);
+        float half = HudElement.CROSSHAIR_SIZE / 2f * crosshair.scale;
+        float centerX = Math.round((crosshair.x + half) * guiScale);
+        float centerY = Math.round((crosshair.y + half) * guiScale);
         // Screen pixels, since Thickness is given in them.
         renderer.pushTransform();
         renderer.scale(1f / guiScale, 1f / guiScale);

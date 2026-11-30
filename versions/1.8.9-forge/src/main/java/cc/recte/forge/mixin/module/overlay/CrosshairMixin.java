@@ -16,7 +16,7 @@ public abstract class CrosshairMixin {
     private void recte$overlay$reportCrosshair(GuiIngameForge gui, int x, int y, int u, int v, int width, int height) {
         // The crosshair glyph is 15 pixels wide in its 16-pixel cell, so its center is 7.5 in.
         int guiScale = new ScaledResolution(Minecraft.getMinecraft()).getScaleFactor();
-        if (VanillaCrosshair.report(x + 7.5f, y + 7.5f, guiScale)) {
+        if (VanillaCrosshair.report(guiScale)) {
             gui.drawTexturedModalRect(x, y, u, v, width, height);
         }
     }

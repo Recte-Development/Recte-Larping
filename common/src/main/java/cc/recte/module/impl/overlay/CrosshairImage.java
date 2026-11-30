@@ -213,11 +213,11 @@ public final class CrosshairImage {
          * The color's alpha fades it; its own colors stay.
          */
         public void draw(Renderer renderer, Textures textures, Picture picture, float centerX, float centerY,
-                         int size, double pixelsPerGuiPixel, double angle, int argb) {
+                         int size, float scale, float guiScale, double angle, int argb) {
             if (argb >>> 24 == 0) {
                 return;
             }
-            int target = Math.max(1, Math.min(MAX_TEXTURE_SIZE, (int) Math.ceil(2 * size * pixelsPerGuiPixel)));
+            int target = Math.max(1, Math.min(MAX_TEXTURE_SIZE, (int) Math.ceil(2 * size * scale * guiScale)));
             int levels = mipLevels(picture, target);
             if (texture == null || levels != mipLevels) {
                 release(textures);
@@ -227,9 +227,9 @@ public final class CrosshairImage {
                 height = scaled.height;
                 mipLevels = levels;
             }
-            double scale = 2.0 * size / Math.max(width, height);
-            float drawnWidth = (float) (width * scale);
-            float drawnHeight = (float) (height * scale);
+            double perPixel = 2.0 * size * scale / Math.max(width, height);
+            float drawnWidth = (float) (width * perPixel);
+            float drawnHeight = (float) (height * perPixel);
             renderer.pushTransform();
             renderer.translate(centerX, centerY);
             if (angle != 0) {

@@ -19,7 +19,7 @@ public final class CrosshairMask {
      * then the fill, both with the color's alpha. The center snaps to the screen pixel grid the shape was drawn for.
      */
     public void draw(Renderer renderer, Textures textures, CrosshairShape.Geometry geometry, float centerX,
-                     float centerY, double angle, int argb, float guiScale) {
+                     float centerY, double angle, int argb, float guiScale, float scale) {
         if (argb >>> 24 == 0) {
             return;
         }
@@ -31,7 +31,7 @@ public final class CrosshairMask {
         if (angle != 0) {
             renderer.rotate((float) angle);
         }
-        float inverseScale = (float) (1 / geometry.scale);
+        float inverseScale = (float) (scale / geometry.scale);
         renderer.scale(inverseScale, inverseScale);
         if (geometry.outline) {
             renderer.texture(texture, -width / 2f, -height / 2f, width, height, 0f, 0.5f, 1f, 1f, argb & 0xFF000000);

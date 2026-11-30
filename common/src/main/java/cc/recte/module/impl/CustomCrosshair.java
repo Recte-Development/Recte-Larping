@@ -11,6 +11,9 @@ import cc.recte.module.impl.overlay.CrosshairRotation;
 import cc.recte.module.impl.overlay.CrosshairShape;
 import cc.recte.module.impl.overlay.CrosshairStyle;
 import cc.recte.module.impl.overlay.DrawingGrid;
+import cc.recte.module.impl.overlay.HudEditorScreen;
+import cc.recte.module.impl.overlay.HudElement;
+import cc.recte.module.impl.overlay.HudLayout;
 import cc.recte.module.impl.overlay.VanillaCrosshair;
 import cc.recte.platform.Platform;
 import cc.recte.platform.Renderer;
@@ -129,12 +132,14 @@ public final class CustomCrosshair extends Module {
         int reports = VanillaCrosshair.reports();
         boolean crosshairShown = reports != seenCrosshairReports;
         seenCrosshairReports = reports;
-        if (crosshairShown) {
-            draw(renderer, VanillaCrosshair.centerX(), VanillaCrosshair.centerY(), 1f, false);
+        if (crosshairShown && !HudEditorScreen.isOpen()) {
+            HudLayout.Bounds element = Recte.modules().get(Hud.class).crosshair(width, height);
+            float half = HudElement.CROSSHAIR_SIZE / 2f * element.scale;
+            draw(renderer, element.x + half, element.y + half, element.scale, false);
         }
     }
 
-    /** The crosshair centered on a GUI point at a scale, as the drawing editor shows it beside the grid. */
+    /** The crosshair centered on a GUI point at a scale, as the editors show it. */
     public void drawPreview(Renderer renderer, float centerX, float centerY, float scale) {
         draw(renderer, centerX, centerY, scale, true);
     }
@@ -210,27 +215,14 @@ public final class CustomCrosshair extends Module {
                 + rotation.turnAngle(clickSpin.isOn(), clickSpinTime.get() / 1000, now);
         int argb = rawColor();
         CrosshairImage.Picture picture = style() == CrosshairStyle.IMAGE ? image().picture() : null;
-        // Unscaled, the mask gets the absolute center, so it can snap to the screen's pixel grid.
-        boolean scaled = scale != 1f;
-        float x = centerX;
-        float y = centerY;
-        if (scaled) {
-            renderer.pushTransform();
-            renderer.translate(centerX, centerY);
-            renderer.scale(scale, scale);
-            x = 0f;
-            y = 0f;
-        }
         if (picture != null) {
-            (preview ? previewImage : liveImage).draw(renderer, textures, picture, x, y, size.intValue(),
-                    scale * guiScale, angle, argb);
+            (preview ? previewImage : liveImage).draw(renderer, textures, picture, centerX, centerY, size.intValue(),
+                    scale, guiScale, angle, argb);
         } else {
             CrosshairShape.Geometry geometry = new CrosshairShape.Geometry(shapeStyle(), size.intValue(),
                     thickness.intValue(), outline.isOn(), CrosshairShape.clampScale(scale * guiScale), drawing());
-            (preview ? previewMask : liveMask).draw(renderer, textures, geometry, x, y, angle, argb, guiScale);
-        }
-        if (scaled) {
-            renderer.popTransform();
+            (preview ? previewMask : liveMask).draw(renderer, textures, geometry, centerX, centerY, angle, argb,
+                    guiScale, scale);
         }
     }
 }
