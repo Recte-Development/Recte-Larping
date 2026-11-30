@@ -101,6 +101,7 @@ public final class PearlParticles extends EffectModule {
         if (pearls == null) {
             pearls = Services.get(EnderPearls.class);
         }
+        scanned.clear();
         pearls.collect(scanned);
         present.clear();
         for (EnderPearls.Pearl pearl : scanned) {
