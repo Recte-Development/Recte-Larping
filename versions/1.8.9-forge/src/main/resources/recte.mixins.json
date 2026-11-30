@@ -8,6 +8,8 @@
     "MinecraftMixin",
     "module.misc.EntityRendererMixin",
     "module.misc.GuiNewChatMixin",
+    "module.misc.MapItemRendererInstanceMixin",
+    "module.misc.MapItemRendererMixin",
     "module.misc.MinecraftTimerAccessor"
   ]
 }
