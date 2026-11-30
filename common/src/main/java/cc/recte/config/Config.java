@@ -23,12 +23,15 @@ import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.LongSupplier;
@@ -49,6 +52,7 @@ public final class Config {
     private final ModuleManager modules;
     private final LongSupplier millis;
     private final JsonObject gui = new JsonObject();
+    private JsonObject savedModules = new JsonObject();
     private boolean dirty;
     private long lastChange;
 
@@ -133,7 +137,7 @@ public final class Config {
     }
 
     private void apply(JsonObject root) {
-        JsonObject savedModules = object(root, "modules");
+        savedModules = object(root, "modules");
         for (Module module : modules.all()) {
             JsonObject saved = object(savedModules, module.name());
             JsonObject savedSettings = object(saved, "settings");
@@ -183,7 +187,15 @@ public final class Config {
 
     private void write() throws IOException {
         Path temp = file.resolveSibling(file.getFileName() + ".tmp");
-        Files.write(temp, GSON.toJson(toJson()).getBytes(StandardCharsets.UTF_8));
+        ByteBuffer bytes = ByteBuffer.wrap(GSON.toJson(toJson()).getBytes(StandardCharsets.UTF_8));
+        try (FileChannel channel = FileChannel.open(temp, StandardOpenOption.CREATE, StandardOpenOption.WRITE,
+                StandardOpenOption.TRUNCATE_EXISTING)) {
+            while (bytes.hasRemaining()) {
+                channel.write(bytes);
+            }
+            // On disk before the rename, so a power cut cannot leave the renamed file without its data.
+            channel.force(true);
+        }
         try {
             Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE);
         } catch (AtomicMoveNotSupportedException e) {
@@ -191,10 +203,20 @@ public final class Config {
         }
     }
 
+    /**
+     * Starts from what was loaded, so modules and settings this build does not have (another Minecraft version's
+     * jar may share the file) are written back unchanged.
+     */
     private JsonObject toJson() {
-        JsonObject savedModules = new JsonObject();
+        JsonObject written = new JsonObject();
+        for (Map.Entry<String, JsonElement> entry : savedModules.entrySet()) {
+            written.add(entry.getKey(), entry.getValue());
+        }
         for (Module module : modules.all()) {
             JsonObject settings = new JsonObject();
+            for (Map.Entry<String, JsonElement> entry : object(object(savedModules, module.name()), "settings").entrySet()) {
+                settings.add(entry.getKey(), entry.getValue());
+            }
             for (Setting<?> setting : module.settings()) {
                 settings.add(setting.name(), encode(setting));
             }
@@ -202,11 +224,11 @@ public final class Config {
             saved.addProperty("enabled", module.isEnabled());
             saved.add("keybind", encode(module.keybind()));
             saved.add("settings", settings);
-            savedModules.add(module.name(), saved);
+            written.add(module.name(), saved);
         }
         JsonObject root = new JsonObject();
         root.addProperty("version", VERSION);
-        root.add("modules", savedModules);
+        root.add("modules", written);
         root.add("gui", gui);
         return root;
     }

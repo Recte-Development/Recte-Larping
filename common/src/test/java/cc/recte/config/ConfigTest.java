@@ -105,6 +105,26 @@ class ConfigTest {
         assertDefaults(absent);
     }
 
+    @Test
+    void savingKeepsModulesAndSettingsThisBuildDoesNotHave() throws IOException {
+        write(file(), "{\"modules\": {"
+                + "\"Ghost\": {\"enabled\": true, \"settings\": {\"Glow\": 3}},"
+                + "\"Sample\": {\"enabled\": true, \"settings\": {\"Size\": 4, \"Retired\": \"kept\"}}"
+                + "}}");
+        SampleModule sample = new SampleModule("Sample");
+        Config config = load(sample);
+        sample.size.set(6.0);
+        config.save();
+
+        JsonObject modules = new JsonParser().parse(read(file())).getAsJsonObject().getAsJsonObject("modules");
+        JsonObject ghost = modules.getAsJsonObject("Ghost");
+        assertTrue(ghost.get("enabled").getAsBoolean());
+        assertEquals(3, ghost.getAsJsonObject("settings").get("Glow").getAsInt());
+        JsonObject settings = modules.getAsJsonObject("Sample").getAsJsonObject("settings");
+        assertEquals("kept", settings.get("Retired").getAsString());
+        assertEquals(6, settings.get("Size").getAsInt());
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {
             "{\"modules\": \"Sample\"}",
