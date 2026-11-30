@@ -222,7 +222,7 @@ public final class ClickGuiScreen extends UiScreen {
         }
         Canvas canvas = new Canvas(renderer, platform.fonts());
         if (!platform.screens().isInWorld()) {
-            MenuBackdrop.render(canvas, width, height);
+            MenuBackdrop.render(canvas, width, height, false);
         }
         double inspectorShown = inspectorProgress.animateTo(selected != null ? 1.0 : 0.0, Theme.INSPECTOR_MS);
         layout = ClickGuiLayout.calculate(unitsWide, unitsHigh, inspectorShown);
