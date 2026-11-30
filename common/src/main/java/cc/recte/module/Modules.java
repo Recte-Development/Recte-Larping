@@ -13,6 +13,7 @@ import cc.recte.module.impl.Fog;
 import cc.recte.module.impl.Hats;
 import cc.recte.module.impl.HeadlessKorblox;
 import cc.recte.module.impl.HideArmour;
+import cc.recte.module.impl.HitFx;
 import cc.recte.module.impl.Hud;
 import cc.recte.module.impl.IdleEmote;
 import cc.recte.module.impl.ItemPhysic;
@@ -46,6 +47,7 @@ public final class Modules {
         manager.register(new SwingAnimation());
         manager.register(new ViewModel());
         manager.register(new PlayerTrail());
+        manager.register(new HitFx());
         manager.register(new ClickPulse());
         manager.register(new JumpFx());
         manager.register(new Hats());

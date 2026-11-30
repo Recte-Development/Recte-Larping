@@ -1,5 +1,15 @@
-atlas.png: 16 cells of 64 px in one row.
+atlas.png: 1024x512.
 
-Cells 0-9 are particle shapes from the Particle Pack by Kenney (www.kenney.nl),
-released under CC0 1.0; see kenney-license.txt. Cells 10-14 are generated
-gradients.
+Row 0, 16 cells of 64 px: cells 0-9 are particle shapes from the Particle Pack
+by Kenney (www.kenney.nl), released under CC0 1.0; see kenney-license.txt.
+Cells 10-14 are generated gradients.
+
+y 64-176: the nine frames of the reference client's hitfx.png, HitFX's Energy
+sheet, scaled from 128 to 112 px. The reference's asset notice credits its
+particle sheets to Kenney's Particle Pack (CC0 1.0) and to MoonDLC 1.0.0 by
+M0vy and Vixarly, whose metadata declares CC0-1.0.
+
+y 176-424: the reference client's cash.png scaled to 1024x248, the front and
+back of a $100 bill for HitFX's Cash preset. It is adapted from public-domain
+US Bureau of Engraving and Printing artwork (a US government work) and marked
+SPECIMEN.

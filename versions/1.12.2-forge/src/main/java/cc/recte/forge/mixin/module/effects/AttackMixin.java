@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityOtherPlayerMP;
 import net.minecraft.client.multiplayer.PlayerControllerMP;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.math.AxisAlignedBB;
 import org.spongepowered.asm.mixin.Mixin;
@@ -25,6 +26,10 @@ public abstract class AttackMixin {
         AxisAlignedBB box = target.getEntityBoundingBox();
         Recte.onAttack(target instanceof EntityPlayer, (box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2,
                 (box.minZ + box.maxZ) / 2);
+        if (target instanceof EntityLivingBase) {
+            ForgeEffectWorld.INSTANCE.onHit(target.getEntityId(), target instanceof EntityPlayer, box.minX, box.minY,
+                    box.minZ, box.maxX, box.maxY, box.maxZ);
+        }
         // 1.12.2 does not say who hurt an entity, so the local player's own attacks stand for its hits.
         if (target instanceof EntityOtherPlayerMP) {
             ForgeEffectWorld.INSTANCE.onCombat(CombatEvent.Kind.HURT_BY_PLAYER, target.getEntityId());

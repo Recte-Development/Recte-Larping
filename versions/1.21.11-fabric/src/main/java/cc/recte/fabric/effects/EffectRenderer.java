@@ -104,6 +104,8 @@ public final class EffectRenderer {
         FRAME.upY = up.y();
         FRAME.upZ = up.z();
         FRAME.partialTicks = camera.getPartialTickTime();
+        FRAME.aspect = (float) mc.getWindow().getWidth() / Math.max(1, mc.getWindow().getHeight());
+        FRAME.tanHalfFov = (float) Math.tan(Math.toRadians(mc.options.fov().get()) / 2);
         FRAME.firstPerson = mc.options.getCameraType().isFirstPerson() && camera.entity() == mc.player;
         FRAME.player = world.player();
         Effects.render(FRAME, MESH, mc.isPaused());

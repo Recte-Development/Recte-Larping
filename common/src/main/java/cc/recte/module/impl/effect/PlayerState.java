@@ -31,6 +31,8 @@ public final class PlayerState {
     public boolean flying;
     /** Elytra flight; always false where the version has no elytra. */
     public boolean gliding;
+    /** Ticks left of the red hurt flash: 10 on the tick the player is hurt, 0 when not hurt. */
+    public int hurtTime;
     /** The player jumped during this tick. */
     public boolean jumped;
     /** The server moved the player during this tick (teleport or position correction). */

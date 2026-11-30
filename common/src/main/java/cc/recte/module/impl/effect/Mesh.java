@@ -243,6 +243,21 @@ public final class Mesh {
         buffer.add((float) (x3 - originX), (float) (y3 - originY), (float) (z3 - originZ), u, v, argb3);
     }
 
+    /** A quad through four corners in order, each with its own atlas coordinates, in one color. */
+    public void texturedQuad(Layer layer, double x0, double y0, double z0, float u0, float v0,
+                             double x1, double y1, double z1, float u1, float v1,
+                             double x2, double y2, double z2, float u2, float v2,
+                             double x3, double y3, double z3, float u3, float v3, int argb) {
+        if (invisible(argb)) {
+            return;
+        }
+        Buffer buffer = buffer(layer);
+        buffer.add((float) (x0 - originX), (float) (y0 - originY), (float) (z0 - originZ), u0, v0, argb);
+        buffer.add((float) (x1 - originX), (float) (y1 - originY), (float) (z1 - originZ), u1, v1, argb);
+        buffer.add((float) (x2 - originX), (float) (y2 - originY), (float) (z2 - originZ), u2, v2, argb);
+        buffer.add((float) (x3 - originX), (float) (y3 - originY), (float) (z3 - originZ), u3, v3, argb);
+    }
+
     /** A flat-colored triangle, drawn as a quad with a repeated corner. */
     public void triangle(Layer layer, double x0, double y0, double z0, double x1, double y1, double z1,
                          double x2, double y2, double z2, int argb) {

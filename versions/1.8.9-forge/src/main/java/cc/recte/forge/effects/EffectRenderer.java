@@ -23,6 +23,7 @@ import java.nio.FloatBuffer;
 public final class EffectRenderer {
     private static final ResourceLocation ATLAS = new ResourceLocation(Recte.MOD_ID, Mesh.ATLAS);
     private static final FloatBuffer MODEL_VIEW = BufferUtils.createFloatBuffer(16);
+    private static final FloatBuffer PROJECTION = BufferUtils.createFloatBuffer(16);
     private static final EffectFrame FRAME = new EffectFrame();
     private static final Mesh MESH = new Mesh();
     private static ModelPlayer wideModel;
@@ -66,6 +67,9 @@ public final class EffectRenderer {
         FRAME.upX = m.get(1);
         FRAME.upY = m.get(5);
         FRAME.upZ = m.get(9);
+        GlStateManager.getFloat(GL11.GL_PROJECTION_MATRIX, PROJECTION);
+        FRAME.tanHalfFov = 1f / PROJECTION.get(5);
+        FRAME.aspect = PROJECTION.get(5) / PROJECTION.get(0);
         FRAME.partialTicks = partialTicks;
         FRAME.firstPerson = mc.gameSettings.thirdPersonView == 0 && mc.getRenderViewEntity() == mc.thePlayer;
     }

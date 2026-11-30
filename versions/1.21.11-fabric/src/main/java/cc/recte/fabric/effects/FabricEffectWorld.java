@@ -4,6 +4,7 @@ import cc.recte.module.impl.effect.Avatar;
 import cc.recte.module.impl.effect.CombatEvent;
 import cc.recte.module.impl.effect.EffectSound;
 import cc.recte.module.impl.effect.EffectWorld;
+import cc.recte.module.impl.effect.HitEvent;
 import cc.recte.module.impl.effect.Effects;
 import cc.recte.module.impl.effect.PlayerState;
 import cc.recte.module.impl.effect.VanillaParticle;
@@ -42,6 +43,7 @@ public final class FabricEffectWorld implements EffectWorld {
 
     private final PlayerState player = new PlayerState();
     private final List<CombatEvent> events = new ArrayList<>();
+    private final List<HitEvent> hits = new ArrayList<>();
     private ClientLevel level;
     private int playerId;
     private boolean jumped;
@@ -56,6 +58,7 @@ public final class FabricEffectWorld implements EffectWorld {
         if (self == null || mc.level == null) {
             level = null;
             events.clear();
+            hits.clear();
             return;
         }
         boolean fresh = mc.level != level || self.getId() != playerId;
@@ -72,6 +75,7 @@ public final class FabricEffectWorld implements EffectWorld {
         teleported = false;
         Effects.tick(this);
         events.clear();
+        hits.clear();
     }
 
     /** The local player jumped. */
@@ -87,6 +91,12 @@ public final class FabricEffectWorld implements EffectWorld {
     /** Something happened to another entity; effects read it at the end of the tick. */
     public void onCombat(CombatEvent.Kind kind, int entityId) {
         events.add(new CombatEvent(kind, entityId));
+    }
+
+    /** The local player hit a living entity with these bounds. */
+    public void onHit(int entityId, boolean player, double minX, double minY, double minZ,
+                      double maxX, double maxY, double maxZ) {
+        hits.add(new HitEvent(entityId, player, minX, minY, minZ, maxX, maxY, maxZ));
     }
 
     /** False until a tick captured the player in the current level. */
@@ -129,6 +139,7 @@ public final class FabricEffectWorld implements EffectWorld {
         p.riding = self.isPassenger();
         p.flying = self.getAbilities().flying;
         p.gliding = self.isFallFlying();
+        p.hurtTime = self.hurtTime;
         p.jumped = jumped;
         p.teleported = teleported || fresh;
     }
@@ -233,6 +244,11 @@ public final class FabricEffectWorld implements EffectWorld {
     @Override
     public List<CombatEvent> combatEvents() {
         return events;
+    }
+
+    @Override
+    public List<HitEvent> hits() {
+        return hits;
     }
 
     @Override
