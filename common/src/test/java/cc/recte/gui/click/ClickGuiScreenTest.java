@@ -16,12 +16,14 @@ import cc.recte.platform.Texture;
 import cc.recte.platform.Textures;
 import cc.recte.platform.VanillaScreen;
 import cc.recte.setting.ActionSetting;
+import cc.recte.setting.BooleanSetting;
 import cc.recte.setting.TextSetting;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -109,6 +111,26 @@ class ClickGuiScreenTest {
     }
 
     @Test
+    void aSectionTitleHeadsTheFirstVisibleSettingOfEachSection() throws InterruptedException {
+        ClickGuiScreen screen = open(new Module("Fog", "Thins the fog", Category.VISUALS) {
+            {
+                add(new BooleanSetting("Swing", "", true)).inSection("Main hand");
+                add(new BooleanSetting("Scale", "", true)).inSection("Main hand");
+                add(new BooleanSetting("Tilt", "", true)).inSection("Offhand");
+                add(new BooleanSetting("Spin", "", true)).inSection("Never shown").visibleWhen(() -> false);
+            }
+        });
+        type(screen, "fo");
+        renderFor(screen, 20);
+        screen.mouseClicked((396 + 100) * 0.8f, (186 + 14) * 0.8f, 0);
+        renderFor(screen, SETTLE_MILLIS);
+
+        assertEquals(1, Collections.frequency(drawnText, "Main hand"));
+        assertEquals(1, Collections.frequency(drawnText, "Offhand"));
+        assertFalse(drawnText.contains("Never shown"));
+    }
+
+    @Test
     void aStarredModuleShowsOnTheFavoritesTabAndStaysStarred() throws InterruptedException {
         ClickGuiScreen screen = open();
         click(screen, slotX(), slotY(0));
@@ -151,6 +173,51 @@ class ClickGuiScreenTest {
     }
 
     @Test
+    void theSettingsPageSavesAChangedPreference() throws InterruptedException {
+        ClickGuiScreen screen = open();
+        click(screen, slotX(), slotY(6));
+        renderFor(screen, SETTLE_MILLIS);
+        assertTrue(drawnText.contains("GUI Settings"));
+        assertTrue(drawnText.contains("Style"));
+
+        ClickGuiLayout layout = layout();
+        float[][] columns = SettingsPage.columns(layout.right - layout.contentX);
+        assertEquals(3, columns.length);
+        // Style heads the first column; Accent glow is its sixth row, each row 26 tall with 4 between.
+        float accentGlowRow = layout.top + 12f + 26f + 36f + 5 * 30f;
+        click(screen, layout.contentX + columns[0][0] + 20f, accentGlowRow + 13f);
+
+        assertFalse(config.gui().getAsJsonObject("interface").get("clickGuiAccentGlow").getAsBoolean());
+    }
+
+    @Test
+    void openAnimationsStartWhereTheReferenceStartsThemAndEndUnmoved() {
+        ClickGuiScreen.Entrance fade = ClickGuiScreen.Entrance.of("Fade", 0.0);
+        assertEquals(0.5f, fade.scaleX, 1e-6f);
+        ClickGuiScreen.Entrance slide = ClickGuiScreen.Entrance.of("Slide", 0.0);
+        assertEquals(8f, slide.dropY, 1e-6f);
+        assertEquals(1f, slide.scaleY, 1e-6f);
+        ClickGuiScreen.Entrance crt = ClickGuiScreen.Entrance.of("CRT", 0.0);
+        assertEquals(0.003f, crt.scaleX, 1e-6f);
+        assertEquals(0.01f, crt.scaleY, 1e-6f);
+        assertEquals(0.85, crt.flash, 1e-9);
+        for (String style : new String[]{"Fade", "Slide", "Pop", "Zoom", "CRT"}) {
+            ClickGuiScreen.Entrance done = ClickGuiScreen.Entrance.of(style, 1.0);
+            assertEquals(1f, done.scaleX, 1e-6f, style);
+            assertEquals(1f, done.scaleY, 1e-6f, style);
+            assertEquals(0f, done.dropY, 1e-6f, style);
+            assertEquals(0.0, done.flash, 1e-9, style);
+        }
+    }
+
+    @Test
+    void blurLevelsGrowAndTheTopTwoGetTheExtraPass() {
+        assertEquals(2.4f, ClickGuiScreen.blurRadius(1), 1e-6f);
+        assertEquals(4f, ClickGuiScreen.blurRadius(2), 1e-6f);
+        assertEquals(4f * 1.8f * 1.41f, ClickGuiScreen.blurRadius(4), 1e-5f);
+    }
+
+    @Test
     void theFooterSwitchTurnsTheRectePresetOn() throws InterruptedException {
         ClickGuiScreen screen = open();
         ClickGuiLayout layout = layout();
@@ -168,10 +235,10 @@ class ClickGuiScreenTest {
         return layout().sidebarX() + 60f;
     }
 
-    /** The middle of a sidebar slot: Favorites, the two category tabs, a gap, then Editor and Configs. */
+    /** The middle of a sidebar slot: Favorites, the two category tabs, a gap, then Editor, Configs and Settings. */
     private static float slotY(int slot) {
         ClickGuiLayout layout = layout();
-        int pitch = layout.navigationPitch(6);
+        int pitch = layout.navigationPitch(7);
         return layout.navigationTop() + slot * pitch + pitch / 2f;
     }
 

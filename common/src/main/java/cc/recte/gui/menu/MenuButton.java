@@ -1,24 +1,21 @@
 package cc.recte.gui.menu;
 
 import cc.recte.gui.anim.Animation;
-import cc.recte.gui.anim.Easing;
 import cc.recte.gui.render.Canvas;
-import cc.recte.gui.render.Shapes;
 import cc.recte.gui.widget.Widget;
 import cc.recte.platform.FontRole;
 import cc.recte.theme.Colors;
-import cc.recte.theme.Theme;
 
 /**
  * A main menu row as the reference draws it: a bare outlined label, no box. Under the pointer the label
- * brightens, an underline grows from its center, the label leans a few pixels toward the pointer, and the letters
- * nearest the pointer glow. The reference's liquid "goo" highlight needs a shader; like the reference without
- * one, this lights each letter by its distance to the pointer.
+ * brightens, an underline grows from its center and the label leans a few pixels toward the pointer. Liquid goo
+ * in the accent color swells out of the letters of the labels near the pointer, with a droplet under the pointer
+ * on the nearest one; a label with keyboard focus keeps a coat of it.
  */
 final class MenuButton extends Widget {
-    /** Pointer distance at which the lean and the glow begin. */
-    private static final double REACH = 56.0;
     private static final double LEAN_TAU_MILLIS = 90.0;
+    /** The goo keeps moving; nothing in Recte turns motion off yet. */
+    private static final boolean MOTION = true;
 
     enum Style {
         PRIMARY(FontRole.MENU_PRIMARY, 0xFFDEDEDE),
@@ -37,38 +34,78 @@ final class MenuButton extends Widget {
     private final String label;
     private final Style style;
     private final Runnable action;
+    private final GooPainter painter;
     private final Animation hover = new Animation(0.0);
+    private final GooState goo = new GooState();
     private float leanX;
     private float leanY;
     private long lastFrameNanos;
+    // Set by the screen before each frame.
+    private boolean nearest;
+    private double otherDistance = Double.POSITIVE_INFINITY;
+    private boolean focused;
 
-    MenuButton(String label, Style style, Runnable action) {
+    MenuButton(String label, Style style, Runnable action, GooPainter painter) {
         this.label = label;
         this.style = style;
         this.action = action;
+        this.painter = painter;
     }
 
+    /**
+     * What the other labels mean for this frame: whether this one is nearest the pointer, the pointer's distance
+     * to the nearest other one, and whether this one has keyboard focus.
+     */
+    void aim(boolean nearestLabel, double otherLabelDistance, boolean keyboardFocus) {
+        nearest = nearestLabel;
+        otherDistance = otherLabelDistance;
+        focused = keyboardFocus;
+    }
+
+    /** The pointer's distance in GUI pixels to the label's box, as the goo measures it. */
+    double distanceTo(Canvas canvas, float pointX, float pointY) {
+        float[] box = textBox(canvas, canvas.ellipsize(style.font, label, width - 40f));
+        return GooState.distanceToBox(pointX, pointY, box[0], box[1], box[2], box[3]);
+    }
+
+    /**
+     * Left, top, right and bottom of the text before it leans. The reference measures a label from 0.575 em above
+     * its middle to 0.8 em below.
+     */
+    private float[] textBox(Canvas canvas, String text) {
+        float em = style.font.size();
+        float textWidth = canvas.width(style.font, text);
+        float centerY = y + height / 2f;
+        float left = x + (width - textWidth) / 2f;
+        return new float[] {left, centerY - 0.575f * em, left + textWidth, centerY + 0.8f * em};
+    }
+
+    /** The pointer is (-1, -1) while it is not in play, as during the intro or keyboard use. */
     @Override
     public void render(Canvas canvas, float mouseX, float mouseY) {
         FontRole font = style.font;
+        boolean pointerActive = mouseX >= 0f && mouseY >= 0f;
         double hovered = hover.animateTo(contains(mouseX, mouseY) ? 1.0 : 0.0, 140);
         String text = canvas.ellipsize(font, label, width - 40f);
-        float textWidth = canvas.width(font, text);
+        float[] box = textBox(canvas, text);
         float em = font.size();
+        float unit = em / 8f;
         float centerY = y + height / 2f;
-        float left = x + (width - textWidth) / 2f;
-        // The label's box as the reference measures it: from 0.575 em above its middle to 0.8 em below.
-        float boxTop = centerY - 0.575f * em;
-        float boxBottom = centerY + 0.8f * em;
-        double nearness = smoothstep(1.0 - distanceToBox(mouseX, mouseY, left, boxTop, left + textWidth, boxBottom) / REACH);
-        lean(mouseX - (left + textWidth / 2f), mouseY - centerY, nearness);
+        double nearness = pointerActive
+                ? GooState.nearness(GooState.distanceToBox(mouseX, mouseY, box[0], box[1], box[2], box[3])) : 0.0;
+        lean(mouseX - (box[0] + box[2]) / 2f, mouseY - centerY, nearness);
+        long now = System.nanoTime();
+        goo.update(now, pointerActive, MOTION, mouseX, mouseY, box[0], box[1], box[2], box[3], nearest, otherDistance,
+                unit);
 
-        float textX = left + leanX;
+        float textX = box[0] + leanX;
         float textY = centerY - canvas.lineHeight(font) / 2f + leanY;
-        glowLetters(canvas, text, textX, centerY + leanY, mouseX, mouseY);
+        float clock = MOTION ? (float) (now / 1e9 % 3600.0) : 0f;
+        painter.paint(canvas, font, text, textX, textY, unit, goo, focused ? 1f : 0f, clock, mouseX, mouseY);
         canvas.outlinedText(font, text, textX, textY, Colors.lerp(style.color, 0xFFF5F5F5, hovered), 0xFF000000,
                 0.55f * em / 8f);
         if (hovered > 0.0) {
+            float textWidth = box[2] - box[0];
             float underlineWidth = (float) (textWidth * hovered);
             float underlineY = (float) Math.floor(Math.min(centerY + leanY + 0.7f * em, y + height - 1f));
             canvas.rect(x + width / 2f + leanX - underlineWidth / 2f, underlineY, underlineWidth, 1f,
@@ -97,36 +134,8 @@ final class MenuButton extends Widget {
         }
     }
 
-    /**
-     * Each letter near the pointer gets a soft light behind it in the accent color, stronger the nearer it is. The
-     * reference blurs the letter's own shape; a blurred copy needs a shader, so the light here is round.
-     */
-    private void glowLetters(Canvas canvas, String text, float textX, float centerY, float mouseX, float mouseY) {
-        FontRole font = style.font;
-        float advance = 0f;
-        for (int i = 0; i < text.length(); ) {
-            int end = text.offsetByCodePoints(i, 1);
-            String letter = text.substring(i, end);
-            float letterWidth = canvas.width(font, letter);
-            float letterX = textX + advance + letterWidth / 2f;
-            double strength = smoothstep(1.0 - Math.hypot(mouseX - letterX, mouseY - centerY) / REACH);
-            if (strength > 0.01 && !letter.trim().isEmpty()) {
-                Shapes.radialGlow(canvas, letterX, centerY, 0.6f * font.size(), Colors.withAlpha(Theme.ACCENT, 0.2 * strength),
-                        6, distance -> 1.0 - distance * distance);
-            }
-            advance += letterWidth;
-            i = end;
-        }
-    }
-
-    private static double distanceToBox(float pointX, float pointY, float left, float top, float right, float bottom) {
-        double dx = Math.max(0.0, Math.max(left - pointX, pointX - right));
-        double dy = Math.max(0.0, Math.max(top - pointY, pointY - bottom));
-        return Math.hypot(dx, dy);
-    }
-
-    private static double smoothstep(double t) {
-        return Easing.SMOOTHSTEP.apply(t);
+    void press() {
+        action.run();
     }
 
     @Override

@@ -73,15 +73,18 @@ public final class KeybindButton extends SettingWidget<KeySetting> {
         if (inKey(mouseX, mouseY)) {
             if (button == 0) {
                 listening = !wasListening;
+                GuiSounds.play(GuiSounds.Sound.CLICK);
                 return true;
             }
             if (button == 1) {
                 setting.set(Keys.NONE);
+                GuiSounds.play(GuiSounds.Sound.CLICK);
                 return true;
             }
         }
         if (button == 0 && inClear(mouseX, mouseY)) {
             setting.set(Keys.NONE);
+            GuiSounds.play(GuiSounds.Sound.CLICK);
             return true;
         }
         return wasListening && contains(mouseX, mouseY);

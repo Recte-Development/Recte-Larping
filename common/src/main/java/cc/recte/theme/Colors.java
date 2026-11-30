@@ -119,4 +119,36 @@ public final class Colors {
     private static double clamp01(double value) {
         return value < 0.0 ? 0.0 : value > 1.0 ? 1.0 : value;
     }
+
+    /** WCAG relative luminance of the color's RGB, 0 for black to 1 for white. */
+    public static double luminance(int argb) {
+        return 0.2126 * linear((argb >> 16) & 0xFF) + 0.7152 * linear((argb >> 8) & 0xFF) + 0.0722 * linear(argb & 0xFF);
+    }
+
+    private static double linear(int channel) {
+        double value = channel / 255.0;
+        return value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+    }
+
+    /** WCAG contrast ratio of two colors' RGB, from 1 to 21. */
+    public static double contrast(int first, int second) {
+        double a = luminance(first);
+        double b = luminance(second);
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    }
+
+    /**
+     * The accent made opaque and moved toward {@code text} in 5% steps until it has 3:1 contrast with the
+     * background, as the reference keeps a dark accent readable on dark cards.
+     */
+    public static int readable(int accent, int background, int text) {
+        int opaque = accent | 0xFF000000;
+        for (int step = 0; step < 20; step++) {
+            int candidate = lerp(opaque, text, step * 0.05);
+            if (contrast(candidate, background) >= 3.0) {
+                return candidate;
+            }
+        }
+        return text;
+    }
 }

@@ -27,6 +27,7 @@ import java.util.List;
 final class Inspector {
     private static final float ROW_GAP = 2f;
     private static final float SECTION_GAP = 10f;
+    private static final int SECTION_INK = Colors.lerp(Theme.TEXT_SECONDARY, Theme.TEXT, 0.35);
 
     private final Input input;
     private final Fonts fonts;
@@ -42,6 +43,8 @@ final class Inspector {
     private float descriptionWidth = -1f;
     private String status = "";
     private List<String> statusLines = new ArrayList<String>();
+    /** Where this frame's section titles go, set while laying out the rows. */
+    private final List<SectionTitle> sectionTitles = new ArrayList<SectionTitle>();
     // Bounds of the last frame, for input between frames.
     private float left;
     private float right;
@@ -145,15 +148,27 @@ final class Inspector {
 
         float offset = scroll.offset();
         float cursor = settingsTop;
+        float titleHeight = canvas.lineHeight(FontRole.UI_SECTION);
+        sectionTitles.clear();
+        String previousSection = "";
         for (SettingWidget<?> widget : widgets) {
             if (widget == keybind) {
-                cursor += SECTION_GAP + canvas.lineHeight(FontRole.UI_SECTION) + 4f;
+                cursor += SECTION_GAP + titleHeight + 4f;
             }
             if (!shows(widget)) {
                 widget.closePopup();
                 widget.blur();
                 continue;
             }
+            String section = widget == keybind ? "" : widget.setting().section();
+            if (!section.isEmpty() && !section.equals(previousSection)) {
+                if (cursor > settingsTop) {
+                    cursor += SECTION_GAP;
+                }
+                sectionTitles.add(new SectionTitle(section, contentTop() + cursor - offset));
+                cursor += titleHeight + 4f;
+            }
+            previousSection = section;
             widget.setBounds(rowX, contentTop() + cursor - offset, rowWidth, widget.rowHeight());
             widget.setViewport(contentTop(), contentTop() + viewHeight);
             cursor += widget.rowHeight() + ROW_GAP;
@@ -181,8 +196,11 @@ final class Inspector {
                 widget.render(canvas, hoverX, hoverY);
             }
         }
-        canvas.text(FontRole.UI_SECTION, "Keybind", left + 10f, keybindTitleY,
-                Colors.lerp(Theme.TEXT_SECONDARY, Theme.TEXT, 0.35));
+        for (SectionTitle title : sectionTitles) {
+            canvas.text(FontRole.UI_SECTION, canvas.ellipsize(FontRole.UI_SECTION, title.text, rowWidth), left + 10f,
+                    title.top, SECTION_INK);
+        }
+        canvas.text(FontRole.UI_SECTION, "Keybind", left + 10f, keybindTitleY, SECTION_INK);
         reset.render(canvas, hoverX, hoverY);
         scroll.endClip(canvas, right - 8f);
         for (SettingWidget<?> widget : widgets) {
@@ -196,7 +214,7 @@ final class Inspector {
         float rowY = enableRowY();
         canvas.text(FontRole.UI_HELP, module.isEnabled() ? "Enabled" : "Disabled", left + 12f,
                 rowY + (16f - canvas.lineHeight(FontRole.UI_HELP)) / 2f,
-                Colors.lerp(Theme.TEXT_SECONDARY, Theme.ACCENT, on));
+                Colors.lerp(Theme.TEXT_SECONDARY, Theme.accent(), on));
         Toggle.paintSwitch(canvas, right - 12f - 28f, rowY + (16f - Toggle.SWITCH_HEIGHT) / 2f, on);
     }
 
@@ -321,5 +339,16 @@ final class Inspector {
             }
         }
         return inEnableRow(mouseX, mouseY) ? module.description() : "";
+    }
+
+    /** A setting group's title, as the reference heads each group of a module's settings. */
+    private static final class SectionTitle {
+        final String text;
+        final float top;
+
+        SectionTitle(String text, float top) {
+            this.text = text;
+            this.top = top;
+        }
     }
 }
