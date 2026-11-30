@@ -8,7 +8,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.LoadingOverlay;
 import net.minecraft.server.packs.resources.ReloadInstance;
 import net.minecraft.util.Mth;
-import net.minecraft.util.Util;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -16,16 +15,20 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Draws the Recte loading screen instead of the Mojang logo, progress bar and background, on vanilla's timing:
- * reloads fade in over the current screen for half a second; once loading has finished the layer stays a second,
- * then fades out over the next screen for a second. Unlike vanilla, the screen underneath is drawn for the whole
- * of a reload and from the moment startup loading finishes, because the loading screen does not cover reloads and
- * fades out by itself once loading is done.
+ * Replaces vanilla's loading overlay as the reference does. At startup it shows the Recte loading screen, which
+ * fades itself out over the next screen once loading is done; the overlay goes when that screen draws nothing more.
+ * Every later overlay, for resource reloads, shows nothing over the current screen and goes as soon as loading is
+ * done, so the game is held up only as long as the reload.
  */
 @Mixin(LoadingOverlay.class)
 public abstract class LoadingOverlayMixin {
+    /** Set once the startup loading screen has faded out. */
+    @Unique
+    private static boolean recte$startupShown;
+
     @Shadow
     @Final
     private Minecraft minecraft;
@@ -39,39 +42,53 @@ public abstract class LoadingOverlayMixin {
     private float currentProgress;
     @Shadow
     private long fadeOutStart;
-    @Shadow
-    private long fadeInStart;
+    @Unique
+    private boolean recte$forReload;
+
+    @Inject(method = "<init>", at = @At("RETURN"))
+    private void recte$classify(CallbackInfo ci) {
+        // Vanilla fades in every overlay except the startup one and those reloading after a failed load.
+        recte$forReload = fadeIn || recte$startupShown;
+    }
+
+    @Inject(method = "isReadyToFadeOut", at = @At("HEAD"), cancellable = true)
+    private void recte$readyWhenLoaded(CallbackInfoReturnable<Boolean> cir) {
+        if (recte$forReload) {
+            cir.setReturnValue(true);
+        }
+    }
+
+    @Inject(method = "tick", at = @At("TAIL"))
+    private void recte$removeWhenLoaded(CallbackInfo ci) {
+        if (recte$forReload && fadeOutStart > -1L && minecraft.getOverlay() == (Object) this) {
+            minecraft.setOverlay(null);
+        }
+    }
 
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void recte$render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
         ci.cancel();
-        long now = Util.getMillis();
-        if (fadeIn && fadeInStart == -1L) {
-            fadeInStart = now;
+        if (recte$forReload) {
+            recte$renderScreenBelow(graphics, mouseX, mouseY, partialTick);
+            return;
         }
         boolean loaded = fadeOutStart > -1L;
-        float fadeOutSeconds = loaded ? (now - fadeOutStart) / 1000.0F : -1.0F;
-        float fadeInProgress = fadeInStart > -1L ? (now - fadeInStart) / 500.0F : -1.0F;
-        float alpha;
         if (loaded) {
-            recte$renderScreenBelow(graphics, 0, 0, partialTick);
-            alpha = 1.0F - Mth.clamp(fadeOutSeconds - 1.0F, 0.0F, 1.0F);
-        } else if (fadeIn) {
-            recte$renderScreenBelow(graphics, mouseX, mouseY, partialTick);
-            alpha = Mth.clamp(fadeInProgress, 0.0F, 1.0F);
-        } else {
-            alpha = 1.0F;
+            // The cursor is kept off the screen, so nothing under the fading loading screen looks hovered.
+            recte$renderScreenBelow(graphics, -1, -1, partialTick);
         }
         graphics.nextStratum();
 
         currentProgress = Mth.clamp(currentProgress * 0.95F + reload.getActualProgress() * 0.05F, 0.0F, 1.0F);
         Platform platform = Recte.platform();
-        GuiGraphicsRenderer renderer = new GuiGraphicsRenderer(graphics, alpha);
+        GuiGraphicsRenderer renderer = new GuiGraphicsRenderer(graphics);
         // The smoothed progress only creeps toward 1; the loading screen needs exactly 1 to know loading is done.
         Recte.renderLoadingScreen(renderer, platform.fonts(), platform.textures().get("textures/logo.png"),
                 graphics.guiWidth(), graphics.guiHeight(), loaded ? 1.0F : currentProgress);
         renderer.flush();
-        if (fadeOutSeconds >= 2.0F) {
+        // While fading out the loading screen draws less each frame, and nothing once it is done.
+        if (loaded && renderer.isBlank()) {
+            recte$startupShown = true;
             minecraft.setOverlay(null);
         }
     }
