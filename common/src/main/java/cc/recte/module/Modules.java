@@ -8,11 +8,13 @@ import cc.recte.module.impl.CelestialWeather;
 import cc.recte.module.impl.ClickPulse;
 import cc.recte.module.impl.CustomChat;
 import cc.recte.module.impl.CustomCrosshair;
+import cc.recte.module.impl.Emotes;
 import cc.recte.module.impl.Fog;
 import cc.recte.module.impl.Hats;
 import cc.recte.module.impl.HeadlessKorblox;
 import cc.recte.module.impl.HideArmour;
 import cc.recte.module.impl.Hud;
+import cc.recte.module.impl.IdleEmote;
 import cc.recte.module.impl.ItemPhysic;
 import cc.recte.module.impl.JumpFx;
 import cc.recte.module.impl.KillFx;
@@ -25,6 +27,7 @@ import cc.recte.module.impl.PlayerTrail;
 import cc.recte.module.impl.SmoothCamera;
 import cc.recte.module.impl.SwingAnimation;
 import cc.recte.module.impl.ViewModel;
+import cc.recte.module.impl.WalkStyle;
 import cc.recte.module.impl.Wings;
 
 /** Every module, in each tab's order in the reference client's click GUI. */
@@ -52,6 +55,10 @@ public final class Modules {
         manager.register(new AmbientParticles());
         manager.register(new ItemPhysic());
         manager.register(new Capes());
+        manager.register(new WalkStyle());
+        Emotes emotes = new Emotes();
+        manager.register(emotes);
+        manager.register(new IdleEmote(emotes));
         manager.register(new AstralWeaponTrails());
         manager.register(new CelestialWeather());
         manager.register(new Fog());
