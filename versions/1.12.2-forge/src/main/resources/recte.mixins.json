@@ -6,6 +6,8 @@
   "compatibilityLevel": "JAVA_8",
   "client": [
     "MinecraftMixin",
+    "SplashProgressMixin",
+    "SplashThreadMixin",
     "module.cosmetic.CapeLocationMixin",
     "module.cosmetic.LayerArmorBaseMixin",
     "module.cosmetic.LayerCapeMixin",
