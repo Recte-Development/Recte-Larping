@@ -3,6 +3,7 @@ package cc.recte.forge.platform;
 import cc.recte.platform.Texture;
 import org.junit.jupiter.api.Test;
 
+import java.nio.FloatBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -155,11 +156,98 @@ class GlRendererTest {
     }
 
     /** Records what reaches GL, at GUI scale 2. */
+    @Test
+    void transformMatrixPutsLocalPointsWhereTheVerticesGoAndScalesDepthAlike() {
+        Recorder renderer = new Recorder();
+        renderer.translate(30, 40);
+        renderer.rotate(0.7f);
+        renderer.scale(3, -3);
+        FloatBuffer matrix = FloatBuffer.allocate(16);
+        renderer.transformMatrix(matrix, 5, 7, 0.5f, 100);
+        renderer.rect(6, 8, 1, 1, WHITE);
+        renderer.flush();
+
+        // Column-major, as glMultMatrix reads it. The rect's first vertex is its bottom-left corner, (6, 9), which is
+        // (2, 4) in the matrix's space: (5, 7) plus half of that.
+        float[] corner = apply(matrix, 2, 4, 100);
+        assertArrayEquals(renderer.vertices.get(0), new float[] {corner[0], corner[1]}, EPSILON);
+        // Three times larger on screen, then half of that: depth also grows 1.5 times, around the pivot.
+        assertEquals(100, corner[2], EPSILON);
+        assertEquals(112, apply(matrix, 2, 4, 108)[2], EPSILON);
+        assertArrayEquals(new float[] {0, 0, 0, 1}, new float[] {matrix.get(3), matrix.get(7), matrix.get(11),
+                matrix.get(15)}, EPSILON);
+    }
+
+    @Test
+    void screenBoundsCoverTheTransformedRectangleInWholeFramebufferPixels() {
+        Recorder renderer = new Recorder();
+        renderer.translate(30, 40);
+        renderer.rotate(0.7f);
+        renderer.scale(2, -1);
+        int[] bounds = renderer.screenBounds(5, 7, 10, 4);
+        renderer.rect(5, 7, 10, 4, WHITE);
+        renderer.flush();
+
+        // The recorder draws at scale factor 2.
+        float[] drawn = renderer.bounds();
+        assertArrayEquals(new int[] {(int) Math.floor(drawn[0] * 2), (int) Math.floor(drawn[1] * 2),
+                (int) Math.ceil(drawn[2] * 2), (int) Math.ceil(drawn[3] * 2)}, bounds);
+    }
+
+    @Test
+    void blurBehindShowsTheBlurWhereEachPixelOfTheRoundedRectWas() {
+        Recorder renderer = new Recorder();
+        renderer.blurTexture = 5;
+        renderer.blurMapping = new float[] {0.01f, 0.5f, -0.02f, 0.9f};
+        renderer.translate(10, 20);
+        renderer.blurBehind(0, 0, 30, 40, 6, 9);
+
+        // At scale factor 2 the rect covers framebuffer pixels 20-80 by 40-120, plus a pixel for the edge ramp.
+        assertArrayEquals(new int[] {19, 39, 81, 121}, renderer.blurBox);
+        assertEquals(6, renderer.blurSigma, EPSILON);
+        assertEquals(Arrays.asList("texture 5"), renderer.batches);
+        assertEquals(1, renderer.ended);
+        renderer.assertCounterClockwise();
+        for (int i = 0; i < renderer.vertices.size(); i++) {
+            float[] vertex = renderer.vertices.get(i);
+            float[] expected = {0.01f * vertex[0] + 0.5f, -0.02f * vertex[1] + 0.9f};
+            assertArrayEquals(expected, renderer.uvs.get(i), EPSILON);
+        }
+    }
+
+    @Test
+    void blurBehindStopsAtTheClipAndDrawsNothingWhereItCannotBlur() {
+        Recorder renderer = new Recorder();
+        renderer.pushClip(0, 0, 10, 10);
+        renderer.blurBehind(50, 50, 20, 20, 0, 4);
+        assertNull(renderer.blurBox);
+
+        renderer.blurBehind(5, 5, 20, 20, 0, 4);
+        assertArrayEquals(new int[] {9, 9, 20, 20}, renderer.blurBox);
+        assertTrue(renderer.vertices.isEmpty());
+        renderer.popClip();
+    }
+
+    private static float[] apply(FloatBuffer matrix, float x, float y, float z) {
+        float[] point = new float[3];
+        for (int row = 0; row < 3; row++) {
+            point[row] = matrix.get(row) * x + matrix.get(4 + row) * y + matrix.get(8 + row) * z
+                    + matrix.get(12 + row);
+        }
+        return point;
+    }
+
     private static final class Recorder extends GlRenderer {
         final List<float[]> vertices = new ArrayList<float[]>();
+        final List<float[]> uvs = new ArrayList<float[]>();
         final List<String> batches = new ArrayList<String>();
         final List<int[]> scissors = new ArrayList<int[]>();
         int ended;
+        /** What blurScreen returns, and what it was asked for; null while it was not called. */
+        int blurTexture;
+        float[] blurMapping = new float[4];
+        int[] blurBox;
+        float blurSigma;
 
         Recorder() {
             startFrame(2, 480);
@@ -183,6 +271,7 @@ class GlRendererTest {
         @Override
         protected void vertex(float x, float y, float u, float v, int argb) {
             vertices.add(new float[] {x, y});
+            uvs.add(new float[] {u, v});
         }
 
         @Override
@@ -200,6 +289,14 @@ class GlRendererTest {
             scissors.add(clip);
         }
 
+        @Override
+        protected int blurScreen(int[] box, int scaleFactor, float sigma, float[] mapping) {
+            blurBox = box.clone();
+            blurSigma = sigma;
+            System.arraycopy(blurMapping, 0, mapping, 0, 4);
+            return blurTexture;
+        }
+
         /** Counter-clockwise on screen, where y points down, means a negative cross product. */
         void assertCounterClockwise() {
             assertEquals(0, vertices.size() % 3);
@@ -213,6 +310,11 @@ class GlRendererTest {
         }
 
         void assertBounds(float minX, float minY, float maxX, float maxY) {
+            assertArrayEquals(new float[] {minX, minY, maxX, maxY}, bounds(), EPSILON);
+        }
+
+        /** The smallest and largest x and y of the vertices. */
+        float[] bounds() {
             float[] bounds = {Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
             for (float[] vertex : vertices) {
                 bounds[0] = Math.min(bounds[0], vertex[0]);
@@ -220,7 +322,7 @@ class GlRendererTest {
                 bounds[2] = Math.max(bounds[2], vertex[0]);
                 bounds[3] = Math.max(bounds[3], vertex[1]);
             }
-            assertArrayEquals(new float[] {minX, minY, maxX, maxY}, bounds, EPSILON);
+            return bounds;
         }
 
         /** Every vertex sits on one of the corners, and every corner is used. */
