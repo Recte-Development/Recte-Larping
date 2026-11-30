@@ -10,6 +10,7 @@ import java.util.Map;
 /** One of a list of options. Unknown values fall back to the default. */
 public final class ModeSetting extends Setting<String> {
     private final Map<String, String> labels = new HashMap<String, String>();
+    private final Map<String, String> aliases = new HashMap<String, String>();
     private List<String> options;
 
     public ModeSetting(String name, String description, String defaultValue, String... options) {
@@ -49,12 +50,25 @@ public final class ModeSetting extends Setting<String> {
         return this;
     }
 
+    /** Reads an old option name, as saved before the option was renamed, as the option it became. */
+    public ModeSetting aliasOption(String oldName, String option) {
+        if (!options.contains(option)) {
+            throw new IllegalArgumentException(name() + ": alias target " + option + " is not one of " + options);
+        }
+        aliases.put(oldName, option);
+        return this;
+    }
+
     public boolean is(String option) {
         return get().equals(option);
     }
 
     @Override
     protected String normalize(String value) {
-        return options.contains(value) ? value : defaultValue();
+        if (options.contains(value)) {
+            return value;
+        }
+        String renamed = aliases.get(value);
+        return renamed != null && options.contains(renamed) ? renamed : defaultValue();
     }
 }
