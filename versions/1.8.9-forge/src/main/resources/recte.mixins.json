@@ -40,6 +40,8 @@
     "module.player.ItemRendererMixin",
     "module.player.LayerArmorBaseMixin",
     "module.player.RenderEntityItemMixin",
+    "module.sky.SkyFogMixin",
+    "module.sky.SkyRenderMixin",
     "module.world.BlockOverlayMixin",
     "module.world.FogPassMixin",
     "module.world.MotionBlurMixin",
