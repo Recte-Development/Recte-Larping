@@ -1,0 +1,4 @@
+glass.ogg, round_hit.ogg and crisp_tick.ogg are from Interface Sounds by Kenney
+(www.kenney.nl), released under CC0 1.0 (see kenney-license.txt), with gain and
+normalization adjusted by the reference client. Hit Sounds plays them as the
+sounds.json events hit.glass, hit.round_hit and hit.crisp_tick.

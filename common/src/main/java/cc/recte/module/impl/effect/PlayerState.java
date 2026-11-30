@@ -33,6 +33,10 @@ public final class PlayerState {
     public boolean gliding;
     /** Ticks left of the red hurt flash: 10 on the tick the player is hurt, 0 when not hurt. */
     public int hurtTime;
+    /** Attack cooldown, 0 right after a swing to 1 when fully charged; always 1 on versions without one. */
+    public float attackStrength = 1f;
+    /** Blinded by a potion effect. */
+    public boolean blind;
     /** The player jumped during this tick. */
     public boolean jumped;
     /** The server moved the player during this tick (teleport or position correction). */

@@ -30,6 +30,7 @@
     "module.effects.HurtTintMixin",
     "module.effects.ItemLayerMixin",
     "module.effects.JumpMixin",
+    "module.effects.MuteAttackSoundMixin",
     "module.effects.TeleportMixin",
     "module.effects.VanillaHitParticlesMixin",
     "module.misc.CameraMixin",

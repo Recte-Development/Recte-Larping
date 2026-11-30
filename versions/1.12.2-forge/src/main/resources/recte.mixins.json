@@ -32,6 +32,7 @@
     "module.effects.HurtTintMixin",
     "module.effects.ItemModelMixin",
     "module.effects.JumpMixin",
+    "module.effects.MuteAttackSoundMixin",
     "module.effects.TeleportMixin",
     "module.effects.VanillaHitParticlesMixin",
     "module.misc.EntityRendererMixin",

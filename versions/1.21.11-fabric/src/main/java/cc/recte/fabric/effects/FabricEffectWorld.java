@@ -20,6 +20,7 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.entity.player.PlayerModelType;
@@ -140,6 +141,8 @@ public final class FabricEffectWorld implements EffectWorld {
         p.flying = self.getAbilities().flying;
         p.gliding = self.isFallFlying();
         p.hurtTime = self.hurtTime;
+        p.attackStrength = self.getAttackStrengthScale(1f);
+        p.blind = self.hasEffect(MobEffects.BLINDNESS);
         p.jumped = jumped;
         p.teleported = teleported || fresh;
     }

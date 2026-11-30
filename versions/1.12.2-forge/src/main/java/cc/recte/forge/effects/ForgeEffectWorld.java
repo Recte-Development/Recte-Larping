@@ -14,13 +14,14 @@ import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.entity.Entity;
-import net.minecraft.init.SoundEvents;
 import net.minecraft.entity.player.EnumPlayerModelParts;
-import net.minecraft.util.math.AxisAlignedBB;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.init.MobEffects;
+import net.minecraft.init.SoundEvents;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvent;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
 
@@ -133,6 +134,8 @@ public final class ForgeEffectWorld implements EffectWorld {
         p.flying = self.capabilities.isFlying;
         p.gliding = self.isElytraFlying();
         p.hurtTime = self.hurtTime;
+        p.attackStrength = self.getCooledAttackStrength(1f);
+        p.blind = self.isPotionActive(MobEffects.BLINDNESS);
         p.jumped = jumped;
         p.teleported = teleported || fresh;
     }

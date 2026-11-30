@@ -16,6 +16,7 @@ import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EnumPlayerModelParts;
+import net.minecraft.potion.Potion;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumParticleTypes;
@@ -131,6 +132,7 @@ public final class ForgeEffectWorld implements EffectWorld {
         p.flying = self.capabilities.isFlying;
         p.gliding = false;
         p.hurtTime = self.hurtTime;
+        p.blind = self.isPotionActive(Potion.blindness);
         p.jumped = jumped;
         p.teleported = teleported || fresh;
     }
