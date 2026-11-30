@@ -112,7 +112,9 @@ public final class GuiRenderer extends GlRenderer {
             GL11.glTexCoordPointer(2, GL11.GL_FLOAT, stride, vertices);
             GL11.glEnableClientState(GL11.GL_TEXTURE_COORD_ARRAY);
         }
+        boolean depthTest = suspendDepthTest();
         GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, vertexCount);
+        resumeDepthTest(depthTest);
         GL11.glDisableClientState(GL11.GL_VERTEX_ARRAY);
         GL11.glDisableClientState(GL11.GL_COLOR_ARRAY);
         if (texture != 0) {
@@ -128,8 +130,9 @@ public final class GuiRenderer extends GlRenderer {
 
     /**
      * The game's item renderer, with the count and durability bar the hotbar shows, scaled to fill the square. Block
-     * models need depth testing to cover their far faces with their near ones; their depth is cleared afterwards, so
-     * drawing over the item later is not hidden.
+     * models need depth testing to cover their far faces with their near ones, so the depth under the item is cleared
+     * before it, which keeps items drawn earlier from hiding it, and after it, which keeps it from hiding later
+     * drawing.
      */
     @Override
     public void item(ItemView item, float x, float y, float size) {
@@ -141,9 +144,11 @@ public final class GuiRenderer extends GlRenderer {
         RenderItem renderItem = minecraft.getRenderItem();
         ItemStack stack = ((ForgeItemView) item).stack;
         float scale = size / ITEM_SIZE;
+        int[] bounds = screenBounds(x, y, size, size);
         // GlStateManager keeps its depth state private, and the overlays below turn depth testing on regardless.
         boolean depthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         GlStateManager.enableDepth();
+        clearDepth(bounds);
         GlStateManager.pushMatrix();
         transformMatrix(matrix, x, y, scale, ITEM_DEPTH);
         GlStateManager.multMatrix(matrix);
@@ -159,7 +164,7 @@ public final class GuiRenderer extends GlRenderer {
         renderItem.renderItemOverlays(minecraft.fontRendererObj, stack, 0, 0);
         GlStateManager.popMatrix();
         RenderHelper.disableStandardItemLighting();
-        clearDepth(screenBounds(x, y, size, size));
+        clearDepth(bounds);
         if (!depthTest) {
             GlStateManager.disableDepth();
         }
@@ -204,9 +209,30 @@ public final class GuiRenderer extends GlRenderer {
         GlStateManager.multMatrix(matrix);
         GlStateManager.enableBlend();
         GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        boolean depthTest = suspendDepthTest();
         Minecraft.getMinecraft().fontRendererObj.drawString(text, x, y, argb, shadow);
+        resumeDepthTest(depthTest);
         GlStateManager.popMatrix();
         restoreState();
+    }
+
+    /**
+     * Turns depth testing off and says whether it was on. Recte draws in painter's order, but vanilla keeps the depth
+     * of the items it drew, such as the hotbar's, which would hide what Recte draws over them. Raw GL leaves
+     * GlStateManager's depth cache as it was.
+     */
+    private static boolean suspendDepthTest() {
+        boolean depthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        if (depthTest) {
+            GL11.glDisable(GL11.GL_DEPTH_TEST);
+        }
+        return depthTest;
+    }
+
+    private static void resumeDepthTest(boolean depthTest) {
+        if (depthTest) {
+            GL11.glEnable(GL11.GL_DEPTH_TEST);
+        }
     }
 
     /** Leaves GL state as the class comment says batches do. */
