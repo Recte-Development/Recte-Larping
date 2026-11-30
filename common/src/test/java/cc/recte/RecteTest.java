@@ -194,5 +194,15 @@ class RecteTest {
         public int fps() {
             return 0;
         }
+
+        @Override
+        public float guiScale() {
+            return 2f;
+        }
+
+        @Override
+        public int clickGuiKey() {
+            return Keys.RIGHT_SHIFT;
+        }
     }
 }

@@ -11,6 +11,11 @@
     "module.cosmetic.LayerCustomHeadMixin",
     "module.cosmetic.ModelDragonAccessor",
     "module.cosmetic.RenderPlayerMixin",
-    "module.cosmetic.ThreadDownloadImageDataAccessor"
+    "module.cosmetic.ThreadDownloadImageDataAccessor",
+    "module.player.EntityItemMixin",
+    "module.player.EntityLivingBaseMixin",
+    "module.player.ItemRendererMixin",
+    "module.player.LayerArmorBaseMixin",
+    "module.player.RenderEntityItemMixin"
   ]
 }

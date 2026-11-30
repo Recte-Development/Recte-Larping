@@ -17,11 +17,10 @@ import org.lwjgl.glfw.GLFW;
 public final class RecteFabric implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        Recte.init(new FabricPlatform());
-
         KeyMapping clickGui = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.recte.click_gui",
                 InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT,
                 KeyMapping.Category.register(Identifier.fromNamespaceAndPath(Recte.MOD_ID, "main"))));
+        Recte.init(new FabricPlatform(clickGui));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (clickGui.consumeClick()) {
                 if (client.screen == null) {
