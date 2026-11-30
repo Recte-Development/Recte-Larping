@@ -55,7 +55,8 @@ public abstract class GuiChatMixin extends GuiScreen {
         }
         int x = Mouse.getEventX() * width / mc.displayWidth;
         int y = height - Mouse.getEventY() * height / mc.displayHeight - 1;
-        if (!recte$player$overChat(y) && editor.mouseScrolled(x, y, Integer.signum(Mouse.getEventDWheel()))) {
+        // LWJGL 2 reports 120 per wheel notch, and an event can carry several or part of one.
+        if (!recte$player$overChat(y) && editor.mouseScrolled(x, y, Mouse.getEventDWheel() / 120f)) {
             ci.cancel();
         }
     }
