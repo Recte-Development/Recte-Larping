@@ -1,6 +1,8 @@
 package cc.recte.module.impl.effect;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * One frame of effect geometry: textured, vertex-colored quads that all sample {@link #ATLAS}, grouped by
@@ -39,6 +41,8 @@ public final class Mesh {
     private int[] ribbonColors = new int[64];
     private int ribbonLength;
     private final float[] side = new float[3];
+    private final List<PartDraw> parts = new ArrayList<PartDraw>();
+    private int partCount;
 
     public Mesh() {
         for (int i = 0; i < buffers.length; i++) {
@@ -52,6 +56,7 @@ public final class Mesh {
             buffer.vertices = 0;
         }
         ribbonLength = 0;
+        partCount = 0;
         originX = frame.originX;
         originY = frame.originY;
         originZ = frame.originZ;
@@ -244,6 +249,40 @@ public final class Mesh {
         quad(layer, x0, y0, z0, argb, x1, y1, z1, argb, x2, y2, z2, argb, x2, y2, z2, argb);
     }
 
+    /**
+     * A body part of a player model, drawn by the version with the avatar's skin after the quads: see
+     * {@link PartDraw}. Skipped when invisible or scaled to nothing.
+     */
+    public void part(Avatar avatar, BodyPart part, double x, double y, double z, float yaw,
+                     float rotX, float rotY, float rotZ, float scale, int argb) {
+        if (invisible(argb) || scale <= 0.001f) {
+            return;
+        }
+        if (partCount == parts.size()) {
+            parts.add(new PartDraw());
+        }
+        PartDraw draw = parts.get(partCount++);
+        draw.avatar = avatar;
+        draw.part = part;
+        draw.x = (float) (x - originX);
+        draw.y = (float) (y - originY);
+        draw.z = (float) (z - originZ);
+        draw.yaw = yaw;
+        draw.rotX = rotX;
+        draw.rotY = rotY;
+        draw.rotZ = rotZ;
+        draw.scale = scale;
+        draw.argb = argb;
+    }
+
+    public int partCount() {
+        return partCount;
+    }
+
+    public PartDraw part(int index) {
+        return parts.get(index);
+    }
+
     /** Adds a point to the ribbon being built. */
     public void ribbonPoint(double x, double y, double z, float width, int argb) {
         if (ribbonLength == ribbonWidths.length) {
@@ -386,6 +425,24 @@ public final class Mesh {
 
     private static boolean invisible(int argb) {
         return (argb >>> 24) == 0;
+    }
+
+    /**
+     * One player model part to draw. Versions draw it fullbright and translucent, tinted by {@link #argb}, with
+     * this transform: translate to (x, y, z), rotate about Y by pi minus {@link #yaw}, then about X, Y and Z by
+     * the part rotations, scale by (-0.9375, -0.9375, 0.9375) times {@link #scale}, translate by minus the part's
+     * box center over 16 ({@link BodyPart#boxX}, {@link BodyPart#boxY}), and render the part and, if the avatar
+     * shows it, its outer layer, both in their rest pose. Angles are radians.
+     */
+    public static final class PartDraw {
+        public Avatar avatar;
+        public BodyPart part;
+        /** The box center, relative to the frame origin. */
+        public float x, y, z;
+        public float yaw;
+        public float rotX, rotY, rotZ;
+        public float scale;
+        public int argb;
     }
 
     /** Vertices of one layer, four per quad: camera-relative position, atlas UV and ARGB color. */

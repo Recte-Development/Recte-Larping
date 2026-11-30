@@ -1,19 +1,31 @@
 package cc.recte.forge.effects;
 
+import cc.recte.module.impl.effect.Avatar;
+import cc.recte.module.impl.effect.CombatEvent;
+import cc.recte.module.impl.effect.EffectSound;
 import cc.recte.module.impl.effect.EffectWorld;
 import cc.recte.module.impl.effect.Effects;
 import cc.recte.module.impl.effect.PlayerState;
 import cc.recte.module.impl.effect.VanillaParticle;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.multiplayer.WorldClient;
-import net.minecraft.util.EnumParticleTypes;
+import net.minecraft.entity.Entity;
+import net.minecraft.init.SoundEvents;
+import net.minecraft.entity.player.EnumPlayerModelParts;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.EnumParticleTypes;
+import net.minecraft.util.SoundCategory;
+import net.minecraft.util.SoundEvent;
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /** The loaded world as effects see it. Fed by the effect mixins on the client thread. */
 public final class ForgeEffectWorld implements EffectWorld {
@@ -21,6 +33,7 @@ public final class ForgeEffectWorld implements EffectWorld {
 
     private final PlayerState player = new PlayerState();
     private final List<AxisAlignedBB> boxes = new ArrayList<AxisAlignedBB>();
+    private final List<CombatEvent> events = new ArrayList<CombatEvent>();
     private WorldClient world;
     private int playerId;
     private boolean jumped;
@@ -35,6 +48,7 @@ public final class ForgeEffectWorld implements EffectWorld {
         EntityPlayerSP self = mc.player;
         if (self == null || mc.world == null) {
             world = null;
+            events.clear();
             return;
         }
         boolean fresh = mc.world != world || self.getEntityId() != playerId;
@@ -50,6 +64,7 @@ public final class ForgeEffectWorld implements EffectWorld {
         jumped = false;
         teleported = false;
         Effects.tick(this);
+        events.clear();
     }
 
     /** The local player jumped. */
@@ -60,6 +75,11 @@ public final class ForgeEffectWorld implements EffectWorld {
     /** The server set the local player's position. */
     public void onTeleport() {
         teleported = true;
+    }
+
+    /** Something happened to another entity; effects read it at the end of the tick. */
+    public void onCombat(CombatEvent.Kind kind, int entityId) {
+        events.add(new CombatEvent(kind, entityId));
     }
 
     /** False until a tick captured the player in the current world. */
@@ -167,5 +187,102 @@ public final class ForgeEffectWorld implements EffectWorld {
                 break;
         }
         Minecraft.getMinecraft().effectRenderer.spawnEffectParticle(type.getParticleID(), x, y, z, vx, vy, vz);
+    }
+
+    /** 1.12.2 lacks most of these sounds; each plays the nearest old one. */
+    @Override
+    public void playSound(EffectSound sound, double x, double y, double z, float volume, float pitch) {
+        SoundEvent name;
+        switch (sound) {
+            case AMETHYST_RESONATE:
+                name = SoundEvents.BLOCK_NOTE_CHIME;
+                break;
+            case AMETHYST_CHIME:
+                name = SoundEvents.BLOCK_NOTE_BELL;
+                break;
+            case TRIDENT_THUNDER:
+                name = SoundEvents.ENTITY_LIGHTNING_THUNDER;
+                break;
+            case RESPAWN_ANCHOR_DEPLETE:
+                name = SoundEvents.ENTITY_ENDERMEN_TELEPORT;
+                break;
+            case FIRE_CHARGE:
+                name = SoundEvents.ITEM_FIRECHARGE_USE;
+                break;
+            case BEACON_ACTIVATE:
+                name = SoundEvents.BLOCK_ENCHANTMENT_TABLE_USE;
+                break;
+            case BEACON_DEACTIVATE:
+                name = SoundEvents.BLOCK_FIRE_EXTINGUISH;
+                break;
+            case CHERRY_LEAVES_BREAK:
+                name = SoundEvents.BLOCK_GRASS_BREAK;
+                break;
+            case WIND_CHARGE_BURST:
+                name = SoundEvents.ENTITY_FIREWORK_BLAST;
+                break;
+            case FREEZE_HURT:
+                name = SoundEvents.BLOCK_SNOW_BREAK;
+                break;
+            case AMETHYST_CLUSTER_FALL:
+                name = SoundEvents.BLOCK_GLASS_FALL;
+                break;
+            default:
+                name = SoundEvents.BLOCK_GLASS_BREAK;
+                break;
+        }
+        world.playSound(x, y, z, name, SoundCategory.PLAYERS, volume, pitch, false);
+    }
+
+    @Override
+    public boolean raycast(double x0, double y0, double z0, double x1, double y1, double z1, double[] hit) {
+        double dx = x1 - x0;
+        double dy = y1 - y0;
+        double dz = z1 - z0;
+        if (dx * dx + dy * dy + dz * dz > 64 || !world.isBlockLoaded(new BlockPos(x0, y0, z0))
+                || !world.isBlockLoaded(new BlockPos(x1, y1, z1))) {
+            return false;
+        }
+        RayTraceResult result = world.rayTraceBlocks(new Vec3d(x0, y0, z0), new Vec3d(x1, y1, z1), false, true, false);
+        if (result == null || result.typeOfHit != RayTraceResult.Type.BLOCK) {
+            return false;
+        }
+        hit[0] = result.hitVec.x;
+        hit[1] = result.hitVec.y;
+        hit[2] = result.hitVec.z;
+        hit[3] = result.sideHit.getXOffset();
+        hit[4] = result.sideHit.getYOffset();
+        hit[5] = result.sideHit.getZOffset();
+        return true;
+    }
+
+    @Override
+    public List<CombatEvent> combatEvents() {
+        return events;
+    }
+
+    @Override
+    public Avatar avatar(int entityId) {
+        Entity entity = world.getEntityByID(entityId);
+        if (!(entity instanceof AbstractClientPlayer) || entity == Minecraft.getMinecraft().player) {
+            return null;
+        }
+        AbstractClientPlayer other = (AbstractClientPlayer) entity;
+        Avatar avatar = new Avatar();
+        avatar.x = other.posX;
+        avatar.y = other.posY;
+        avatar.z = other.posZ;
+        avatar.bodyYaw = other.renderYawOffset;
+        UUID id = other.getUniqueID();
+        avatar.uuidBits = id.getMostSignificantBits() ^ id.getLeastSignificantBits();
+        avatar.skin = other.getLocationSkin();
+        avatar.slim = "slim".equals(other.getSkinType());
+        avatar.layers = (other.isWearing(EnumPlayerModelParts.HAT) ? Avatar.HAT : 0)
+                | (other.isWearing(EnumPlayerModelParts.JACKET) ? Avatar.JACKET : 0)
+                | (other.isWearing(EnumPlayerModelParts.LEFT_SLEEVE) ? Avatar.LEFT_SLEEVE : 0)
+                | (other.isWearing(EnumPlayerModelParts.RIGHT_SLEEVE) ? Avatar.RIGHT_SLEEVE : 0)
+                | (other.isWearing(EnumPlayerModelParts.LEFT_PANTS_LEG) ? Avatar.LEFT_PANTS : 0)
+                | (other.isWearing(EnumPlayerModelParts.RIGHT_PANTS_LEG) ? Avatar.RIGHT_PANTS : 0);
+        return avatar;
     }
 }

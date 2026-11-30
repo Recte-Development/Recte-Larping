@@ -17,6 +17,9 @@ public final class TestWorld implements EffectWorld {
     public final EffectFrame frame = new EffectFrame();
     public final Mesh mesh = new Mesh();
     public final List<double[]> particles = new ArrayList<double[]>();
+    public final List<EffectSound> sounds = new ArrayList<EffectSound>();
+    public final List<CombatEvent> events = new ArrayList<CombatEvent>();
+    public final Map<Integer, Avatar> avatars = new HashMap<Integer, Avatar>();
     private final Map<String, List<double[]>> shapes = new HashMap<String, List<double[]>>();
     public int surfaceY = 64;
 
@@ -118,5 +121,39 @@ public final class TestWorld implements EffectWorld {
     @Override
     public void spawnParticle(VanillaParticle particle, double x, double y, double z, double vx, double vy, double vz) {
         particles.add(new double[] {x, y, z, vx, vy, vz});
+    }
+
+    @Override
+    public void playSound(EffectSound sound, double x, double y, double z, float volume, float pitch) {
+        sounds.add(sound);
+    }
+
+    /** Only the flat ground: a segment crossing its top face hits it. */
+    @Override
+    public boolean raycast(double x0, double y0, double z0, double x1, double y1, double z1, double[] hit) {
+        double dx = x1 - x0;
+        double dy = y1 - y0;
+        double dz = z1 - z0;
+        if (dx * dx + dy * dy + dz * dz > 64 || (y0 - surfaceY) * (y1 - surfaceY) > 0 || y0 == y1) {
+            return false;
+        }
+        double t = (y0 - surfaceY) / (y0 - y1);
+        hit[0] = x0 + dx * t;
+        hit[1] = surfaceY;
+        hit[2] = z0 + dz * t;
+        hit[3] = 0;
+        hit[4] = y0 > y1 ? 1 : -1;
+        hit[5] = 0;
+        return true;
+    }
+
+    @Override
+    public List<CombatEvent> combatEvents() {
+        return events;
+    }
+
+    @Override
+    public Avatar avatar(int entityId) {
+        return avatars.get(entityId);
     }
 }

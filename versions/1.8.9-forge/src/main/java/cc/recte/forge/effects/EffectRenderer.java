@@ -5,6 +5,8 @@ import cc.recte.module.impl.effect.EffectFrame;
 import cc.recte.module.impl.effect.Effects;
 import cc.recte.module.impl.effect.Mesh;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.ModelPlayer;
+import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
@@ -22,6 +24,8 @@ public final class EffectRenderer {
     private static final FloatBuffer MODEL_VIEW = BufferUtils.createFloatBuffer(16);
     private static final EffectFrame FRAME = new EffectFrame();
     private static final Mesh MESH = new Mesh();
+    private static ModelPlayer wideModel;
+    private static ModelPlayer slimModel;
 
     private EffectRenderer() {
     }
@@ -66,23 +70,45 @@ public final class EffectRenderer {
     }
 
     private static void draw(Minecraft mc) {
-        boolean empty = true;
+        boolean quads = false;
         for (Mesh.Layer layer : Mesh.Layer.values()) {
-            empty &= MESH.buffer(layer).vertexCount() == 0;
+            quads |= MESH.buffer(layer).vertexCount() > 0;
         }
-        if (empty) {
+        if (!quads && MESH.partCount() == 0) {
             return;
         }
         boolean fog = GL11.glIsEnabled(GL11.GL_FOG);
-        mc.getTextureManager().bindTexture(ATLAS);
         mc.entityRenderer.disableLightmap();
         GlStateManager.disableFog();
         GlStateManager.disableLighting();
+        GlStateManager.enableBlend();
+        GlStateManager.depthFunc(GL11.GL_LEQUAL);
+        if (MESH.partCount() > 0) {
+            drawParts(mc);
+        }
+        if (quads) {
+            drawQuads(mc);
+        }
+        GlStateManager.enableDepth();
+        GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        GlStateManager.shadeModel(GL11.GL_FLAT);
+        GlStateManager.depthMask(true);
+        GlStateManager.disableBlend();
+        GlStateManager.enableAlpha();
+        GlStateManager.alphaFunc(GL11.GL_GREATER, 0.1F);
+        GlStateManager.enableCull();
+        GlStateManager.color(1f, 1f, 1f, 1f);
+        if (fog) {
+            GlStateManager.enableFog();
+        }
+        mc.entityRenderer.enableLightmap();
+    }
+
+    private static void drawQuads(Minecraft mc) {
+        mc.getTextureManager().bindTexture(ATLAS);
         GlStateManager.disableCull();
         GlStateManager.disableAlpha();
-        GlStateManager.enableBlend();
         GlStateManager.depthMask(false);
-        GlStateManager.depthFunc(GL11.GL_LEQUAL);
         GlStateManager.shadeModel(GL11.GL_SMOOTH);
         Tessellator tessellator = Tessellator.getInstance();
         WorldRenderer buffer = tessellator.getWorldRenderer();
@@ -113,16 +139,76 @@ public final class EffectRenderer {
             }
             tessellator.draw();
         }
-        GlStateManager.enableDepth();
-        GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-        GlStateManager.shadeModel(GL11.GL_FLAT);
-        GlStateManager.depthMask(true);
-        GlStateManager.disableBlend();
-        GlStateManager.enableAlpha();
-        GlStateManager.enableCull();
-        if (fog) {
-            GlStateManager.enableFog();
+    }
+
+    /** Player model parts from finishers, fullbright and translucent, in their rest pose. */
+    private static void drawParts(Minecraft mc) {
+        if (wideModel == null) {
+            wideModel = new ModelPlayer(0f, false);
+            slimModel = new ModelPlayer(0f, true);
         }
-        mc.entityRenderer.enableLightmap();
+        GlStateManager.enableDepth();
+        GlStateManager.depthMask(true);
+        GlStateManager.enableCull();
+        GlStateManager.enableAlpha();
+        GlStateManager.alphaFunc(GL11.GL_GREATER, 0.004F);
+        GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE,
+                GL11.GL_ONE_MINUS_SRC_ALPHA);
+        for (int i = 0; i < MESH.partCount(); i++) {
+            Mesh.PartDraw draw = MESH.part(i);
+            ModelPlayer model = draw.avatar.slim ? slimModel : wideModel;
+            mc.getTextureManager().bindTexture((ResourceLocation) draw.avatar.skin);
+            int argb = draw.argb;
+            GlStateManager.color((argb >> 16 & 0xFF) / 255f, (argb >> 8 & 0xFF) / 255f, (argb & 0xFF) / 255f,
+                    (argb >>> 24) / 255f);
+            GlStateManager.pushMatrix();
+            GlStateManager.translate(draw.x, draw.y, draw.z);
+            GlStateManager.rotate(180f - (float) Math.toDegrees(draw.yaw), 0f, 1f, 0f);
+            GlStateManager.rotate((float) Math.toDegrees(draw.rotX), 1f, 0f, 0f);
+            GlStateManager.rotate((float) Math.toDegrees(draw.rotY), 0f, 1f, 0f);
+            GlStateManager.rotate((float) Math.toDegrees(draw.rotZ), 0f, 0f, 1f);
+            float scale = 0.9375f * draw.scale;
+            GlStateManager.scale(-scale, -scale, scale);
+            GlStateManager.translate(-draw.part.boxX(draw.avatar.slim) / 16f, -draw.part.boxY / 16f, 0f);
+            box(model, draw).render(0.0625f);
+            if ((draw.avatar.layers & draw.part.layer) != 0) {
+                layer(model, draw).render(0.0625f);
+            }
+            GlStateManager.popMatrix();
+        }
+    }
+
+    private static ModelRenderer box(ModelPlayer model, Mesh.PartDraw draw) {
+        switch (draw.part) {
+            case HEAD:
+                return model.bipedHead;
+            case BODY:
+                return model.bipedBody;
+            case RIGHT_ARM:
+                return model.bipedRightArm;
+            case LEFT_ARM:
+                return model.bipedLeftArm;
+            case RIGHT_LEG:
+                return model.bipedRightLeg;
+            default:
+                return model.bipedLeftLeg;
+        }
+    }
+
+    private static ModelRenderer layer(ModelPlayer model, Mesh.PartDraw draw) {
+        switch (draw.part) {
+            case HEAD:
+                return model.bipedHeadwear;
+            case BODY:
+                return model.bipedBodyWear;
+            case RIGHT_ARM:
+                return model.bipedRightArmwear;
+            case LEFT_ARM:
+                return model.bipedLeftArmwear;
+            case RIGHT_LEG:
+                return model.bipedRightLegwear;
+            default:
+                return model.bipedLeftLegwear;
+        }
     }
 }

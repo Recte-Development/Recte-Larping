@@ -66,6 +66,16 @@ public final class Effects {
         }
     }
 
+    /** The registered effect of this type, or null when none is registered, as before {@link Recte#init}. */
+    public static <T extends EffectModule> T find(Class<T> type) {
+        for (Module module : Recte.modules().all()) {
+            if (type.isInstance(module)) {
+                return type.cast(module);
+            }
+        }
+        return null;
+    }
+
     private static void disable(Module module, String stage, RuntimeException e) {
         LOGGER.error("Effect " + module.name() + " failed to " + stage + " and was turned off", e);
         module.setEnabled(false);

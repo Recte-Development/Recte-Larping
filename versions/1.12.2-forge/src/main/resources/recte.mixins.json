@@ -6,8 +6,11 @@
   "compatibilityLevel": "JAVA_8",
   "client": [
     "MinecraftMixin",
+    "module.effects.AttackMixin",
+    "module.effects.CorpseMixin",
     "module.effects.EffectRenderMixin",
     "module.effects.EffectTickMixin",
+    "module.effects.EntityStatusMixin",
     "module.effects.JumpMixin",
     "module.effects.TeleportMixin"
   ]

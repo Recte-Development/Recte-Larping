@@ -5,6 +5,8 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "MinecraftMixin",
+    "module.effects.CombatMixin",
+    "module.effects.CorpseMixin",
     "module.effects.EffectBootstrapMixin",
     "module.effects.JumpMixin",
     "module.effects.TeleportMixin"
