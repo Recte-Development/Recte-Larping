@@ -15,6 +15,8 @@ import cc.recte.setting.NumberSetting;
 
 /** Draws a vector crosshair in place of vanilla's, wherever and whenever vanilla would draw its own. */
 public final class CustomCrosshair extends Module {
+    public static final String NAME = "CustomCrosshair";
+
     private final ModeSetting style = add(new ModeSetting("Style", "Crosshair geometry",
             CrosshairStyle.CROSS.label(), CrosshairStyle.labels()));
     private final NumberSetting size = add(new NumberSetting("Size", "Shape radius", 7, 2, 24, 1));
@@ -36,7 +38,7 @@ public final class CustomCrosshair extends Module {
     private int seenCrosshairReports;
 
     public CustomCrosshair() {
-        super("CustomCrosshair", "Change how your crosshair looks", Category.VISUALS);
+        super(NAME, "Change how your crosshair looks", Category.VISUALS);
         thickness.visibleWhen(() -> style.is(CrosshairStyle.CROSS.label()));
         color.visibleWhen(() -> !themeColor.isOn());
         spinSpeed.visibleWhen(spin::isOn);

@@ -1,6 +1,7 @@
 package cc.recte.module.impl.overlay;
 
 import cc.recte.Recte;
+import cc.recte.module.Module;
 import cc.recte.module.impl.CustomCrosshair;
 
 /**
@@ -26,7 +27,9 @@ public final class VanillaCrosshair {
         VanillaCrosshair.centerY = centerY;
         VanillaCrosshair.guiScale = guiScale;
         reports++;
-        return !Recte.modules().get(CustomCrosshair.class).isEnabled();
+        // Vanilla runs this before Recte.init registers the modules too; its crosshair stays until then.
+        Module customCrosshair = Recte.modules().byName(CustomCrosshair.NAME);
+        return customCrosshair == null || !customCrosshair.isEnabled();
     }
 
     /**
