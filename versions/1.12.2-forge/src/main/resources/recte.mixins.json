@@ -5,6 +5,7 @@
   "refmap": "recte.refmap.json",
   "compatibilityLevel": "JAVA_8",
   "client": [
-    "MinecraftMixin"
+    "MinecraftMixin",
+    "module.misc.GuiNewChatMixin"
   ]
 }
