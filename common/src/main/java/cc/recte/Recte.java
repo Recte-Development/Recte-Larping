@@ -37,9 +37,11 @@ public final class Recte {
         Recte.platform = platform;
         Modules.registerAll(MODULES);
         // nanoTime rather than the wall clock, so a clock change cannot hold back a save.
-        config = new Config(platform.configDir().resolve("config.json"), MODULES,
+        Config loaded = new Config(platform.configDir().resolve("config.json"), MODULES,
                 () -> TimeUnit.NANOSECONDS.toMillis(System.nanoTime()));
-        config.load();
+        loaded.load();
+        // Published only once loaded: if the file could not be read, a later shutdown must not save defaults over it.
+        config = loaded;
     }
 
     public static Platform platform() {
