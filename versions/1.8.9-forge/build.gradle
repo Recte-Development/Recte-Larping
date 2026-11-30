@@ -63,6 +63,10 @@ jar {
     from(project(":common").sourceSets.main.output)
     from({ configurations.shade.collect { zipTree(it) } }) {
         exclude "META-INF/*.SF", "META-INF/*.RSA", "META-INF/*.DSA", "META-INF/MANIFEST.MF"
+        // Mixin's MIT text must ship, but at the jar root it would read as Recte's own license.
+        filesMatching("LICENSE.txt") {
+            path = "META-INF/LICENSE-mixin.txt"
+        }
     }
     manifest.attributes(
         "TweakClass": "org.spongepowered.asm.launch.MixinTweaker",
