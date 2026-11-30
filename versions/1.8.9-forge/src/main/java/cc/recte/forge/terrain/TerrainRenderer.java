@@ -163,9 +163,14 @@ public final class TerrainRenderer {
         }
         LegacyProgram program = translucent ? water : terrain;
         use(program);
-        program.setFloat("AlphaCutoff", GL11.glIsEnabled(GL11.GL_ALPHA_TEST)
-                ? GL11.glGetFloat(GL11.GL_ALPHA_TEST_REF) : -1f);
+        layerAlphaTest = GL11.glIsEnabled(GL11.GL_ALPHA_TEST);
+        program.setFloat("AlphaCutoff", layerAlphaTest ? GL11.glGetFloat(GL11.GL_ALPHA_TEST_REF) : -1f);
         program.setInt("FogMode", GL11.glIsEnabled(GL11.GL_FOG) ? GL11.glGetInteger(GL11.GL_FOG_MODE) : 0);
+        // The program cuts at the layer's alpha test itself. Left on, the fixed-function test would also cut the
+        // alpha it writes: clear water, and Wet Ground's puddle mask, which cutout layers test against 0.5.
+        if (layerAlphaTest) {
+            GlStateManager.disableAlpha();
+        }
         if (translucent) {
             Framebuffer framebuffer = Minecraft.getMinecraft().getFramebuffer();
             program.setVec2("ScreenSize", framebuffer.framebufferWidth, framebuffer.framebufferHeight);
@@ -174,11 +179,6 @@ public final class TerrainRenderer {
             GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit + 3);
             GlStateManager.bindTexture(SCENE.depth);
             GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
-            // Water blends with the alpha its material computes; the layer's alpha test would cut clear water.
-            layerAlphaTest = GL11.glIsEnabled(GL11.GL_ALPHA_TEST);
-            if (layerAlphaTest) {
-                GlStateManager.disableAlpha();
-            }
         }
         layerProgram = program;
     }
@@ -188,7 +188,7 @@ public final class TerrainRenderer {
             return;
         }
         GL20.glUseProgram(0);
-        if (layerProgram == water && layerAlphaTest) {
+        if (layerAlphaTest) {
             GlStateManager.enableAlpha();
         }
         layerProgram = null;
