@@ -202,9 +202,10 @@ public final class SelfVisualsRenderer {
         frame = null;
     }
 
-    /** Whether the models drawn now are the local player's, restyled this frame. */
+    /** Whether the models drawn now are the local player's, and this frame restyles or outlines them. */
     public static boolean styles(Entity entity) {
-        return frame != null && entity == Minecraft.getMinecraft().player;
+        return frame != null && (frame.rendersModel() || frame.drawsOutline())
+                && entity == Minecraft.getMinecraft().player;
     }
 
     /** In place of the player's body model draw. */
