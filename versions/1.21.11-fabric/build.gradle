@@ -14,6 +14,17 @@ java {
     }
 }
 
+loom {
+    mods {
+        recte {
+            sourceSet sourceSets.main
+            // Dev runs put common on the classpath as its own jar. Grouped with this mod, its assets are served
+            // as the mod's, as they are from the production jar, which contains them.
+            dependency dependencies.create(project(":common"))
+        }
+    }
+}
+
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings loom.officialMojangMappings()
