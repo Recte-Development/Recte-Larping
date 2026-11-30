@@ -6,6 +6,7 @@ import cc.recte.module.impl.BlockOverlay;
 import cc.recte.module.impl.Capes;
 import cc.recte.module.impl.CelestialWeather;
 import cc.recte.module.impl.ClickPulse;
+import cc.recte.module.impl.CustomChat;
 import cc.recte.module.impl.CustomCrosshair;
 import cc.recte.module.impl.Fog;
 import cc.recte.module.impl.Hats;
@@ -16,10 +17,12 @@ import cc.recte.module.impl.ItemPhysic;
 import cc.recte.module.impl.JumpFx;
 import cc.recte.module.impl.KillFx;
 import cc.recte.module.impl.LineGlyphs;
+import cc.recte.module.impl.MapArt;
 import cc.recte.module.impl.MenuBackground;
 import cc.recte.module.impl.MotionBlur;
 import cc.recte.module.impl.NoBlockRotation;
 import cc.recte.module.impl.PlayerTrail;
+import cc.recte.module.impl.SmoothCamera;
 import cc.recte.module.impl.SwingAnimation;
 import cc.recte.module.impl.ViewModel;
 import cc.recte.module.impl.Wings;
@@ -53,5 +56,8 @@ public final class Modules {
         manager.register(new PlayerTrail());
         manager.register(new AstralWeaponTrails());
         manager.register(new CelestialWeather());
+        manager.register(new CustomChat());
+        manager.register(new SmoothCamera());
+        manager.register(new MapArt());
     }
 }
