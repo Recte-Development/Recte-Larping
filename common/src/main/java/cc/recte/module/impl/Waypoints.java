@@ -102,6 +102,8 @@ public final class Waypoints extends Module {
     private CameraFrame frame;
     private List<Waypoint> inView;
     private String message = "";
+    /** The default color last put in the form, to tell whether the player has picked their own since. */
+    private int suggestedColor = DEFAULT_COLORS[0];
     private boolean confirmingDelete;
     private boolean loadingSelection;
 
@@ -279,6 +281,7 @@ public final class Waypoints extends Module {
         String world = worldKey();
         if (world != null && store().remove(world, id)) {
             refreshSelector();
+            suggestColor(false);
         }
     }
 
@@ -320,6 +323,7 @@ public final class Waypoints extends Module {
         List<Waypoint> after = store().waypoints(world);
         if (after.size() > before) {
             notice.show("Waypoint added", after.get(after.size() - 1).name(), false, now);
+            suggestColor(false);
         }
     }
 
@@ -331,8 +335,16 @@ public final class Waypoints extends Module {
         }
         newName.set("");
         newPosition.set("");
-        newColor.set(nextColor());
+        suggestColor(true);
         message = isEnabled() ? "Waypoint added." : "Waypoint added. Turn the module on to see it.";
+    }
+
+    /** Puts the next default color in the form, unless the player picked their own there and it is not forced. */
+    private void suggestColor(boolean force) {
+        if (force || newColor.argb() == suggestedColor) {
+            suggestedColor = nextColor();
+            newColor.set(suggestedColor);
+        }
     }
 
     private void saveSelection() {
@@ -418,7 +430,7 @@ public final class Waypoints extends Module {
         if (changed) {
             selected.displayAs(folder == null ? "Saved on this server" : "Saved in this world");
             selected.set(NONE);
-            newColor.set(nextColor());
+            suggestColor(true);
             message = "";
         }
         return worldKey;
