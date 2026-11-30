@@ -7,10 +7,17 @@ package cc.recte.module.impl.cosmetic;
 public final class LuminousWings {
     /** Draw passes in order. Halo, detail and glow add light; the surface blends over what is behind it. */
     public enum Pass {
-        HALO, SURFACE, DETAIL, GLOW;
+        HALO(CosmeticBlend.ADDITIVE), SURFACE(CosmeticBlend.TRANSLUCENT), DETAIL(CosmeticBlend.ADDITIVE),
+        GLOW(CosmeticBlend.ADDITIVE);
 
-        public boolean isAdditive() {
-            return this != SURFACE;
+        private final CosmeticBlend blend;
+
+        Pass(CosmeticBlend blend) {
+            this.blend = blend;
+        }
+
+        public CosmeticBlend blend() {
+            return blend;
         }
     }
 

@@ -1,6 +1,7 @@
 package cc.recte.module;
 
 import cc.recte.module.impl.Capes;
+import cc.recte.module.impl.Hats;
 import cc.recte.module.impl.Wings;
 
 /** Every module, in click GUI order. */
@@ -11,5 +12,6 @@ public final class Modules {
     public static void registerAll(ModuleManager manager) {
         manager.register(new Capes());
         manager.register(new Wings());
+        manager.register(new Hats());
     }
 }

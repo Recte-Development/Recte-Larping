@@ -1,5 +1,6 @@
 package cc.recte.forge.mixin.module.cosmetic;
 
+import cc.recte.forge.cosmetic.CosmeticHatsLayer;
 import cc.recte.forge.cosmetic.CosmeticWingsLayer;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.entity.RenderPlayer;
@@ -14,5 +15,6 @@ public abstract class RenderPlayerMixin {
     private void recte$addCosmeticLayers(RenderManager renderManager, boolean smallArms, CallbackInfo ci) {
         RenderPlayer renderer = (RenderPlayer) (Object) this;
         renderer.addLayer(new CosmeticWingsLayer(renderer));
+        renderer.addLayer(new CosmeticHatsLayer(renderer));
     }
 }

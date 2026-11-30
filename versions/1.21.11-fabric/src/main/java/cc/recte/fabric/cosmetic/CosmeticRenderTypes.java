@@ -1,8 +1,10 @@
 package cc.recte.fabric.cosmetic;
 
+import cc.recte.module.impl.cosmetic.CosmeticBlend;
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.DepthTestFunction;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -12,25 +14,64 @@ import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-/** Untextured, unlit cosmetic geometry: depth tested, both faces, no depth writes, sorted back to front. */
+/**
+ * Unlit cosmetic geometry, depth tested. Untextured types draw both faces and, except solid ones, write no depth
+ * and sort back to front.
+ */
 final class CosmeticRenderTypes {
-    static final RenderType TRANSLUCENT = RenderType.create("recte_cosmetic_translucent",
-            RenderSetup.builder(pipeline("cosmetic_translucent", BlendFunction.TRANSLUCENT)).sortOnUpload()
-                    .createRenderSetup());
-    /** Adds the color weighted by its alpha, for light. */
-    static final RenderType ADDITIVE = RenderType.create("recte_cosmetic_additive",
-            RenderSetup.builder(pipeline("cosmetic_additive", BlendFunction.LIGHTNING)).sortOnUpload()
-                    .createRenderSetup());
+    private static final RenderType SOLID = RenderType.create("recte_cosmetic_solid",
+            RenderSetup.builder(RenderPipelines.register(RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+                    .withLocation(Identifier.fromNamespaceAndPath("recte", "pipeline/cosmetic_solid"))
+                    .withoutBlend()
+                    .withDepthWrite(true)
+                    .withCull(false)
+                    .build())).createRenderSetup());
+    private static final RenderType TRANSLUCENT = blended("cosmetic_translucent", BlendFunction.TRANSLUCENT);
+    private static final RenderType ADDITIVE = blended("cosmetic_additive", BlendFunction.LIGHTNING);
+    /** Opaque, textured and lit by its vertex colors; back faces culled. */
+    private static final RenderPipeline TEXTURED = RenderPipelines.register(
+            RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
+                    .withLocation(Identifier.fromNamespaceAndPath("recte", "pipeline/cosmetic_textured"))
+                    .withoutBlend()
+                    .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
+                    .withDepthWrite(true)
+                    .withCull(true)
+                    .build());
 
     private CosmeticRenderTypes() {
     }
 
-    private static RenderPipeline pipeline(String name, BlendFunction blend) {
-        return RenderPipelines.register(RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
-                .withLocation(Identifier.fromNamespaceAndPath("recte", "pipeline/" + name))
-                .withBlend(blend)
-                .withCull(false)
-                .build());
+    static RenderType of(CosmeticBlend blend) {
+        switch (blend) {
+            case SOLID:
+                return SOLID;
+            case TRANSLUCENT:
+                return TRANSLUCENT;
+            case ADDITIVE:
+                return ADDITIVE;
+            default:
+                throw new IllegalArgumentException(blend.name());
+        }
+    }
+
+    /** Submission order for hat-like geometry: opaque with the entities, then blended, then light. */
+    static int order(CosmeticBlend blend) {
+        return blend == CosmeticBlend.SOLID ? 0 : blend == CosmeticBlend.TRANSLUCENT ? 2 : 3;
+    }
+
+    /** A new type for the texture; create one per texture and keep it. */
+    static RenderType textured(String name, Identifier texture) {
+        return RenderType.create("recte_cosmetic_" + name,
+                RenderSetup.builder(TEXTURED).withTexture("Sampler0", texture).createRenderSetup());
+    }
+
+    private static RenderType blended(String name, BlendFunction blend) {
+        return RenderType.create("recte_" + name,
+                RenderSetup.builder(RenderPipelines.register(RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+                        .withLocation(Identifier.fromNamespaceAndPath("recte", "pipeline/" + name))
+                        .withBlend(blend)
+                        .withCull(false)
+                        .build())).sortOnUpload().createRenderSetup());
     }
 
     /**

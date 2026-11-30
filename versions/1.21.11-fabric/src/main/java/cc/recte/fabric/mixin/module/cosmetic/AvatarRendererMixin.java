@@ -1,5 +1,6 @@
 package cc.recte.fabric.mixin.module.cosmetic;
 
+import cc.recte.fabric.cosmetic.CosmeticHatsLayer;
 import cc.recte.fabric.cosmetic.CosmeticWingsLayer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
@@ -13,6 +14,8 @@ public abstract class AvatarRendererMixin {
     @Inject(method = "<init>", at = @At("TAIL"))
     private void recte$addCosmeticLayers(EntityRendererProvider.Context context, boolean slim, CallbackInfo ci) {
         AvatarRenderer<?> renderer = (AvatarRenderer<?>) (Object) this;
-        ((LivingEntityRendererAccessor) renderer).recte$addLayer(new CosmeticWingsLayer(renderer));
+        LivingEntityRendererAccessor layers = (LivingEntityRendererAccessor) renderer;
+        layers.recte$addLayer(new CosmeticWingsLayer(renderer));
+        layers.recte$addLayer(new CosmeticHatsLayer(renderer));
     }
 }

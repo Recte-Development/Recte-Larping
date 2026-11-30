@@ -80,8 +80,7 @@ public final class CosmeticWingsLayer extends RenderLayer<AvatarRenderState, Pla
 
     private static void submit(OrderedSubmitNodeCollector collector, PoseStack poseStack, LuminousWings.Frame frame,
                                LuminousWings.Pass pass) {
-        RenderType type = pass.isAdditive() ? CosmeticRenderTypes.ADDITIVE : CosmeticRenderTypes.TRANSLUCENT;
-        collector.submitCustomGeometry(poseStack, type, (pose, consumer) -> {
+        collector.submitCustomGeometry(poseStack, CosmeticRenderTypes.of(pass.blend()), (pose, consumer) -> {
             float[] camera = CosmeticRenderTypes.cameraIn(pose);
             frame.emit(pass, (x, y, z, u, v, argb) -> consumer.addVertex(pose, x, y, z).setColor(argb),
                     camera[0], camera[1], camera[2]);

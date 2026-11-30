@@ -100,7 +100,7 @@ public final class CosmeticWingsLayer implements LayerRenderer<AbstractClientPla
     }
 
     private static void draw(LuminousWings.Frame frame, LuminousWings.Pass pass, float[] viewer) {
-        GlQuads.drawUnlit(pass.isAdditive(), sink -> frame.emit(pass, sink, viewer[0], viewer[1], viewer[2]));
+        GlQuads.draw(pass.blend(), sink -> frame.emit(pass, sink, viewer[0], viewer[1], viewer[2]));
     }
 
     /** The dragon model has only its right wing; the left one is the same part mirrored. */
