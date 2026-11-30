@@ -5,6 +5,8 @@ import cc.recte.module.Module;
 import cc.recte.module.impl.overlay.Accent;
 import cc.recte.module.impl.world.SelectionGlide;
 import cc.recte.module.impl.world.SelectionShape;
+import cc.recte.module.impl.world.WorldShaders;
+import cc.recte.platform.Services;
 import cc.recte.setting.BooleanSetting;
 import cc.recte.setting.ColorSetting;
 import cc.recte.setting.ModeSetting;
@@ -13,11 +15,13 @@ import cc.recte.setting.NumberSetting;
 /**
  * Replaces the outline of the block the player already targets with glowing edges and an optional fill that glide
  * between targets. Versions draw what {@link #emitEdges} and {@link #emitFill} produce with depth testing, so the
- * overlay never shows through other blocks.
+ * overlay never shows through other blocks, and blur what {@link #emitGlow} produces into a bloom over the scene.
  */
 public final class BlockOverlay extends Module {
     /** How far the drawn box sits outside the shape, as vanilla's outline does, so it does not fight the faces. */
     private static final double INFLATE = 0.002;
+    /** A camera that moves further than this between frames, in blocks, has teleported: the box starts over. */
+    private static final double TELEPORT_DISTANCE = 8;
 
     private final NumberSetting transition = add(new NumberSetting("Transition",
             "Time to glide to another block, in milliseconds; 0 is instant", 240, 0, 300, 10));
@@ -25,19 +29,25 @@ public final class BlockOverlay extends Module {
             "Use your interface accent or a custom color", "Theme", "Theme", "Custom"));
     private final ColorSetting color = add(new ColorSetting("Color", "Custom highlight color", 0xFFEAEAEA));
     private final NumberSetting outlineOpacity = add(new NumberSetting("Outline Opacity",
-            "Outline visibility", 0.85, 0.1, 1, 0.05));
+            "Outline visibility", 0.85, 0.1, 1, 0.05).displayAsPercent());
     private final NumberSetting outlineThickness = add(new NumberSetting("Outline Thickness",
             "Stroke width in blocks", 0.015, 0.005, 0.05, 0.005));
     private final BooleanSetting fill = add(new BooleanSetting("Fill", "Subtle tint over the selected shape", true));
     private final NumberSetting fillOpacity = add(new NumberSetting("Fill Opacity",
-            "Keep the block texture visible", 0.15, 0.01, 0.3, 0.01));
+            "Keep the block texture visible", 0.15, 0.01, 0.3, 0.01).displayAsPercent());
     private final NumberSetting glow = add(new NumberSetting("Glow",
-            "Soft edge halo around the outline", 1.5, 0, 1.5, 0.05));
+            "Soft edge halo and shared quality-controlled bloom", 1.5, 0, 1.5, 0.05).displayAsPercent());
 
     private final SelectionGlide glide = new SelectionGlide();
     private final double[] targetBox = new double[6];
     private final double[] drawn = new double[6];
     private SelectionShape shape;
+    private Object frameLevel;
+    private Object framePlayer;
+    private boolean hasCamera;
+    private double cameraX;
+    private double cameraY;
+    private double cameraZ;
 
     public BlockOverlay() {
         super("Block Overlay", "Highlight the block you aim at", Category.VISUALS);
@@ -55,13 +65,56 @@ public final class BlockOverlay extends Module {
         clear();
     }
 
+    @Override
+    public String status() {
+        if (!isEnabled() || glow.get() <= 0) {
+            return "";
+        }
+        WorldShaders shaders = Services.get(WorldShaders.class);
+        if (!shaders.supported()) {
+            return "No bloom: this graphics driver cannot run shaders";
+        }
+        return shaders.shaderPackActive() ? "Bloom paused while a shader pack is in use" : "";
+    }
+
     /**
-     * Forgets the current box so the next target fades in where it is: after a world change, or when a shape keeps
-     * the vanilla outline.
+     * Forgets the current box so the next target fades in where it is, for example when a shape keeps the vanilla
+     * outline.
      */
     public void clear() {
         glide.reset();
         shape = null;
+        frameLevel = null;
+        framePlayer = null;
+        hasCamera = false;
+    }
+
+    /**
+     * Starts a frame and returns whether the overlay replaces the vanilla outline in it. It does not while
+     * {@code active} is false (a screen open, the HUD hidden, the window unfocused, or no living player); then it
+     * forgets its box. A new level, a new player entity (a respawn) or a teleport of the camera forgets it too.
+     * Level and player are compared by identity.
+     */
+    public boolean beginFrame(Object level, Object player, double cameraX, double cameraY, double cameraZ,
+                              boolean active) {
+        if (!active) {
+            clear();
+            return false;
+        }
+        double dx = cameraX - this.cameraX;
+        double dy = cameraY - this.cameraY;
+        double dz = cameraZ - this.cameraZ;
+        boolean teleported = hasCamera && dx * dx + dy * dy + dz * dz > TELEPORT_DISTANCE * TELEPORT_DISTANCE;
+        if (level != frameLevel || player != framePlayer || teleported) {
+            clear();
+            frameLevel = level;
+            framePlayer = player;
+        }
+        hasCamera = true;
+        this.cameraX = cameraX;
+        this.cameraY = cameraY;
+        this.cameraZ = cameraZ;
+        return true;
     }
 
     /**
@@ -99,19 +152,29 @@ public final class BlockOverlay extends Module {
         int halo = withAlpha(color(), edgeAlpha * haloAmount * 0.09);
         int outerHalo = withAlpha(halo, 0.35);
         double width = outlineThickness.get();
-        double[] edges = shape.edges();
-        for (int i = 0; i < edges.length; i += 6) {
-            double ax = lerp(drawn[0], drawn[3], edges[i]);
-            double ay = lerp(drawn[1], drawn[4], edges[i + 1]);
-            double az = lerp(drawn[2], drawn[5], edges[i + 2]);
-            double bx = lerp(drawn[0], drawn[3], edges[i + 3]);
-            double by = lerp(drawn[1], drawn[4], edges[i + 4]);
-            double bz = lerp(drawn[2], drawn[5], edges[i + 5]);
+        for (int edge = 0; edge < shape.edges().length; edge += 6) {
             if (haloAmount > 0) {
-                ribbon(out, ax, ay, az, bx, by, bz, width * 3, halo, cameraX, cameraY, cameraZ);
-                ribbon(out, ax, ay, az, bx, by, bz, width * 5, outerHalo, cameraX, cameraY, cameraZ);
+                edgeRibbon(out, edge, width * 3, halo, cameraX, cameraY, cameraZ);
+                edgeRibbon(out, edge, width * 5, outerHalo, cameraX, cameraY, cameraZ);
             }
-            ribbon(out, ax, ay, az, bx, by, bz, width, core, cameraX, cameraY, cameraZ);
+            edgeRibbon(out, edge, width, core, cameraX, cameraY, cameraZ);
+        }
+    }
+
+    /** Whether the bloom pass has a glow to draw; call after {@link #update} returned true. */
+    public boolean glows() {
+        return glow.get() > 0 && glide.alpha() > 0.001;
+    }
+
+    /**
+     * Writes the source of the bloom: one wide ribbon per edge, as {@link #emitEdges} does, for additive blending
+     * into a cleared target that versions blur and add over the scene. Call when {@link #glows} returned true.
+     */
+    public void emitGlow(QuadConsumer out, double cameraX, double cameraY, double cameraZ) {
+        int source = withAlpha(color(), glide.alpha() * outlineOpacity.get() * glow.get() * 0.25);
+        double width = outlineThickness.get() * 3;
+        for (int edge = 0; edge < shape.edges().length; edge += 6) {
+            edgeRibbon(out, edge, width, source, cameraX, cameraY, cameraZ);
         }
     }
 
@@ -143,6 +206,16 @@ public final class BlockOverlay extends Module {
 
     private int color() {
         return colorMode.is("Custom") ? color.argb() : Accent.PRIMARY;
+    }
+
+    /** The ribbon along the edge whose six coordinates start at {@code edge} in the shape's edge list. */
+    private void edgeRibbon(QuadConsumer out, int edge, double width, int argb, double cameraX, double cameraY,
+                            double cameraZ) {
+        double[] edges = shape.edges();
+        ribbon(out, lerp(drawn[0], drawn[3], edges[edge]), lerp(drawn[1], drawn[4], edges[edge + 1]),
+                lerp(drawn[2], drawn[5], edges[edge + 2]), lerp(drawn[0], drawn[3], edges[edge + 3]),
+                lerp(drawn[1], drawn[4], edges[edge + 4]), lerp(drawn[2], drawn[5], edges[edge + 5]), width, argb,
+                cameraX, cameraY, cameraZ);
     }
 
     private static void ribbon(QuadConsumer out, double ax, double ay, double az, double bx, double by, double bz,

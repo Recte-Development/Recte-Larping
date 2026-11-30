@@ -1,15 +1,20 @@
 package cc.recte.fabric.mixin.module.world;
 
 import cc.recte.Recte;
+import cc.recte.fabric.world.OverlayBloom;
 import cc.recte.module.impl.BlockOverlay;
 import cc.recte.module.impl.world.EnabledModules;
 import cc.recte.module.impl.world.SelectionShape;
+import cc.recte.module.impl.world.WorldShaders;
+import cc.recte.platform.Services;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -22,6 +27,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -31,19 +37,26 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Draws the Block Overlay in place of the vanilla block outline, in the same pass vanilla would draw the outline
- * of that block, depth tested against the world.
+ * of that block, depth tested against the world, and its bloom at the end of the main frame pass
+ * ({@code method_62214}, which {@code addMainPass} schedules).
  */
 @Mixin(LevelRenderer.class)
 public abstract class BlockOverlayMixin {
     @Unique
-    private static final RenderType recte$world$EDGES = recte$world$renderType("block_overlay_edges", BlendFunction.LIGHTNING, false);
+    private static final RenderType recte$world$EDGES = recte$world$renderType("block_overlay_edges",
+            BlendFunction.LIGHTNING, false);
     @Unique
-    private static final RenderType recte$world$FILL = recte$world$renderType("block_overlay_fill", BlendFunction.TRANSLUCENT, true);
+    private static final RenderType recte$world$FILL = recte$world$renderType("block_overlay_fill",
+            BlendFunction.TRANSLUCENT, true);
 
     @Shadow
+    @Final
+    private Minecraft minecraft;
+    @Shadow
     private ClientLevel level;
-    @Unique
-    private ClientLevel recte$world$overlayLevel;
+    @Shadow
+    @Final
+    private LevelRenderState levelRenderState;
     @Unique
     private VoxelShape recte$world$shape;
     @Unique
@@ -63,9 +76,13 @@ public abstract class BlockOverlayMixin {
         if (overlay == null) {
             return;
         }
-        if (level != recte$world$overlayLevel) {
-            recte$world$overlayLevel = level;
-            overlay.clear();
+        LocalPlayer player = minecraft.player;
+        boolean active = minecraft.screen == null && !minecraft.options.hideGui && minecraft.isWindowActive()
+                && player != null && player.isAlive();
+        Vec3 eye = camera.position();
+        if (!overlay.beginFrame(level, player, eye.x, eye.y, eye.z, active)) {
+            recte$world$keepsVanillaOutline = true;
+            return;
         }
         BlockOutlineRenderState outline = state.blockOutlineRenderState;
         if (outline == null) {
@@ -80,13 +97,14 @@ public abstract class BlockOverlayMixin {
             return;
         }
         BlockPos pos = outline.pos();
-        recte$world$overlayVisible = overlay.update(selection, pos.getX(), pos.getY(), pos.getZ(), System.nanoTime() / 1e9);
+        recte$world$overlayVisible = overlay.update(selection, pos.getX(), pos.getY(), pos.getZ(),
+                System.nanoTime() / 1e9);
         recte$world$overlayTranslucent = outline.isTranslucent();
     }
 
     @Inject(method = "renderBlockOutline", at = @At("HEAD"), cancellable = true)
-    private void recte$world$drawOverlay(MultiBufferSource.BufferSource buffers, PoseStack poseStack, boolean translucentPass,
-                                         LevelRenderState state, CallbackInfo ci) {
+    private void recte$world$drawOverlay(MultiBufferSource.BufferSource buffers, PoseStack poseStack,
+                                         boolean translucentPass, LevelRenderState state, CallbackInfo ci) {
         BlockOverlay overlay = EnabledModules.get(BlockOverlay.class);
         if (overlay == null || recte$world$keepsVanillaOutline) {
             return;
@@ -103,6 +121,24 @@ public abstract class BlockOverlayMixin {
         VertexConsumer fill = buffers.getBuffer(recte$world$FILL);
         overlay.emitFill((x, y, z, argb) -> fill.addVertex(pose, (float) (x - camera.x), (float) (y - camera.y),
                 (float) (z - camera.z)).setColor(argb));
+    }
+
+    /** After the last batch of the pass, which holds a translucent block's overlay. */
+    @Inject(method = "method_62214", at = @At(value = "INVOKE:LAST", shift = At.Shift.AFTER,
+            target = "Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;endBatch()V"))
+    private void recte$world$drawBloom(CallbackInfo ci) {
+        BlockOverlay overlay = EnabledModules.get(BlockOverlay.class);
+        if (overlay != null && recte$world$overlayVisible && overlay.glows()
+                && !Services.get(WorldShaders.class).shaderPackActive()) {
+            OverlayBloom.draw(overlay, levelRenderState.cameraRenderState.pos);
+        }
+    }
+
+    @Inject(method = "setLevel", at = @At("HEAD"))
+    private void recte$world$releaseBloom(ClientLevel newLevel, CallbackInfo ci) {
+        if (newLevel == null) {
+            OverlayBloom.release();
+        }
     }
 
     /** Builds the overlay geometry once per voxel shape; block states share their shape instances. */
