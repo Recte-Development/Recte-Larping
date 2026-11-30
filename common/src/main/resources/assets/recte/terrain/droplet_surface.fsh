@@ -2,8 +2,6 @@
 #define texture texture2D
 #moj_import "material.glsl"
 
-uniform sampler2D SceneColor;
-uniform sampler2D SceneDepth;
 uniform vec2 ScreenSize;
 
 #moj_import <recte:terrain/droplets.glsl>

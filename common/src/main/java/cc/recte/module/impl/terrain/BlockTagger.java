@@ -93,6 +93,11 @@ public final class BlockTagger {
         return VertexTags.withTag(color, code);
     }
 
+    /** True when the block has an uncovered snowy top on a solid layer, the faces {@link #snowCells} may split. */
+    public boolean snowsOnTop() {
+        return snow && kind == VertexTags.Kind.NONE && snowSolid && !Float.isInfinite(snowTop);
+    }
+
     /**
      * How many cells along each edge a quad of this block is split into so drift relief can bend it: the snow
      * cells for an upward face of a solid, uncovered, sky-lit block whose top edge reaches the snow top, else 0.

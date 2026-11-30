@@ -47,6 +47,17 @@ class MaterialBlockTest {
     }
 
     @Test
+    void membersSpanTheWholeBlock() {
+        int vec4s = 0;
+        for (int count : MaterialBlock.MEMBER_VEC4S) {
+            vec4s += count;
+        }
+
+        assertEquals(MaterialBlock.MEMBERS.length, MaterialBlock.MEMBER_VEC4S.length);
+        assertEquals(MaterialBlock.VEC4S, vec4s);
+    }
+
+    @Test
     void theWindMovesWithFrameTimeAndSkipsLongGaps() {
         TerrainFrame frame = new TerrainFrame();
         MaterialBlock block = new MaterialBlock();

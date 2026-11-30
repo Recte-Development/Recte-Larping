@@ -8,7 +8,7 @@ uniform sampler2D DropletMask;
 uniform sampler2D DropletDepth;
 uniform vec2 ScreenSize;
 
-#moj_import <recte:terrain/droplets.glsl>
+#moj_import <recte:terrain/droplet_composite.glsl>
 
 varying vec2 texCoord;
 

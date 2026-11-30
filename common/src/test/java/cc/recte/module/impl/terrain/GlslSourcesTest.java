@@ -54,7 +54,8 @@ class GlslSourcesTest {
                 "snowflake.fsh"}) {
             String source = GlslSources.load("assets/recte/terrain/" + name, Collections.singletonList("RECTE_WATER"),
                     GlslSources.classpath());
-            assertTrue(source.startsWith("#version 120\n#define RECTE_WATER\n"), name);
+            // Checkouts may turn the files' line endings into CRLF.
+            assertTrue(source.matches("(?s)#version 120\\r?\\n#define RECTE_WATER\\n.*"), name);
             assertFalse(source.contains("#moj_import"), name);
         }
     }

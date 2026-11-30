@@ -34,6 +34,12 @@ public final class MaterialBlock {
     public static final int VEC4S = 68;
     public static final int FLOATS = VEC4S * 4;
     public static final int BYTES = FLOATS * 4;
+    /** The block's members in order, for programs that take them as separate uniforms. */
+    public static final String[] MEMBERS = {"WindTime", "Water", "WaterFlags", "Wet", "Modes", "Sun", "Sky", "Camera",
+            "Snow", "ViewProjection", "InverseViewProjection", "SnowTrailInfo", "SnowTrailBounds", "SnowTracks",
+            "CameraWorld"};
+    /** How many vec4s each member spans: 4 for a matrix, 48 for the footstep array. */
+    public static final int[] MEMBER_VEC4S = {1, 1, 1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 1, SnowTrail.TRACKS, 1};
     static final int WIND_TIME = 0;
     static final int WATER = 4;
     static final int WATER_FLAGS = 8;
