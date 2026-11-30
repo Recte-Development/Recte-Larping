@@ -56,6 +56,7 @@ public final class Hats extends Module {
 
     public Hats() {
         super("Hats", "Wear any combination of hats, from crowns to a Shakespeare bust", Category.COSMETICS);
+        addSearchAliases("China Hat");
         accessoryOpacity.visibleWhen(() -> crown.isOn() || halo.isOn());
         topColor.visibleWhen(cone::isOn);
         rimColor.visibleWhen(cone::isOn);
