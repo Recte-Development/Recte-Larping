@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class CorpseMixin {
     /** A KillFX finisher draws the victim's body itself while it plays. */
     @Inject(method = "shouldRender", at = @At("HEAD"), cancellable = true)
-    private <E extends Entity> void recte$hideFinisherCorpse(E entity, Frustum frustum, double x, double y, double z,
+    private <E extends Entity> void recte$effects$hideFinisherCorpse(E entity, Frustum frustum, double x, double y, double z,
                                                              CallbackInfoReturnable<Boolean> cir) {
         KillFx killFx = Effects.find(KillFx.class);
         if (killFx != null && killFx.isEnabled() && killFx.hides(entity.getId())) {

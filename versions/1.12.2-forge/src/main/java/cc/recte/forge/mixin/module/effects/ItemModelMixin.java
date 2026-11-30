@@ -14,7 +14,7 @@ public abstract class ItemModelMixin {
     /** The item's transform is on the model-view stack here, ready for its model's quads. */
     @Inject(method = "renderModel(Lnet/minecraft/client/renderer/block/model/IBakedModel;ILnet/minecraft/item/ItemStack;)V",
             at = @At("HEAD"))
-    private void recte$captureBlade(IBakedModel model, int color, ItemStack stack, CallbackInfo ci) {
+    private void recte$effects$captureBlade(IBakedModel model, int color, ItemStack stack, CallbackInfo ci) {
         HandTrails.capture(model, stack);
     }
 }
