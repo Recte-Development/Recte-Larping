@@ -5,7 +5,9 @@ import cc.recte.module.impl.effect.CombatEvent;
 import cc.recte.module.impl.effect.EffectSound;
 import cc.recte.module.impl.effect.EffectWorld;
 import cc.recte.module.impl.effect.Effects;
+import cc.recte.module.impl.effect.HitEvent;
 import cc.recte.module.impl.effect.PlayerState;
+import cc.recte.module.impl.effect.TrackedEntity;
 import cc.recte.module.impl.effect.VanillaParticle;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
@@ -13,13 +15,17 @@ import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.entity.Entity;
-import net.minecraft.init.SoundEvents;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.IProjectile;
 import net.minecraft.entity.player.EnumPlayerModelParts;
-import net.minecraft.util.math.AxisAlignedBB;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.entity.projectile.EntityFireball;
+import net.minecraft.init.MobEffects;
+import net.minecraft.init.SoundEvents;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvent;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
 
@@ -34,6 +40,9 @@ public final class ForgeEffectWorld implements EffectWorld {
     private final PlayerState player = new PlayerState();
     private final List<AxisAlignedBB> boxes = new ArrayList<AxisAlignedBB>();
     private final List<CombatEvent> events = new ArrayList<CombatEvent>();
+    private final List<HitEvent> hits = new ArrayList<HitEvent>();
+    private final List<TrackedEntity> nearby = new ArrayList<TrackedEntity>();
+    private boolean nearbyFresh;
     private WorldClient world;
     private int playerId;
     private boolean jumped;
@@ -49,6 +58,8 @@ public final class ForgeEffectWorld implements EffectWorld {
         if (self == null || mc.world == null) {
             world = null;
             events.clear();
+            hits.clear();
+            nearbyFresh = false;
             return;
         }
         boolean fresh = mc.world != world || self.getEntityId() != playerId;
@@ -65,6 +76,8 @@ public final class ForgeEffectWorld implements EffectWorld {
         teleported = false;
         Effects.tick(this);
         events.clear();
+        hits.clear();
+        nearbyFresh = false;
     }
 
     /** The local player jumped. */
@@ -80,6 +93,12 @@ public final class ForgeEffectWorld implements EffectWorld {
     /** Something happened to another entity; effects read it at the end of the tick. */
     public void onCombat(CombatEvent.Kind kind, int entityId) {
         events.add(new CombatEvent(kind, entityId));
+    }
+
+    /** The local player hit a living entity with these bounds. */
+    public void onHit(int entityId, boolean player, double minX, double minY, double minZ,
+                      double maxX, double maxY, double maxZ) {
+        hits.add(new HitEvent(entityId, player, minX, minY, minZ, maxX, maxY, maxZ));
     }
 
     /** False until a tick captured the player in the current world. */
@@ -122,6 +141,9 @@ public final class ForgeEffectWorld implements EffectWorld {
         p.riding = self.isRiding();
         p.flying = self.capabilities.isFlying;
         p.gliding = self.isElytraFlying();
+        p.hurtTime = self.hurtTime;
+        p.attackStrength = self.getCooledAttackStrength(1f);
+        p.blind = self.isPotionActive(MobEffects.BLINDNESS);
         p.jumped = jumped;
         p.teleported = teleported || fresh;
     }
@@ -235,6 +257,34 @@ public final class ForgeEffectWorld implements EffectWorld {
             case AMETHYST_CLUSTER_FALL:
                 name = SoundEvents.BLOCK_GLASS_FALL;
                 break;
+            case IRON_GOLEM_ATTACK:
+                name = SoundEvents.ENTITY_IRONGOLEM_ATTACK;
+                break;
+            case ANVIL_LAND:
+                name = SoundEvents.BLOCK_ANVIL_LAND;
+                break;
+            case ATTACK_SWEEP:
+                name = SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP;
+                break;
+            case BIG_FALL:
+                name = SoundEvents.ENTITY_PLAYER_BIG_FALL;
+                break;
+            case NOTE_CHIME:
+                name = SoundEvents.BLOCK_NOTE_CHIME;
+                break;
+            case NOTE_BASS:
+            case NOTE_DIDGERIDOO:
+                name = SoundEvents.BLOCK_NOTE_BASS;
+                break;
+            case ORB_PICKUP:
+                name = SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP;
+                break;
+            case MACE_SMASH:
+                name = SoundEvents.ENTITY_ZOMBIE_BREAK_DOOR_WOOD;
+                break;
+            case VILLAGER_NO:
+                name = SoundEvents.ENTITY_VILLAGER_NO;
+                break;
             default:
                 name = SoundEvents.BLOCK_GLASS_BREAK;
                 break;
@@ -267,6 +317,33 @@ public final class ForgeEffectWorld implements EffectWorld {
     @Override
     public List<CombatEvent> combatEvents() {
         return events;
+    }
+
+    @Override
+    public List<HitEvent> hits() {
+        return hits;
+    }
+
+    @Override
+    public List<TrackedEntity> nearby() {
+        if (!nearbyFresh) {
+            nearbyFresh = true;
+            nearby.clear();
+            Entity self = Minecraft.getMinecraft().player;
+            for (Entity entity : world.loadedEntityList) {
+                boolean living = entity instanceof EntityLivingBase;
+                boolean projectile = entity instanceof IProjectile || entity instanceof EntityFireball;
+                double dx = entity.posX - self.posX;
+                double dy = entity.posY - self.posY;
+                double dz = entity.posZ - self.posZ;
+                if (entity != self && (living || projectile) && dx * dx + dy * dy + dz * dz <= 48 * 48) {
+                    nearby.add(new TrackedEntity(entity.getEntityId(), living, projectile, entity.posX, entity.posY,
+                            entity.posZ, entity.lastTickPosX, entity.lastTickPosY, entity.lastTickPosZ, entity.width,
+                            entity.height));
+                }
+            }
+        }
+        return nearby;
     }
 
     @Override

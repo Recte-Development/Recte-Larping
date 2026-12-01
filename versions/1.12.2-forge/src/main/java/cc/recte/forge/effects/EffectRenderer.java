@@ -23,6 +23,7 @@ import java.nio.FloatBuffer;
 public final class EffectRenderer {
     private static final ResourceLocation ATLAS = new ResourceLocation(Recte.MOD_ID, Mesh.ATLAS);
     private static final FloatBuffer MODEL_VIEW = BufferUtils.createFloatBuffer(16);
+    private static final FloatBuffer PROJECTION = BufferUtils.createFloatBuffer(16);
     private static final EffectFrame FRAME = new EffectFrame();
     private static final Mesh MESH = new Mesh();
     private static ModelPlayer wideModel;
@@ -66,6 +67,9 @@ public final class EffectRenderer {
         FRAME.upX = m.get(1);
         FRAME.upY = m.get(5);
         FRAME.upZ = m.get(9);
+        GlStateManager.getFloat(GL11.GL_PROJECTION_MATRIX, PROJECTION);
+        FRAME.tanHalfFov = 1f / PROJECTION.get(5);
+        FRAME.aspect = PROJECTION.get(5) / PROJECTION.get(0);
         FRAME.partialTicks = partialTicks;
         FRAME.firstPerson = mc.gameSettings.thirdPersonView == 0 && mc.getRenderViewEntity() == mc.player;
     }
@@ -120,9 +124,7 @@ public final class EffectRenderer {
 
     private static void drawQuads(Minecraft mc, Mesh mesh) {
         mc.getTextureManager().bindTexture(ATLAS);
-        GlStateManager.disableCull();
         GlStateManager.disableAlpha();
-        GlStateManager.depthMask(false);
         GlStateManager.shadeModel(GL11.GL_SMOOTH);
         Tessellator tessellator = Tessellator.getInstance();
         BufferBuilder buffer = tessellator.getBuffer();
@@ -136,6 +138,12 @@ public final class EffectRenderer {
                 GlStateManager.enableDepth();
             } else {
                 GlStateManager.disableDepth();
+            }
+            GlStateManager.depthMask(layer.solid);
+            if (layer.solid) {
+                GlStateManager.enableCull();
+            } else {
+                GlStateManager.disableCull();
             }
             if (layer.additive) {
                 GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
@@ -182,7 +190,7 @@ public final class EffectRenderer {
             GlStateManager.rotate((float) Math.toDegrees(draw.rotY), 0f, 1f, 0f);
             GlStateManager.rotate((float) Math.toDegrees(draw.rotZ), 0f, 0f, 1f);
             float scale = 0.9375f * draw.scale;
-            GlStateManager.scale(-scale, -scale, scale);
+            GlStateManager.scale(-scale * draw.stretchX, -scale * draw.stretchY, scale * draw.stretchZ);
             GlStateManager.translate(-draw.part.boxX(draw.avatar.slim) / 16f, -draw.part.boxY / 16f, 0f);
             box(model, draw).render(0.0625f);
             if ((draw.avatar.layers & draw.part.layer) != 0) {

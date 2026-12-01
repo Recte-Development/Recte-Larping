@@ -25,8 +25,8 @@ import java.util.Random;
 import java.util.Set;
 
 /**
- * Effects where you jump or land: outlines of the blocks around you lit by a wave, a glowing circle on the
- * ground, or a ring of Minecraft particles. Only the local player triggers them.
+ * Effects where you jump or land: outlines of the blocks around you lit by a wave, a hexagram growing on the
+ * ground, a glowing circle, or a ring of Minecraft particles. Only the local player triggers them.
  */
 public final class JumpFx extends EffectModule {
     private static final List<String> CIRCLE_STYLES = Arrays.asList(
@@ -40,8 +40,9 @@ public final class JumpFx extends EffectModule {
     private static final int MAX_CIRCLES = 6;
     private static final float TWO_PI = (float) (Math.PI * 2);
 
-    private final ModeSetting mode = add(new ModeSetting("Mode", "Terrain outlines, circles and particle rings",
-            "Ripple", "Terrain", "Ripple", "Shockwave", "Rune", "Bloom", "Corona", "Vortex", "Spectrum",
+    private final ModeSetting mode = add(new ModeSetting("Mode", "Terrain outlines, stars and Clarity jump effects",
+            "Star of David", "Terrain", "Star of David", "Ripple", "Shockwave", "Rune", "Bloom", "Corona", "Vortex",
+            "Spectrum",
             "Cloud", "End Rod", "Crit", "Flame", "Soul Flame", "Happy Villager"));
     private final ModeSetting trigger = add(new ModeSetting("Trigger", "Movement transition", "Land",
             "Jump", "Land", "Both"));
@@ -113,7 +114,7 @@ public final class JumpFx extends EffectModule {
     }
 
     private boolean lineMode() {
-        return mode.is("Terrain");
+        return mode.is("Terrain") || mode.is("Star of David");
     }
 
     private boolean circleMode() {
@@ -304,7 +305,7 @@ public final class JumpFx extends EffectModule {
         }
     }
 
-    /** A rune circle turning slowly: rings, a segmented band with glyph blocks, and a square inside. */
+    /** A rune circle turning slowly: rings, a segmented band with glyph blocks, and a hexagram inside. */
     private static void rune(CirclePainter p, float t, int c1, int c2, float seed, float tau) {
         float rotation = 0.6f * tau + TWO_PI * seed;
         float reveal = smoothstep(0f, 0.25f, t);
@@ -332,12 +333,13 @@ public final class JumpFx extends EffectModule {
                 }
             }
             float turn = -0.9f * tau;
-            int squareColor = runeColor(c1, c2, 0.4f);
-            for (int k = 0; k < 4; k++) {
-                float a = turn + k * TWO_PI / 4f;
-                float b = turn + (k + 1) * TWO_PI / 4f;
+            int starColor = runeColor(c1, c2, 0.4f);
+            for (int k = 0; k < 6; k++) {
+                // Two equilateral triangles, one pointing each way: the edges join every other corner.
+                float a = turn + (float) (Math.PI / 2) + (k / 3) * (float) Math.PI + (k % 3) * TWO_PI / 3f;
+                float b = turn + (float) (Math.PI / 2) + (k / 3) * (float) Math.PI + ((k % 3) + 1) * TWO_PI / 3f;
                 p.flatLine(0.508f * (float) Math.cos(a), 0.508f * (float) Math.sin(a),
-                        0.508f * (float) Math.cos(b), 0.508f * (float) Math.sin(b), 0.0288f, squareColor, 1.3f * reveal);
+                        0.508f * (float) Math.cos(b), 0.508f * (float) Math.sin(b), 0.0288f, starColor, 1.3f * reveal);
             }
         }
         p.fill(0.93f, runeColor(c1, c2, 0.5f), 0.08f);
@@ -585,10 +587,13 @@ public final class JumpFx extends EffectModule {
         }
     }
 
-    // ---- Terrain: block outlines around the landing, lit by a soft wave that runs outward.
+    // ---- Terrain: block outlines around the landing, lit by a soft wave that runs outward. Star of David: a
+    // hexagram on the ground that grows out from the landing.
 
     /** One pulse, with its outline built when it starts and the settings it started with. */
     private final class Pulse {
+        /** The hexagram grows and fades as a whole instead of being lit by the wave. */
+        final boolean star;
         final float born;
         final float duration;
         final float maxRadius;
@@ -622,7 +627,8 @@ public final class JumpFx extends EffectModule {
             originX = x;
             originY = y;
             originZ = z;
-            List<float[]> found = TerrainOutline.build(world, x, y, z, maxRadius);
+            star = mode.is("Star of David");
+            List<float[]> found = star ? hexagram() : TerrainOutline.build(world, x, y, z, maxRadius);
             edges = new float[found.size() * 6];
             for (int i = 0; i < found.size(); i++) {
                 System.arraycopy(found.get(i), 0, edges, i * 6, 6);
@@ -641,18 +647,20 @@ public final class JumpFx extends EffectModule {
             for (int i = 0; i < edgeCount; i++) {
                 int e = i * 6;
                 float distance = edges[e + 5];
-                if (distance > maxRadius) {
+                if (!star && distance > maxRadius) {
                     continue;
                 }
-                float alpha = Easing.smooth(1f - Math.abs(distance - front) / wave) * envelope * pulseOpacity;
+                float alpha = (star ? 1f : Easing.smooth(1f - Math.abs(distance - front) / wave)) * envelope
+                        * pulseOpacity;
                 if (alpha < 0.003f) {
                     continue;
                 }
-                double x0 = originX + edges[e];
-                double z0 = originZ + edges[e + 1];
-                double x1 = originX + edges[e + 2];
-                double z1 = originZ + edges[e + 3];
-                double y = originY + edges[e + 4];
+                float scale = star ? front : 1f;
+                double x0 = originX + edges[e] * scale;
+                double z0 = originZ + edges[e + 1] * scale;
+                double x1 = originX + edges[e + 2] * scale;
+                double z1 = originZ + edges[e + 3] * scale;
+                double y = originY + (star ? 0.012 : edges[e + 4]);
                 int base = Colors.scaleAlpha(shade, alpha);
                 if (glow > 0f) {
                     for (int halo = 0; halo < 3; halo++) {
@@ -669,6 +677,29 @@ public final class JumpFx extends EffectModule {
                 mesh.line(Mesh.Layer.ADDITIVE, Sprite.WHITE, x0, y, z0, x1, y, z1, thickness, thickness, core, core);
             }
         }
+    }
+
+    /**
+     * The six edges of a hexagram on a unit circle, as x0, z0, x1, z1, y, distance: two triangles joining every other
+     * corner of a hexagon whose first corner points to -Z.
+     */
+    static List<float[]> hexagram() {
+        float[] cornerX = new float[6];
+        float[] cornerZ = new float[6];
+        for (int i = 0; i < 6; i++) {
+            double angle = i * Math.PI / 3 - Math.PI / 2;
+            cornerX[i] = (float) Math.cos(angle);
+            cornerZ[i] = (float) Math.sin(angle);
+        }
+        List<float[]> edges = new ArrayList<float[]>();
+        for (int start = 0; start < 2; start++) {
+            for (int side = 0; side < 3; side++) {
+                int a = start + side * 2;
+                int b = start + (side * 2 + 2) % 6;
+                edges.add(new float[] {cornerX[a], cornerZ[a], cornerX[b], cornerZ[b], 0f, 0.5f});
+            }
+        }
+        return edges;
     }
 
     /**

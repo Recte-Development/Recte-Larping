@@ -52,8 +52,8 @@ public final class EffectRenderer {
                     .withFragmentShader("core/position_tex_color")
                     .withSampler("Sampler0")
                     .withBlend(layer.additive ? BlendFunction.LIGHTNING : BlendFunction.TRANSLUCENT)
-                    .withDepthWrite(false)
-                    .withCull(false)
+                    .withDepthWrite(layer.solid)
+                    .withCull(layer.solid)
                     .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS);
             if (!layer.depthTested) {
                 pipeline.withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST);
@@ -104,6 +104,8 @@ public final class EffectRenderer {
         FRAME.upY = up.y();
         FRAME.upZ = up.z();
         FRAME.partialTicks = camera.getPartialTickTime();
+        FRAME.aspect = (float) mc.getWindow().getWidth() / Math.max(1, mc.getWindow().getHeight());
+        FRAME.tanHalfFov = (float) Math.tan(Math.toRadians(mc.options.fov().get()) / 2);
         FRAME.firstPerson = mc.options.getCameraType().isFirstPerson() && camera.entity() == mc.player;
         FRAME.player = world.player();
         Effects.render(FRAME, MESH, mc.isPaused());
@@ -162,7 +164,7 @@ public final class EffectRenderer {
             pose.mulPose(Axis.YP.rotation(draw.rotY));
             pose.mulPose(Axis.ZP.rotation(draw.rotZ));
             float scale = 0.9375f * draw.scale;
-            pose.scale(-scale, -scale, scale);
+            pose.scale(-scale * draw.stretchX, -scale * draw.stretchY, scale * draw.stretchZ);
             pose.translate(-draw.part.boxX(draw.avatar.slim) / 16f, -draw.part.boxY / 16f, 0f);
             VertexConsumer buffer = consumers.getBuffer(RenderTypes.entityTranslucent((Identifier) draw.avatar.skin));
             box.render(pose, buffer, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, draw.argb);

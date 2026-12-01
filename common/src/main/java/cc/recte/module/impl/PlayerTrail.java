@@ -15,6 +15,7 @@ import cc.recte.module.impl.effect.PlayerState;
 import cc.recte.module.impl.effect.SizeCurve;
 import cc.recte.module.impl.effect.Splines;
 import cc.recte.module.impl.effect.Sprite;
+import cc.recte.module.impl.effect.TrackedEntity;
 import cc.recte.setting.BooleanSetting;
 import cc.recte.setting.ColorSetting;
 import cc.recte.setting.ModeSetting;
@@ -22,7 +23,9 @@ import cc.recte.setting.NumberSetting;
 import cc.recte.setting.Setting;
 
 import java.util.ArrayDeque;
+import java.util.HashMap;
 import java.util.Iterator;
+import java.util.Map;
 import java.util.Random;
 
 /**
@@ -39,6 +42,8 @@ public final class PlayerTrail extends EffectModule {
     private final ModeSetting style = add(new ModeSetting("Style", "Movement effect", "Ribbon",
             "Ribbon", "Glow", "Comet", "Ghost Echo", "Helix", "Stardust"));
     private final BooleanSetting player = add(new BooleanSetting("Player", "Trail behind yourself", true));
+    private final BooleanSetting entities = add(new BooleanSetting("Entities", "Nearby living entities", false));
+    private final BooleanSetting projectiles = add(new BooleanSetting("Projectiles", "Arrows and projectiles", true));
     private final BooleanSetting fullBody = add(new BooleanSetting("Full Body",
             "Span the whole body instead of a low band at the feet", true));
     private final ModeSetting ghostStyle = add(new ModeSetting("Ghost Style", "Snapshot material", "Original",
@@ -73,17 +78,10 @@ public final class PlayerTrail extends EffectModule {
     private final ArrayDeque<Ghost> ghosts = new ArrayDeque<Ghost>();
     private int ticks;
 
-    // Trail points, oldest first in a ring.
-    private final double[] pointX = new double[CAPACITY];
-    private final double[] pointY = new double[CAPACITY];
-    private final double[] pointZ = new double[CAPACITY];
-    private final float[] pointHeight = new float[CAPACITY];
-    private final float[] pointWidth = new float[CAPACITY];
-    private final int[] pointTick = new int[CAPACITY];
-    private final double[] pointPath = new double[CAPACITY];
-    private int first;
-    private int length;
-    private double travelled;
+    /** Your own trail, nearby living entities' trails and projectile trails, by entity id. */
+    private final History self = new History();
+    private final Map<Integer, History> bodies = new HashMap<Integer, History>();
+    private final Map<Integer, History> shots = new HashMap<Integer, History>();
 
     // The trail as drawn this frame: points along the spline, tail first.
     private final double[] keyX = new double[CAPACITY];
@@ -126,6 +124,8 @@ public final class PlayerTrail extends EffectModule {
         ghostFade.visibleWhen(ghost);
         maximumGhosts.visibleWhen(ghost);
         player.visibleWhen(ribbons);
+        entities.visibleWhen(ribbons);
+        projectiles.visibleWhen(ribbons);
         fullBody.visibleWhen(ribbons);
         width.visibleWhen(ribbons);
         gradient.visibleWhen(ribbons);
@@ -143,8 +143,9 @@ public final class PlayerTrail extends EffectModule {
     public void clear() {
         particles.clear();
         ghosts.clear();
-        length = 0;
-        first = 0;
+        self.clear();
+        bodies.clear();
+        shots.clear();
         ghostAnchored = false;
     }
 
@@ -153,17 +154,19 @@ public final class PlayerTrail extends EffectModule {
         ticks++;
         PlayerState p = world.player();
         int maxAge = Math.round(lifetime.floatValue() * 20f);
-        while (length > 0 && ticks - pointTick[first] > maxAge) {
-            first = (first + 1) % CAPACITY;
-            length--;
-        }
+        self.prune(ticks, maxAge);
+        prune(bodies, maxAge);
+        prune(shots, maxAge);
         boolean ghostEcho = style.is("Ghost Echo");
         if (!ghostEcho && player.isOn() && p.alive) {
-            sample(p);
+            sample(self, p.x, p.y, p.z, fullBody.isOn() ? p.height : 0.3f, p.width);
         }
         particles.tick(1f);
         if (trailParticles.isOn() && (ghostEcho || player.isOn())) {
-            shed(p, ghostEcho);
+            shed(p.x, p.y, p.z, p.prevX, p.prevY, p.prevZ, p.width, ghostEcho || fullBody.isOn() ? p.height : 0.3f, 1f);
+        }
+        if (!ghostEcho && (entities.isOn() || projectiles.isOn())) {
+            trailOthers(world);
         }
         if (ghostEcho) {
             captureGhost(world, p);
@@ -179,37 +182,85 @@ public final class PlayerTrail extends EffectModule {
         }
     }
 
-    /** Records where the feet are, skipping tiny moves and starting over after a teleport. */
-    private void sample(PlayerState p) {
-        float height = Math.max(0.1f, Math.min(6f, fullBody.isOn() ? p.height : 0.3f));
-        float span = Math.max(0.1f, Math.min(4f, p.width));
-        if (length > 0) {
-            int last = (first + length - 1) % CAPACITY;
-            double dx = p.x - pointX[last];
-            double dy = p.y - pointY[last];
-            double dz = p.z - pointZ[last];
-            double distanceSq = dx * dx + dy * dy + dz * dz;
-            if (distanceSq > 64) {
-                length = 0;
-            } else if (distanceSq < 4e-4 && Math.abs(height - pointHeight[last]) < 0.02f) {
-                return;
-            } else {
-                travelled += Math.sqrt(distanceSq);
+    /**
+     * Up to 15 living entities trail like you, shedding a third as many particles, and up to 31 projectiles leave a
+     * thin ribbon, as the reference limits them; at most 32 projectile trails are kept.
+     */
+    private void trailOthers(EffectWorld world) {
+        int living = 0;
+        int flying = 0;
+        for (TrackedEntity entity : world.nearby()) {
+            if (entities.isOn() && entity.living && living < 15) {
+                History history = bodies.get(entity.entityId);
+                if (history == null) {
+                    history = new History();
+                    bodies.put(entity.entityId, history);
+                }
+                float height = fullBody.isOn() ? entity.height : 0.3f;
+                sample(history, entity.x, entity.y, entity.z, height, entity.width);
+                if (trailParticles.isOn()) {
+                    shed(entity.x, entity.y, entity.z, entity.prevX, entity.prevY, entity.prevZ, entity.width, height,
+                            0.35f);
+                }
+                living++;
+            } else if (projectiles.isOn() && entity.projectile) {
+                History history = shots.get(entity.entityId);
+                if (history == null) {
+                    if (shots.size() >= 32) {
+                        continue;
+                    }
+                    history = new History();
+                    shots.put(entity.entityId, history);
+                }
+                sample(history, entity.x, entity.y + 0.15, entity.z, 0f, 0f);
+                if (++flying >= 31) {
+                    break;
+                }
             }
         }
-        if (length == CAPACITY) {
-            first = (first + 1) % CAPACITY;
-            length--;
+    }
+
+    private void prune(Map<Integer, History> histories, int maxAge) {
+        for (Iterator<History> it = histories.values().iterator(); it.hasNext(); ) {
+            History history = it.next();
+            history.prune(ticks, maxAge);
+            if (history.length == 0) {
+                it.remove();
+            }
         }
-        int slot = (first + length) % CAPACITY;
-        pointX[slot] = p.x;
-        pointY[slot] = p.y;
-        pointZ[slot] = p.z;
-        pointHeight[slot] = height;
-        pointWidth[slot] = span;
-        pointTick[slot] = ticks;
-        pointPath[slot] = travelled;
-        length++;
+    }
+
+    /** Records where the feet are, skipping tiny moves and starting over after a teleport. */
+    private void sample(History h, double x, double y, double z, float rawHeight, float rawSpan) {
+        float height = Math.max(0.1f, Math.min(6f, rawHeight));
+        float span = Math.max(0.1f, Math.min(4f, rawSpan));
+        if (h.length > 0) {
+            int last = (h.first + h.length - 1) % CAPACITY;
+            double dx = x - h.x[last];
+            double dy = y - h.y[last];
+            double dz = z - h.z[last];
+            double distanceSq = dx * dx + dy * dy + dz * dz;
+            if (distanceSq > 64) {
+                h.length = 0;
+            } else if (distanceSq < 4e-4 && Math.abs(height - h.height[last]) < 0.02f) {
+                return;
+            } else {
+                h.travelled += Math.sqrt(distanceSq);
+            }
+        }
+        if (h.length == CAPACITY) {
+            h.first = (h.first + 1) % CAPACITY;
+            h.length--;
+        }
+        int slot = (h.first + h.length) % CAPACITY;
+        h.x[slot] = x;
+        h.y[slot] = y;
+        h.z[slot] = z;
+        h.height[slot] = height;
+        h.width[slot] = span;
+        h.tick[slot] = ticks;
+        h.path[slot] = h.travelled;
+        h.length++;
     }
 
     @Override
@@ -219,10 +270,22 @@ public final class PlayerTrail extends EffectModule {
             drawGhosts(frame, mesh);
             return;
         }
-        if (length < 2 || !buildTrail(frame)) {
+        float time = (ticks + frame.partialTicks) * 0.05f;
+        drawBody(frame, mesh, self, time);
+        for (History body : bodies.values()) {
+            drawBody(frame, mesh, body, time);
+        }
+        for (History shot : shots.values()) {
+            if (shot.length >= 2 && buildTrail(frame, shot)) {
+                projectileRibbon(mesh);
+            }
+        }
+    }
+
+    private void drawBody(EffectFrame frame, Mesh mesh, History history, float time) {
+        if (history.length < 2 || !buildTrail(frame, history)) {
             return;
         }
-        float time = (ticks + frame.partialTicks) * 0.05f;
         String name = style.get();
         if (name.equals("Ribbon")) {
             ribbon(frame, mesh, time);
@@ -241,20 +304,20 @@ public final class PlayerTrail extends EffectModule {
      * Turns the trail points into the frame's curve, tail first, with the head eased toward this frame and a
      * horizontal side vector per point. False if nothing is left to draw.
      */
-    private boolean buildTrail(EffectFrame frame) {
+    private boolean buildTrail(EffectFrame frame, History h) {
         float partial = frame.partialTicks;
         float window = 20f * lifetime.floatValue();
-        for (int i = 0; i < length; i++) {
-            int slot = (first + i) % CAPACITY;
-            keyX[i] = pointX[slot];
-            keyY[i] = pointY[slot];
-            keyZ[i] = pointZ[slot];
-            keyHeight[i] = pointHeight[slot];
-            keyPath[i] = pointPath[slot];
-            keyLife[i] = Easing.clamp01(1f - (ticks + partial - pointTick[slot]) / window);
+        for (int i = 0; i < h.length; i++) {
+            int slot = (h.first + i) % CAPACITY;
+            keyX[i] = h.x[slot];
+            keyY[i] = h.y[slot];
+            keyZ[i] = h.z[slot];
+            keyHeight[i] = h.height[slot];
+            keyPath[i] = h.path[slot];
+            keyLife[i] = Easing.clamp01(1f - (ticks + partial - h.tick[slot]) / window);
         }
-        int newest = length - 1;
-        if (pointTick[(first + newest) % CAPACITY] == ticks) {
+        int newest = h.length - 1;
+        if (h.tick[(h.first + newest) % CAPACITY] == ticks) {
             keyX[newest] = keyX[newest - 1] + (keyX[newest] - keyX[newest - 1]) * partial;
             keyY[newest] = keyY[newest - 1] + (keyY[newest] - keyY[newest - 1]) * partial;
             keyZ[newest] = keyZ[newest - 1] + (keyZ[newest] - keyZ[newest - 1]) * partial;
@@ -530,10 +593,12 @@ public final class PlayerTrail extends EffectModule {
     // ---- Trail particles
 
     /** Sheds particles over the ground covered this tick, from a cylinder around the body. */
-    private void shed(PlayerState p, boolean ghostEcho) {
-        double dx = p.x - p.prevX;
-        double dy = p.y - p.prevY;
-        double dz = p.z - p.prevZ;
+    /** Trail particles along this tick's move; {@code scale} thins them out for other entities. */
+    private void shed(double x, double y, double z, double prevX, double prevY, double prevZ, float bodyWidth,
+                      float height, float scale) {
+        double dx = x - prevX;
+        double dy = y - prevY;
+        double dz = z - prevZ;
         double moved = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (moved > 4) {
             moved = 0;
@@ -543,11 +608,10 @@ public final class PlayerTrail extends EffectModule {
         float rate = name.equals("Glow") ? 8f : name.equals("Comet") ? 9f : name.equals("Helix") ? 6f
                 : name.equals("Stardust") ? 12f : 4f;
         float density = particleDensity.floatValue();
-        float expected = (float) (rate * moved + (name.equals("Stardust") ? 0.12f : 0f)) * density;
+        float expected = (float) (rate * moved + (name.equals("Stardust") ? 0.12f : 0f)) * density * scale;
         int count = (int) expected + (random.nextFloat() < expected - (int) expected ? 1 : 0);
         count = Math.min(count, 24);
         int cap = Math.round(140 + 260 * density);
-        float height = ghostEcho ? p.height : (fullBody.isOn() ? p.height : 0.3f);
         boolean comet = name.equals("Comet");
         for (int i = 0; i < count && particles.size() < cap; i++) {
             Particle particle = particles.spawn();
@@ -556,13 +620,13 @@ public final class PlayerTrail extends EffectModule {
             }
             double along = random.nextDouble();
             double angle = random.nextDouble() * Math.PI * 2;
-            double radius = 0.575 * p.width * Math.sqrt(random.nextDouble());
-            double x = p.prevX + dx * along + Math.cos(angle) * radius;
-            double y = p.prevY + dy * along + height * (comet ? 0.55f : 0.5f)
+            double radius = 0.575 * bodyWidth * Math.sqrt(random.nextDouble());
+            double px = prevX + dx * along + Math.cos(angle) * radius;
+            double py = prevY + dy * along + height * (comet ? 0.55f : 0.5f)
                     + (random.nextDouble() - 0.5) * height * (comet ? 0.5f : 1f);
-            double z = p.prevZ + dz * along + Math.sin(angle) * radius;
+            double pz = prevZ + dz * along + Math.sin(angle) * radius;
             styleParticle(particle, name, (float) -dx, (float) -dz);
-            particle.start(x, y, z);
+            particle.start(px, py, pz);
         }
     }
 
@@ -816,6 +880,54 @@ public final class PlayerTrail extends EffectModule {
             for (BodyPart part : BodyPart.values()) {
                 int i = part.ordinal();
                 mesh.part(avatar, part, centerX[i], centerY[i], centerZ[i], partYaw[i], partPitch[i], 0f, 0f, 1f, argb);
+            }
+        }
+    }
+
+    /**
+     * A projectile's thin camera-facing ribbon, from the tail color to the head color; every style but Ribbon adds
+     * light and shimmers in width.
+     */
+    private void projectileRibbon(Mesh mesh) {
+        boolean animated = !style.is("Ribbon");
+        double time = ticks * 0.05;
+        for (int i = 0; i < built; i++) {
+            float life = builtLife[i];
+            int shade = Colors.scaleAlpha(trailColor(life), alpha(life));
+            float strand = width.floatValue() * widthCurve(life);
+            if (animated) {
+                strand *= (float) ((1 + 0.075 * Math.sin(builtX[i] * 7 + builtY[i] * 3 + builtZ[i] * 5 - time * 1.7))
+                        * (1 + 0.3 * life));
+                shade = Colors.scaleAlpha(shade, life * life);
+            }
+            mesh.ribbonPoint(builtX[i], builtY[i], builtZ[i], strand, shade);
+        }
+        mesh.ribbonEnd(animated ? Mesh.Layer.ADDITIVE : Mesh.Layer.ALPHA, Sprite.BAND);
+    }
+
+    /** One entity's trail points, oldest first in a ring. */
+    private static final class History {
+        final double[] x = new double[CAPACITY];
+        final double[] y = new double[CAPACITY];
+        final double[] z = new double[CAPACITY];
+        final float[] height = new float[CAPACITY];
+        final float[] width = new float[CAPACITY];
+        final int[] tick = new int[CAPACITY];
+        final double[] path = new double[CAPACITY];
+        int first;
+        int length;
+        double travelled;
+
+        void clear() {
+            first = 0;
+            length = 0;
+        }
+
+        /** Drops points older than {@code maxAge} ticks. */
+        void prune(int now, int maxAge) {
+            while (length > 0 && now - tick[first] > maxAge) {
+                first = (first + 1) % CAPACITY;
+                length--;
             }
         }
     }

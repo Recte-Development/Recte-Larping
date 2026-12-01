@@ -1,5 +1,6 @@
 package cc.recte.module.impl;
 
+import cc.recte.module.impl.effect.Mesh;
 import cc.recte.module.impl.effect.TestWorld;
 import cc.recte.setting.BooleanSetting;
 import cc.recte.setting.ModeSetting;
@@ -89,6 +90,34 @@ class JumpFxTest {
         jumpFx.tick(world);
 
         assertEquals(0, drawnVertices());
+    }
+
+    @Test
+    void theHexagramIsTwoTrianglesOnTheUnitCircle() {
+        List<float[]> edges = JumpFx.hexagram();
+
+        assertEquals(6, edges.size());
+        for (float[] edge : edges) {
+            assertEquals(1, Math.hypot(edge[0], edge[1]), 1e-5);
+            assertEquals(1, Math.hypot(edge[2], edge[3]), 1e-5);
+            assertEquals(Math.sqrt(3), Math.hypot(edge[2] - edge[0], edge[3] - edge[1]), 1e-5, "a triangle side");
+        }
+    }
+
+    @Test
+    void starOfDavidGrowsAHexagramFlatOnTheGround() {
+        standThenJump();
+        land();
+        for (int tick = 0; tick < 5; tick++) {
+            jumpFx.tick(world);
+        }
+
+        Mesh.Buffer lines = world.render(jumpFx, 0f).buffer(Mesh.Layer.ADDITIVE);
+        assertTrue(lines.vertexCount() > 0, "Star of David is the default mode");
+        for (int i = 0; i < lines.vertexCount(); i++) {
+            assertTrue(Math.abs(lines.y(i) - 64.012) < 0.2, "y " + lines.y(i) + " lies on the ground");
+            assertTrue(Math.hypot(lines.x(i), lines.z(i)) < 1.3, "within the maximum radius and the line width");
+        }
     }
 
     @Test

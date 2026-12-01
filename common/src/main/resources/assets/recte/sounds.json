@@ -9,4 +9,16 @@
   "gui.on": {"category": "master", "sounds": [{"name": "recte:gui/switch-right"}]},
   "gui.settings_open": {"category": "master", "sounds": [{"name": "recte:gui/settings-open"}]},
   "gui.settings_close": {"category": "master", "sounds": [{"name": "recte:gui/settings-close"}]}
+  "hit.glass": {
+    "category": "player",
+    "sounds": [{"name": "recte:effects/hit/glass", "preload": true}]
+  },
+  "hit.round_hit": {
+    "category": "player",
+    "sounds": [{"name": "recte:effects/hit/round_hit", "preload": true}]
+  },
+  "hit.crisp_tick": {
+    "category": "player",
+    "sounds": [{"name": "recte:effects/hit/crisp_tick", "preload": true}]
+  }
 }

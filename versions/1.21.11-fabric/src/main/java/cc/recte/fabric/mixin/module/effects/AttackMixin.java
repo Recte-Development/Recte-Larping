@@ -1,10 +1,13 @@
 package cc.recte.fabric.mixin.module.effects;
 
 import cc.recte.Recte;
+import cc.recte.fabric.effects.FabricEffectWorld;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -16,9 +19,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class AttackMixin {
     @Inject(method = "attack", at = @At("HEAD"))
     private void recte$effects$onAttack(Player player, Entity target, CallbackInfo ci) {
-        if (player == Minecraft.getInstance().player) {
-            Vec3 center = target.getBoundingBox().getCenter();
-            Recte.onAttack(target instanceof Player, center.x, center.y, center.z);
+        if (player != Minecraft.getInstance().player) {
+            return;
         }
+        AABB box = target.getBoundingBox();
+        Vec3 center = box.getCenter();
+        if (target instanceof LivingEntity) {
+            FabricEffectWorld.INSTANCE.onHit(target.getId(), target instanceof Player, box.minX, box.minY, box.minZ,
+                    box.maxX, box.maxY, box.maxZ);
+        }
+        Recte.onAttack(target instanceof Player, center.x, center.y, center.z);
     }
 }

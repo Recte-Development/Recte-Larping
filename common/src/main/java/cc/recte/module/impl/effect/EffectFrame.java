@@ -9,6 +9,8 @@ public final class EffectFrame {
     /** Unit vectors toward the screen's right and top edges, in world space. */
     public float rightX, rightY, rightZ;
     public float upX, upY, upZ;
+    /** The view's width over its height, and the tangent of half its vertical field of view. */
+    public float aspect = 16f / 9f, tanHalfFov = 0.7f;
     public float partialTicks;
     /** Seconds on the effect clock, which stands still while the game is paused. */
     public double time;

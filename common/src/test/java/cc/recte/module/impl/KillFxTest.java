@@ -104,7 +104,8 @@ class KillFxTest {
 
     @Test
     void everyStylePlaysToItsEndWithSoundCues() {
-        for (String style : new String[] {"Execution", "Singularity", "Soul Pyre", "Sakura", "Shatter"}) {
+        for (String style : new String[] {"Execution", "Singularity", "Soul Pyre", "Star of David", "Tung Tung",
+                "Tung Tung Floss", "Sakura", "Shatter", "Rug Pull"}) {
             KillFx fresh = new KillFx();
             TestWorld.<ModeSetting>setting(fresh, "Style").set(style);
             world.sounds.clear();
@@ -128,6 +129,16 @@ class KillFxTest {
             assertEquals(0, world.render(fresh, 0f).partCount(), style + " has ended");
             assertFalse(fresh.hides(VICTIM), style + " no longer hides the corpse");
         }
+    }
+
+    @Test
+    void statusDescribesTheChosenStyle() {
+        assertEquals("Varies between all finishers without repeating the last animation.", killFx.status());
+
+        TestWorld.<ModeSetting>setting(killFx, "Style").set("Star of David");
+
+        assertEquals("Lifts the body and turns its six skinned parts into two interlocking triangles facing your view.",
+                killFx.status());
     }
 
     @Test

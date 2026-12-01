@@ -1,0 +1,24 @@
+Tung Tung Tung Sahur model: mesh.bin here, and its texture in ../atlas.png at x 0-512, y 512-1024.
+
+"Tung tung tung sahur - Brainrot italian"
+Model and texture by Foorleague2City
+Creator: https://sketchfab.com/Foorleague2City
+Original: https://sketchfab.com/3d-models/tung-tung-tung-sahur-brainrot-italian-e73bef48b374447b8a282f06d69b00df
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Legal terms: https://creativecommons.org/licenses/by/4.0/legalcode
+
+Taken from a public GLB mirror with the above attribution embedded in asset.extras:
+https://github.com/9hsbshfy4y/glb-player-model-replacer-fabric/blob/master/src/main/resources/assets/modelreplacer/models/sahur.glb
+
+Changes by the reference client's developer: UV-preserving simplification from 203,834 to 1,800 triangles,
+a fixed standing pose, centered at 0.6 blocks tall with the face toward +Z, a 512x512 albedo and soft vertex
+lighting baked into the vertex colors. Normal and metallic maps were removed.
+
+Changes in Recte: the albedo is packed unchanged into the effect atlas. KillFX's Tung Tung and Tung Tung Floss
+finishers split the mesh at the arms and legs at runtime, close the seams with textured caps, pose the limbs,
+leave out the bat for the Floss, and scale the model to 3.6 blocks. The Floss is Recte's own choreography; no
+assets of any game the dance comes from are included.
+
+The asset's CC BY 4.0 terms are separate from Recte's code. Keep this attribution and the license link when
+redistributing the asset.

@@ -3,6 +3,7 @@ package cc.recte.module.impl.effect.finisher;
 import cc.recte.module.impl.effect.Avatar;
 import cc.recte.module.impl.effect.BodyPart;
 import cc.recte.module.impl.effect.Colors;
+import cc.recte.module.impl.effect.EffectFrame;
 import cc.recte.module.impl.effect.EffectSound;
 import cc.recte.module.impl.effect.EffectWorld;
 import cc.recte.module.impl.effect.Easing;
@@ -141,10 +142,21 @@ public abstract class Finisher {
      * falling as they fly, each a short beam with a star at its head.
      */
     final void burst(Paint p, float tau, double x, double y, double z, int count, float speed) {
+        burst(p, tau, x, y, z, count, speed, 1f);
+    }
+
+    /** As {@link #burst(Paint, float, double, double, double, int, float)}, at {@code strength} times the opacity. */
+    final void burst(Paint p, float tau, double x, double y, double z, int count, float speed, float strength) {
+        burst(p, tau, x, y, z, count, speed, strength, primary, secondary);
+    }
+
+    /** As {@link #burst(Paint, float, double, double, double, int, float, float)}, in two colors of its own. */
+    final void burst(Paint p, float tau, double x, double y, double z, int count, float speed, float strength,
+                     int tail, int head) {
         if (tau < 0f || tau > 1.2f) {
             return;
         }
-        float alpha = window(tau, 0f, 1.2f) * p.fade;
+        float alpha = window(tau, 0f, 1.2f) * p.fade * strength;
         for (int i = 0; i < count; i++) {
             float theta = TWO_PI * random(i + 400);
             float dx = speed * (float) Math.cos(theta);
@@ -153,8 +165,24 @@ public abstract class Finisher {
             double px = x + dx * tau;
             double py = y + dy * tau - 0.9f * tau * tau;
             double pz = z + dz * tau;
-            p.beam(px - 0.06f * dx, py - 0.06f * dy, pz - 0.06f * dz, px, py, pz, 0.022f, 0.022f, alpha, alpha);
-            p.spark(px, py, pz, 0.027f, theta, Colors.scaleAlpha(secondary, alpha));
+            p.beam(px - 0.06f * dx, py - 0.06f * dy, pz - 0.06f * dz, px, py, pz, 0.022f, 0.022f, alpha, alpha,
+                    tail, head);
+            p.spark(px, py, pz, 0.027f, theta, Colors.scaleAlpha(head, alpha));
+        }
+    }
+
+    /**
+     * The body tipping forward about its feet onto its face, {@code fall} 0 standing to 1 flat with the parts resting
+     * on the ground, then burning away by {@code dissolve}.
+     */
+    final void fallForward(Paint p, float fall, float alpha, float dissolve) {
+        float angle = fall * HALF_PI;
+        for (BodyPart part : BodyPart.values()) {
+            int i = part.ordinal();
+            double ahead = restY[i] * Math.sin(angle);
+            part(p, part, originX + restX[i] - ahead * Math.sin(yaw),
+                    originY + restY[i] * Math.cos(angle) + 0.27 * fall, originZ + restZ[i] + ahead * Math.cos(yaw),
+                    -angle, 0f, 0f, 1f, alpha, dissolve);
         }
     }
 
@@ -188,6 +216,8 @@ public abstract class Finisher {
     /** Draws for one finisher in one frame: the reference's rings, walls, beams, sparks and petals. */
     public static final class Paint {
         public Mesh mesh;
+        /** The frame being drawn, for the eye and the screen's axes. */
+        public EffectFrame frame;
         /** The retire fade of the finisher being drawn. */
         public float fade;
         public boolean bloom;
@@ -198,7 +228,13 @@ public abstract class Finisher {
 
         /** A flat ring: opaque at {@code radius}, 0.22 at half the width out, gone {@code width} away. */
         void ring(double x, double y, double z, float radius, float width, int argb) {
-            mesh.arc(Mesh.Layer.ADDITIVE, Sprite.RING, x, y, z, 1f, 0f, 0f, 0f, 0f, 1f, radius, 2f * width,
+            ring(x, y, z, 1f, 0f, 0f, 0f, 0f, 1f, radius, width, argb);
+        }
+
+        /** As {@link #ring(double, double, double, float, float, int)}, in the plane of the unit vectors a and b. */
+        void ring(double x, double y, double z, float ax, float ay, float az, float bx, float by, float bz,
+                  float radius, float width, int argb) {
+            mesh.arc(Mesh.Layer.ADDITIVE, Sprite.RING, x, y, z, ax, ay, az, bx, by, bz, radius, 2f * width,
                     0f, TWO_PI, 64, argb);
         }
 
@@ -236,17 +272,26 @@ public abstract class Finisher {
         /** An energy beam: a strip blending the two colors, and a white-hot core a third as wide. */
         void beam(double ax, double ay, double az, double bx, double by, double bz,
                   float widthA, float widthB, float alphaA, float alphaB) {
+            beam(ax, ay, az, bx, by, bz, widthA, widthB, alphaA, alphaB, primary, secondary);
+        }
+
+        /**
+         * As {@link #beam(double, double, double, double, double, double, float, float, float, float)}, from one
+         * color at the start to another at the end.
+         */
+        void beam(double ax, double ay, double az, double bx, double by, double bz,
+                  float widthA, float widthB, float alphaA, float alphaB, int colorA, int colorB) {
             if (alphaA <= 0.001f && alphaB <= 0.001f) {
                 return;
             }
             rib(ax, ay, az, bx, by, bz, widthA, widthB,
-                    Colors.scaleAlpha(primary, 0.5f * alphaA), Colors.scaleAlpha(secondary, 0.5f * alphaB));
-            int core = Colors.lerp(primary, Colors.WHITE, 0.75f);
+                    Colors.scaleAlpha(colorA, 0.5f * alphaA), Colors.scaleAlpha(colorB, 0.5f * alphaB));
+            int core = Colors.lerp(colorA, Colors.WHITE, 0.75f);
             rib(ax, ay, az, bx, by, bz, 0.3f * widthA, 0.3f * widthB,
                     Colors.scaleAlpha(core, alphaA), Colors.scaleAlpha(Colors.WHITE, alphaB));
             if (bloom) {
                 rib(ax, ay, az, bx, by, bz, 2.5f * widthA, 2.5f * widthB,
-                        Colors.scaleAlpha(primary, 0.12f * alphaA), Colors.scaleAlpha(secondary, 0.12f * alphaB));
+                        Colors.scaleAlpha(colorA, 0.12f * alphaA), Colors.scaleAlpha(colorB, 0.12f * alphaB));
             }
         }
 

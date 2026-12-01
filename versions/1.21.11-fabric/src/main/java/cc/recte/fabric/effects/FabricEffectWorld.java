@@ -5,7 +5,9 @@ import cc.recte.module.impl.effect.CombatEvent;
 import cc.recte.module.impl.effect.EffectSound;
 import cc.recte.module.impl.effect.EffectWorld;
 import cc.recte.module.impl.effect.Effects;
+import cc.recte.module.impl.effect.HitEvent;
 import cc.recte.module.impl.effect.PlayerState;
+import cc.recte.module.impl.effect.TrackedEntity;
 import cc.recte.module.impl.effect.VanillaParticle;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -19,10 +21,13 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.entity.player.PlayerSkin;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -42,6 +47,9 @@ public final class FabricEffectWorld implements EffectWorld {
 
     private final PlayerState player = new PlayerState();
     private final List<CombatEvent> events = new ArrayList<>();
+    private final List<HitEvent> hits = new ArrayList<>();
+    private final List<TrackedEntity> nearby = new ArrayList<>();
+    private boolean nearbyFresh;
     private ClientLevel level;
     private int playerId;
     private boolean jumped;
@@ -56,6 +64,8 @@ public final class FabricEffectWorld implements EffectWorld {
         if (self == null || mc.level == null) {
             level = null;
             events.clear();
+            hits.clear();
+            nearbyFresh = false;
             return;
         }
         boolean fresh = mc.level != level || self.getId() != playerId;
@@ -72,6 +82,8 @@ public final class FabricEffectWorld implements EffectWorld {
         teleported = false;
         Effects.tick(this);
         events.clear();
+        hits.clear();
+        nearbyFresh = false;
     }
 
     /** The local player jumped. */
@@ -87,6 +99,12 @@ public final class FabricEffectWorld implements EffectWorld {
     /** Something happened to another entity; effects read it at the end of the tick. */
     public void onCombat(CombatEvent.Kind kind, int entityId) {
         events.add(new CombatEvent(kind, entityId));
+    }
+
+    /** The local player hit a living entity with these bounds. */
+    public void onHit(int entityId, boolean player, double minX, double minY, double minZ,
+                      double maxX, double maxY, double maxZ) {
+        hits.add(new HitEvent(entityId, player, minX, minY, minZ, maxX, maxY, maxZ));
     }
 
     /** False until a tick captured the player in the current level. */
@@ -129,6 +147,9 @@ public final class FabricEffectWorld implements EffectWorld {
         p.riding = self.isPassenger();
         p.flying = self.getAbilities().flying;
         p.gliding = self.isFallFlying();
+        p.hurtTime = self.hurtTime;
+        p.attackStrength = self.getAttackStrengthScale(1f);
+        p.blind = self.hasEffect(MobEffects.BLINDNESS);
         p.jumped = jumped;
         p.teleported = teleported || fresh;
     }
@@ -203,6 +224,16 @@ public final class FabricEffectWorld implements EffectWorld {
             case WIND_CHARGE_BURST -> SoundEvents.BREEZE_WIND_CHARGE_BURST.value();
             case FREEZE_HURT -> SoundEvents.PLAYER_HURT_FREEZE;
             case GLASS_BREAK -> SoundEvents.GLASS_BREAK;
+            case IRON_GOLEM_ATTACK -> SoundEvents.IRON_GOLEM_ATTACK;
+            case ANVIL_LAND -> SoundEvents.ANVIL_LAND;
+            case ATTACK_SWEEP -> SoundEvents.PLAYER_ATTACK_SWEEP;
+            case BIG_FALL -> SoundEvents.PLAYER_BIG_FALL;
+            case NOTE_CHIME -> SoundEvents.NOTE_BLOCK_CHIME.value();
+            case NOTE_BASS -> SoundEvents.NOTE_BLOCK_BASS.value();
+            case NOTE_DIDGERIDOO -> SoundEvents.NOTE_BLOCK_DIDGERIDOO.value();
+            case ORB_PICKUP -> SoundEvents.EXPERIENCE_ORB_PICKUP;
+            case MACE_SMASH -> SoundEvents.MACE_SMASH_GROUND_HEAVY;
+            case VILLAGER_NO -> SoundEvents.VILLAGER_NO;
         };
         level.playLocalSound(x, y, z, event, SoundSource.PLAYERS, volume, pitch, false);
     }
@@ -233,6 +264,29 @@ public final class FabricEffectWorld implements EffectWorld {
     @Override
     public List<CombatEvent> combatEvents() {
         return events;
+    }
+
+    @Override
+    public List<HitEvent> hits() {
+        return hits;
+    }
+
+    @Override
+    public List<TrackedEntity> nearby() {
+        if (!nearbyFresh) {
+            nearbyFresh = true;
+            nearby.clear();
+            LocalPlayer self = Minecraft.getInstance().player;
+            for (Entity entity : level.entitiesForRendering()) {
+                boolean living = entity instanceof LivingEntity;
+                boolean projectile = entity instanceof Projectile;
+                if (entity != self && (living || projectile) && entity.distanceToSqr(self) <= 48 * 48) {
+                    nearby.add(new TrackedEntity(entity.getId(), living, projectile, entity.getX(), entity.getY(),
+                            entity.getZ(), entity.xo, entity.yo, entity.zo, entity.getBbWidth(), entity.getBbHeight()));
+                }
+            }
+        }
+        return nearby;
     }
 
     @Override

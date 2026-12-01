@@ -10,10 +10,14 @@ import cc.recte.module.impl.effect.Mesh;
 import cc.recte.module.impl.effect.PlayerState;
 import cc.recte.module.impl.effect.finisher.Execution;
 import cc.recte.module.impl.effect.finisher.Finisher;
+import cc.recte.module.impl.effect.finisher.RugPull;
 import cc.recte.module.impl.effect.finisher.Sakura;
 import cc.recte.module.impl.effect.finisher.Shatter;
 import cc.recte.module.impl.effect.finisher.Singularity;
 import cc.recte.module.impl.effect.finisher.SoulPyre;
+import cc.recte.module.impl.effect.finisher.StarOfDavid;
+import cc.recte.module.impl.effect.finisher.TungTung;
+import cc.recte.module.impl.effect.finisher.TungTungFloss;
 import cc.recte.setting.BooleanSetting;
 import cc.recte.setting.ColorSetting;
 import cc.recte.setting.ModeSetting;
@@ -30,7 +34,8 @@ import java.util.Map;
  * 3 seconds of the player being hurt by you, with nobody else hurting them in between.
  */
 public final class KillFx extends EffectModule {
-    private static final String[] STYLES = {"Execution", "Singularity", "Soul Pyre", "Sakura", "Shatter"};
+    private static final String[] STYLES = {"Execution", "Singularity", "Soul Pyre", "Star of David", "Tung Tung",
+            "Tung Tung Floss", "Sakura", "Shatter", "Rug Pull"};
     private static final float CLAIM_SECONDS = 3f;
     private static final float CONFIRMED_SECONDS = 12f;
     private static final int MAX_TRACKED = 64;
@@ -38,7 +43,8 @@ public final class KillFx extends EffectModule {
     private static final int MAX_KEPT = 8;
 
     private final ModeSetting style = add(new ModeSetting("Style", "Choose a finisher or vary each kill", "Random",
-            "Random", "Execution", "Singularity", "Soul Pyre", "Sakura", "Shatter"));
+            "Random", "Execution", "Singularity", "Soul Pyre", "Star of David", "Tung Tung", "Tung Tung Floss",
+            "Sakura", "Shatter", "Rug Pull"));
     private final ModeSetting colors = add(new ModeSetting("Colors", "Authored palettes, your theme or custom colors",
             "Style", "Style", "Theme", "Custom"));
     private final ColorSetting primaryColor = add(new ColorSetting("Primary Color", "Main energy color", 0xFF65DCFF));
@@ -67,6 +73,36 @@ public final class KillFx extends EffectModule {
         secondaryColor.visibleWhen(() -> colors.is("Custom"));
         volume.visibleWhen(sound::isOn);
         style.onChange(playing::clear);
+    }
+
+    @Override
+    public String status() {
+        String name = style.get();
+        if (name.equals("Execution")) {
+            return "Lifts the victim into a double helix, slices the body and drops the skinned pieces onto terrain.";
+        } else if (name.equals("Singularity")) {
+            return "Twists the body into a collapsing star vortex, then releases a sharp ring of light.";
+        } else if (name.equals("Soul Pyre")) {
+            return "Burns the skin away in glowing fragments while spiralling soul embers rise from the body.";
+        } else if (name.equals("Star of David")) {
+            return "Lifts the body and turns its six skinned parts into two interlocking triangles facing your view.";
+        } else if (name.equals("Tung Tung")) {
+            return "Summons a towering Tung Tung Sahur, who raises his wooden bat and slams the victim to the ground.";
+        } else if (name.equals("Tung Tung Floss")) {
+            return "Sahur crouches, jumps onto the fallen player and dances the Floss with swinging arms and "
+                    + "counter-swaying hips.";
+        } else if (name.equals("Sakura")) {
+            return "A petal shockwave drops the victim, the body blooms into a swirling sphere under a pillar of "
+                    + "light, then bursts and settles into a glowing yin-yang seal.";
+        } else if (name.equals("Shatter")) {
+            return "Frost climbs the frozen victim and cracks of light spread before the body shatters into ice "
+                    + "shards and tumbling pieces that melt away.";
+        } else if (name.equals("Rug Pull")) {
+            return "A trading chart pumps from $0 to $1,000 beside the victim, then a red candle crashes through the "
+                    + "floor, the rug is yanked away and the profit drops to -$67,000 while a headline falls from the "
+                    + "sky and floats in front of the chart.";
+        }
+        return "Varies between all finishers without repeating the last animation.";
     }
 
     @Override
@@ -200,10 +236,27 @@ public final class KillFx extends EffectModule {
             return new SoulPyre(victimId, avatar, seed, own ? SoulPyre.PRIMARY : primary,
                     own ? SoulPyre.SECONDARY : secondary);
         }
+        if (name.equals("Star of David")) {
+            return new StarOfDavid(victimId, avatar, seed, own ? StarOfDavid.PRIMARY : primary,
+                    own ? StarOfDavid.SECONDARY : secondary);
+        }
+        if (name.equals("Tung Tung")) {
+            return new TungTung(victimId, avatar, seed, own ? TungTung.PRIMARY : primary,
+                    own ? TungTung.SECONDARY : secondary);
+        }
+        if (name.equals("Tung Tung Floss")) {
+            return new TungTungFloss(victimId, avatar, seed, own ? TungTungFloss.PRIMARY : primary,
+                    own ? TungTungFloss.SECONDARY : secondary);
+        }
         if (name.equals("Sakura")) {
             return new Sakura(victimId, avatar, seed, own ? Sakura.PRIMARY : primary, own ? Sakura.SECONDARY : secondary);
         }
-        return new Shatter(victimId, avatar, seed, own ? Shatter.PRIMARY : primary, own ? Shatter.SECONDARY : secondary);
+        if (name.equals("Shatter")) {
+            return new Shatter(victimId, avatar, seed, own ? Shatter.PRIMARY : primary,
+                    own ? Shatter.SECONDARY : secondary);
+        }
+        return new RugPull(victimId, avatar, seed, own ? RugPull.PRIMARY : primary,
+                own ? RugPull.SECONDARY : secondary);
     }
 
     @Override
@@ -219,6 +272,7 @@ public final class KillFx extends EffectModule {
                 continue;
             }
             paint.mesh = mesh;
+            paint.frame = frame;
             paint.fade = finisher.retireFade(now);
             paint.bloom = bloom.isOn();
             paint.partial = frame.partialTicks;
