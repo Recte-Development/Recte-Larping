@@ -18,7 +18,7 @@ public abstract class NoBlockRotationSeedMixin {
     @Redirect(method = "renderModel(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/client/renderer/block/model/IBakedModel;Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/client/renderer/BufferBuilder;Z)Z",
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/util/math/MathHelper;getPositionRandom(Lnet/minecraft/util/math/Vec3i;)J"))
-    private long recte$variantSeed(Vec3i pos) {
+    private long recte$world$variantSeed(Vec3i pos) {
         return EnabledModules.get(NoBlockRotation.class) != null ? NoBlockRotation.SEED : MathHelper.getPositionRandom(pos);
     }
 }

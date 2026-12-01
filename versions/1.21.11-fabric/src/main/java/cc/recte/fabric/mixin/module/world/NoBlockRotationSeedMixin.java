@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(BlockBehaviour.BlockStateBase.class)
 public abstract class NoBlockRotationSeedMixin {
     @Inject(method = "getSeed", at = @At("HEAD"), cancellable = true)
-    private void recte$uniformSeed(BlockPos pos, CallbackInfoReturnable<Long> cir) {
+    private void recte$world$uniformSeed(BlockPos pos, CallbackInfoReturnable<Long> cir) {
         if (EnabledModules.get(NoBlockRotation.class) != null) {
             cir.setReturnValue(NoBlockRotation.SEED);
         }

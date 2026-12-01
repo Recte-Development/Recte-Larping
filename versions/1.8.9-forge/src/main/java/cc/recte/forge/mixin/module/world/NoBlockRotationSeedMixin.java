@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 public abstract class NoBlockRotationSeedMixin {
     @Redirect(method = {"getModelFromBlockState", "getBakedModel"}, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/util/MathHelper;getPositionRandom(Lnet/minecraft/util/Vec3i;)J"))
-    private long recte$variantSeed(Vec3i pos) {
+    private long recte$world$variantSeed(Vec3i pos) {
         return EnabledModules.get(NoBlockRotation.class) != null ? NoBlockRotation.SEED : MathHelper.getPositionRandom(pos);
     }
 }

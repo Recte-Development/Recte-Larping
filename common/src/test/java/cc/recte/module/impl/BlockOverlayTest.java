@@ -116,6 +116,56 @@ class BlockOverlayTest {
     }
 
     @Test
+    void glowSourceIsOneWideRibbonPerEdge() {
+        BlockOverlay overlay = shown(SelectionShape.box(0, 0, 0, 1, 1, 1), 0, 0, 0);
+        List<double[]> vertices = new ArrayList<double[]>();
+
+        assertTrue(overlay.glows());
+        overlay.emitGlow((x, y, z, argb) -> vertices.add(new double[]{x, y, z, argb}), 3, 4, 5);
+
+        assertEquals(12 * 4, vertices.size());
+        assertEquals(0.045, length(minus(vertices.get(0), vertices.get(3))), 1e-9);
+        assertEquals(Math.round(255 * 0.85 * 1.5 * 0.25), (int) vertices.get(0)[3] >>> 24);
+    }
+
+    @Test
+    void noGlowMeansNoBloom() {
+        BlockOverlay overlay = shown(SelectionShape.box(0, 0, 0, 1, 1, 1), 0, 0, 0);
+
+        set(overlay, "Glow", 0.0);
+
+        assertFalse(overlay.glows());
+    }
+
+    @Test
+    void inactiveFrameKeepsTheVanillaOutlineAndTheBoxFadesInAfter() {
+        BlockOverlay overlay = new BlockOverlay();
+        Object level = new Object();
+        Object player = new Object();
+        SelectionShape box = SelectionShape.box(0, 0, 0, 1, 1, 1);
+        overlay.beginFrame(level, player, 0, 64, 0, true);
+        overlay.update(box, 0, 0, 0, 0);
+        assertTrue(overlay.update(box, 0, 0, 0, 1));
+
+        assertFalse(overlay.beginFrame(level, player, 0, 64, 0, false));
+        assertTrue(overlay.beginFrame(level, player, 0, 64, 0, true));
+
+        assertFalse(overlay.update(box, 0, 0, 0, 1));
+        assertTrue(overlay.update(box, 0, 0, 0, 1.05));
+    }
+
+    @Test
+    void newLevelNewPlayerOrTeleportStartsOverButWalkingDoesNot() {
+        Object level = new Object();
+        Object player = new Object();
+
+        assertTrue(stillShownAfter(level, player, level, player, 3));
+        assertFalse(stillShownAfter(level, player, new Object(), player, 0));
+        assertFalse(stillShownAfter(level, player, level, new Object(), 0));
+        assertFalse(stillShownAfter(level, player, level, player, 9));
+    }
+
+    @Test
     void ribbonsFaceTheCamera() {
         BlockOverlay overlay = shown(SelectionShape.box(0, 0, 0, 1, 1, 1), 0, 0, 0);
         set(overlay, "Glow", 0.0);
@@ -131,6 +181,18 @@ class BlockOverlayTest {
             assertEquals(0, dot(side, edge), 1e-9);
             assertEquals(0, dot(side, toCamera), 1e-9);
         }
+    }
+
+    /** Whether a box shown in the first frame is still drawn at once in a second frame that moved the camera. */
+    private static boolean stillShownAfter(Object level, Object player, Object nextLevel, Object nextPlayer,
+                                           double cameraMove) {
+        BlockOverlay overlay = new BlockOverlay();
+        SelectionShape box = SelectionShape.box(0, 0, 0, 1, 1, 1);
+        overlay.beginFrame(level, player, 0, 64, 0, true);
+        overlay.update(box, 0, 0, 0, 0);
+        assertTrue(overlay.update(box, 0, 0, 0, 1));
+        overlay.beginFrame(nextLevel, nextPlayer, cameraMove, 64, 0, true);
+        return overlay.update(box, 0, 0, 0, 1);
     }
 
     private static BlockOverlay shown(SelectionShape shape, double x, double y, double z) {

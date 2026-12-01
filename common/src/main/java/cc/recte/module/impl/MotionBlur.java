@@ -3,6 +3,8 @@ package cc.recte.module.impl;
 import cc.recte.module.Category;
 import cc.recte.module.Module;
 import cc.recte.module.impl.world.MotionBlurShaders;
+import cc.recte.module.impl.world.WorldShaders;
+import cc.recte.platform.Services;
 import cc.recte.setting.ModeSetting;
 import cc.recte.setting.NumberSetting;
 
@@ -51,6 +53,12 @@ public final class MotionBlur extends Module {
     @Override
     protected void onEnable() {
         reset();
+    }
+
+    @Override
+    public String status() {
+        return isEnabled() && !Services.get(WorldShaders.class).supported()
+                ? "Off: this graphics driver cannot run shaders" : "";
     }
 
     /** Forgets the camera, for example while no world is shown; the next frame starts still and reseeds history. */
