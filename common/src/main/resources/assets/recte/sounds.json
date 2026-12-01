@@ -8,7 +8,7 @@
   "gui.off": {"category": "master", "sounds": [{"name": "recte:gui/switch-left"}]},
   "gui.on": {"category": "master", "sounds": [{"name": "recte:gui/switch-right"}]},
   "gui.settings_open": {"category": "master", "sounds": [{"name": "recte:gui/settings-open"}]},
-  "gui.settings_close": {"category": "master", "sounds": [{"name": "recte:gui/settings-close"}]}
+  "gui.settings_close": {"category": "master", "sounds": [{"name": "recte:gui/settings-close"}]},
   "hit.glass": {
     "category": "player",
     "sounds": [{"name": "recte:effects/hit/glass", "preload": true}]

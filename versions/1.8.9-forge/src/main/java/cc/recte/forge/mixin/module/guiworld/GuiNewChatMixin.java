@@ -45,7 +45,7 @@ public abstract class GuiNewChatMixin {
         if (animation == null || !animation.animatesChat() || mc.currentScreen instanceof GuiChat) {
             recte$guiworld$entry = 1f;
         } else {
-            float partialTicks = ((MinecraftTimerAccessor) mc).recte$timer().renderPartialTicks;
+            float partialTicks = ((MinecraftTimerAccessor) mc).recte$misc$timer().renderPartialTicks;
             recte$guiworld$entry = GuiAnimation.chatEntry(recte$guiworld$tick - arrived + partialTicks);
         }
         return arrived;

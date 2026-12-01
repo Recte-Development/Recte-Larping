@@ -11,7 +11,6 @@ import net.minecraft.client.model.ModelBox;
 import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.renderer.ItemRenderer;
 import net.minecraft.client.renderer.OpenGlHelper;
-import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
 import net.minecraft.client.shader.Framebuffer;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -301,8 +300,10 @@ public final class SelfVisualsRenderer {
      * the vanilla item and into the glow mask with Affect Held Items. Item draws keep their own state through
      * GlStateManager, so only the target and the program change around them.
      */
+    // The redirected call takes vanilla's TransformType, which Forge deprecates; 1.8.9 has no other type for it.
+    @SuppressWarnings("deprecation")
     public static void drawHeldItem(ItemRenderer renderer, EntityLivingBase entity, ItemStack stack,
-                                    ItemCameraTransforms.TransformType transform) {
+                                    net.minecraft.client.renderer.block.model.ItemCameraTransforms.TransformType transform) {
         renderer.renderItem(entity, stack, transform);
         if (!styles(entity)) {
             return;
