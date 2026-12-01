@@ -2,6 +2,7 @@ package cc.recte;
 
 import cc.recte.config.BundledImports;
 import cc.recte.config.Config;
+import cc.recte.config.ProfileImport;
 import cc.recte.event.AttackEvent;
 import cc.recte.event.EventBus;
 import cc.recte.event.HudRenderEvent;
@@ -22,6 +23,8 @@ import cc.recte.platform.Texture;
 import cc.recte.theme.InterfacePreferences;
 import cc.recte.theme.Theme;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -45,9 +48,11 @@ public final class Recte {
         BundledImports.extract(platform.configDir().resolve("imported"));
         Modules.registerAll(MODULES);
         // nanoTime rather than the wall clock, so a clock change cannot hold back a save.
-        Config loaded = new Config(platform.configDir().resolve("config.json"), MODULES,
-                () -> TimeUnit.NANOSECONDS.toMillis(System.nanoTime()));
+        Path file = platform.configDir().resolve("config.json");
+        boolean fresh = !Files.exists(file);
+        Config loaded = new Config(file, MODULES, () -> TimeUnit.NANOSECONDS.toMillis(System.nanoTime()));
         loaded.load();
+        ProfileImport.run(platform.configDir(), loaded, MODULES, fresh);
         // The click GUI re-applies the look each frame it draws; this covers the main menu and HUD before it opens.
         Theme.apply(new InterfacePreferences(loaded), System.currentTimeMillis());
         // Published only once loaded: if the file could not be read, a later shutdown must not save defaults over it.
