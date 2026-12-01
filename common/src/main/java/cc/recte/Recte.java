@@ -1,5 +1,6 @@
 package cc.recte;
 
+import cc.recte.config.BundledImports;
 import cc.recte.config.Config;
 import cc.recte.event.AttackEvent;
 import cc.recte.event.EventBus;
@@ -41,6 +42,7 @@ public final class Recte {
     /** Once, during client mod initialization and before any other method here except the loading screen. */
     public static void init(Platform platform) {
         Recte.platform = platform;
+        BundledImports.extract(platform.configDir().resolve("imported"));
         Modules.registerAll(MODULES);
         // nanoTime rather than the wall clock, so a clock change cannot hold back a save.
         Config loaded = new Config(platform.configDir().resolve("config.json"), MODULES,
