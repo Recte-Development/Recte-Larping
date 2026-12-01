@@ -16,6 +16,7 @@ import cc.recte.module.impl.Emotes;
 import cc.recte.module.impl.FlameHands;
 import cc.recte.module.impl.Fog;
 import cc.recte.module.impl.HandChams;
+import cc.recte.module.impl.GuiAnimation;
 import cc.recte.module.impl.Hats;
 import cc.recte.module.impl.HeadlessKorblox;
 import cc.recte.module.impl.HideArmour;
@@ -42,6 +43,7 @@ import cc.recte.module.impl.RealisticWater;
 import cc.recte.module.impl.SnowGround;
 import cc.recte.module.impl.SwingAnimation;
 import cc.recte.module.impl.TimeChanger;
+import cc.recte.module.impl.Ui3d;
 import cc.recte.module.impl.ViewModel;
 import cc.recte.module.impl.WalkStyle;
 import cc.recte.module.impl.Waypoints;
@@ -52,6 +54,7 @@ import cc.recte.module.impl.WorldLyrics;
 import cc.recte.module.impl.Yart;
 import cc.recte.module.impl.WorldColor;
 import cc.recte.module.impl.Zoom;
+import cc.recte.module.impl.WorldMenu;
 
 /** Every module, in each tab's order in the reference client's click GUI. */
 public final class Modules {
@@ -103,6 +106,9 @@ public final class Modules {
         manager.register(new Fog());
         manager.register(new WorldLyrics());
         manager.register(new KillFx());
+        manager.register(new GuiAnimation());
+        manager.register(new Ui3d());
+        manager.register(new WorldMenu());
         manager.register(new LineGlyphs());
         manager.register(new PearlParticles());
         manager.register(new NoBlockRotation());
