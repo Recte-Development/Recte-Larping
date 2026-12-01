@@ -67,6 +67,8 @@ public final class CrystalView extends Module {
     private final NumberSetting volume = add(new NumberSetting("Volume", "Pop sound volume", 1, 0.1, 2, 0.05));
     private final BooleanSetting muteVanillaBoom = add(new BooleanSetting("Mute Vanilla Boom",
             "Silence the explosion sound of a crystal you can see", false));
+    private final BooleanSetting throughWalls = add(new BooleanSetting("Through Walls",
+            "Draw crystals over terrain", false));
     private final BooleanSetting hideVanillaParticles = add(new BooleanSetting("Hide Vanilla Particles",
             "Hide explosion particles where a crystal popped", true));
 
@@ -174,6 +176,10 @@ public final class CrystalView extends Module {
 
     public boolean mutesVanillaBoom() {
         return muteVanillaBoom.isOn();
+    }
+
+    public boolean drawsThroughWalls() {
+        return throughWalls.isOn();
     }
 
     public boolean hidesVanillaParticles() {

@@ -86,7 +86,7 @@ public final class CosmeticWingsLayer implements LayerRenderer<AbstractClientPla
                 || player.isSpectator() || player.isPlayerSleeping() || player.isInWater()) {
             return false;
         }
-        return wings.shows(player == minecraft.player, wearsElytra(player), player.getDistanceSq(minecraft.player));
+        return wings.shows(player == minecraft.player, player.getName(), wearsElytra(player), player.getDistanceSq(minecraft.player));
     }
 
     private static boolean wearsElytra(AbstractClientPlayer player) {

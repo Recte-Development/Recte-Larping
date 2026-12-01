@@ -3,6 +3,9 @@ package cc.recte.module.impl;
 import cc.recte.Recte;
 import cc.recte.module.Category;
 import cc.recte.module.Module;
+import cc.recte.module.impl.lyrics.LyricsService;
+import cc.recte.module.impl.lyrics.MediaPlayer;
+import cc.recte.module.impl.lyrics.MediaSession;
 import cc.recte.module.impl.overlay.ArmorPanel;
 import cc.recte.module.impl.overlay.CooldownsPanel;
 import cc.recte.module.impl.overlay.HudCanvas;
@@ -14,6 +17,7 @@ import cc.recte.module.impl.overlay.InventoryPanel;
 import cc.recte.module.impl.overlay.KeybindsPanel;
 import cc.recte.module.impl.overlay.Keystrokes;
 import cc.recte.module.impl.overlay.ModuleList;
+import cc.recte.module.impl.overlay.MusicBar;
 import cc.recte.module.impl.overlay.PotionsPanel;
 import cc.recte.module.impl.overlay.SpeedGraph;
 import cc.recte.module.impl.overlay.Watermark;
@@ -131,6 +135,14 @@ public final class Hud extends Module {
             "Accent gradient and edge light inside HUD panels", true));
     private final ModeSetting moduleListStyle = add(new ModeSetting("Module List Style",
             "Card lists active modules in a titled panel; Rows keeps the stepped list", "Card", "Card", "Rows"));
+    private final BooleanSetting musicBar = add(new BooleanSetting("Music Bar",
+            "Show the song playing in a desktop music app", false));
+    private final ModeSetting musicLayout = add(new ModeSetting("Music Layout", "Music card layout", "Bottom",
+            "Bottom", "Compact"));
+    private final BooleanSetting musicProgress = add(new BooleanSetting("Music Progress", "Show track progress",
+            true));
+    private final BooleanSetting musicTime = add(new BooleanSetting("Music Time",
+            "Show track position and duration", true));
     private final TextSetting layout = add(new TextSetting("Layout", "Positions and sizes of the HUD panels", "",
             1024));
 
@@ -143,6 +155,8 @@ public final class Hud extends Module {
     private final SpeedGraph speedGraph = new SpeedGraph();
     private final Keystrokes keystrokesPanel = new Keystrokes();
     private String parsedLayout;
+    /** Reads the desktop music app while the Music Bar is on. */
+    private LyricsService music;
     private HudLayout parsed;
 
     public Hud() {
@@ -160,6 +174,7 @@ public final class Hud extends Module {
         toggle(HudElement.INVENTORY, inventory, inventoryHeader);
         toggle(HudElement.KEYSTROKES, keystrokes, keystrokesMouse, keystrokesSpace, keystrokesCps, keystrokesArrows,
                 keystrokesPadding, keystrokesBackground);
+        toggle(HudElement.MUSIC, musicBar, musicLayout, musicProgress, musicTime);
         keystrokesCps.visibleWhen(() -> keystrokes.isOn() && keystrokesMouse.isOn());
         lowHealthHearts.visibleWhen(() -> armor.isOn() && lowHealthWarning.isOn());
         speedHeader.visibleWhen(() -> speed.isOn() && !speedCard.isOn());
@@ -184,10 +199,23 @@ public final class Hud extends Module {
         potionsPanel.reset();
         speedGraph.reset();
         keystrokesPanel.reset();
+        releaseMusic();
+    }
+
+    private void releaseMusic() {
+        if (music != null) {
+            LyricsService.release(this);
+            music = null;
+        }
     }
 
     @Override
     public void onTick() {
+        if (musicBar.isOn() && music == null) {
+            music = LyricsService.acquire(this, MediaPlayer.ANY);
+        } else if (!musicBar.isOn()) {
+            releaseMusic();
+        }
         PlayerView player = Recte.platform().player();
         if (player == null) {
             speedGraph.reset();
@@ -340,6 +368,16 @@ public final class Hud extends Module {
                 return true;
             case COOLDOWNS:
                 return drawCooldowns(canvas, platform, player, editing);
+            case MUSIC:
+                MediaSession song = music == null ? null : music.snapshot().playback();
+                if (song == null && !editing) {
+                    return false;
+                }
+                MusicBar.draw(canvas, song == null ? MusicBar.SAMPLE_TITLE : song.title(),
+                        song == null ? MusicBar.SAMPLE_ARTIST : song.artist(),
+                        song == null ? 72 : song.positionAt(now), song == null ? 200 : song.duration(),
+                        musicLayout.is("Compact"), musicProgress.isOn(), musicTime.isOn());
+                return true;
             case KEYSTROKES:
                 keystrokesPanel.draw(canvas, new Keystrokes.Look(keystrokesMouse.isOn(), keystrokesSpace.isOn(),
                                 keystrokesCps.isOn(), keystrokesArrows.isOn(), keystrokesPadding.intValue(),

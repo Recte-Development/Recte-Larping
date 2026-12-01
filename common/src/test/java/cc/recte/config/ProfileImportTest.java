@@ -81,6 +81,42 @@ class ProfileImportTest {
         assertTrue(Files.exists(recte.resolve("profiles/Imported Default.json")));
     }
 
+    @Test
+    void hudPositionsBecomeTheLayoutAndParticleGroupsKeepTheirRecteNames() {
+        ModuleManager modules = manager();
+        modules.register(new HudLike());
+        modules.register(new Particles());
+        JsonObject reference = parse("{\"modules\":{\"Particle Remover\":{\"enabled\":true,\"settings\":"
+                + "{\"redstone\":true,\"mobs\":true}}},\"ui\":{\"hud\":{\"info\":[0.25,0.5]},"
+                + "\"hudStyles\":{\"info\":{\"scale\":1.5,\"hidden\":true},\"armor\":{\"scale\":2}}}}");
+
+        JsonObject out = ProfileImport.convert(reference, modules).getAsJsonObject("modules");
+
+        JsonObject hud = out.getAsJsonObject("HUD").getAsJsonObject("settings");
+        assertEquals("info=0.25,0.5,1.5;armor=2", hud.get("Layout").getAsString());
+        assertFalse(hud.get("Info Panel").getAsBoolean());
+        JsonObject particles = out.getAsJsonObject("Particle Remover").getAsJsonObject("settings");
+        assertTrue(particles.get("Redstone Dust").getAsBoolean());
+        assertTrue(particles.get("Mob Moods").getAsBoolean());
+    }
+
+    private static final class HudLike extends Module {
+        final BooleanSetting info = add(new BooleanSetting("Info Panel", "", true));
+
+        HudLike() {
+            super("HUD", "", Category.VISUALS);
+        }
+    }
+
+    private static final class Particles extends Module {
+        final BooleanSetting redstone = add(new BooleanSetting("Redstone Dust", "", false));
+        final BooleanSetting mobs = add(new BooleanSetting("Mob Moods", "", false));
+
+        Particles() {
+            super("Particle Remover", "", Category.VISUALS);
+        }
+    }
+
     private static JsonObject parse(String json) {
         return new JsonParser().parse(json).getAsJsonObject();
     }

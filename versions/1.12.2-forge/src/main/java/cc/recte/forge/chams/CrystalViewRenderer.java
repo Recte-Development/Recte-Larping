@@ -141,8 +141,12 @@ public final class CrystalViewRenderer {
         GL11.glDisable(GL11.GL_LIGHTING);
         GL11.glEnable(GL11.GL_BLEND);
         GL11.glBlendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        GL11.glEnable(GL11.GL_DEPTH_TEST);
-        GL11.glDepthFunc(GL11.GL_LEQUAL);
+        if (view.drawsThroughWalls()) {
+            GL11.glDisable(GL11.GL_DEPTH_TEST);
+        } else {
+            GL11.glEnable(GL11.GL_DEPTH_TEST);
+            GL11.glDepthFunc(GL11.GL_LEQUAL);
+        }
         GL11.glDepthMask(false);
         boolean drawn;
         if (view.shapeStyle()) {

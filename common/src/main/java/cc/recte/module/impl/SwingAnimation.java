@@ -6,6 +6,7 @@ import cc.recte.module.impl.player.Transform;
 import cc.recte.setting.BooleanSetting;
 import cc.recte.setting.ModeSetting;
 import cc.recte.setting.NumberSetting;
+import cc.recte.setting.Setting;
 
 import java.util.Arrays;
 import java.util.List;
@@ -59,8 +60,19 @@ public final class SwingAnimation extends Module {
     private double spinTurns;
     private float spinTicks = Float.NaN;
 
+    // Hidden in the reference too, kept only so its older configs load; nothing reads them.
+    private final NumberSetting oldDuration = add(new NumberSetting("Duration", "", 1, 0.1, 5, 0.05));
+    private final NumberSetting oldStrength = add(new NumberSetting("Strength", "", 1, 0.1, 5, 0.05));
+    private final BooleanSetting onlyDuringSwing = add(new BooleanSetting("Only During Swing", "", false));
+    private final BooleanSetting equipMotion = add(new BooleanSetting("Equip Motion", "", false));
+    private final BooleanSetting animateOffhand = add(new BooleanSetting("Animate Offhand", "", false));
+
     public SwingAnimation() {
         super("SwingAnimation", "Change your swing animation and make held items spin", Category.COSMETICS);
+        for (Setting<?> unused : new Setting<?>[] {oldDuration, oldStrength, onlyDuringSwing, equipMotion,
+                animateOffhand}) {
+            unused.visibleWhen(() -> false);
+        }
         // The reference client's id for this module.
         addSearchAliases("Animations");
         swing.displayAs("Mode");

@@ -11,6 +11,8 @@ import cc.recte.setting.BooleanSetting;
 import cc.recte.setting.ColorSetting;
 import cc.recte.setting.ModeSetting;
 import cc.recte.setting.NumberSetting;
+import cc.recte.setting.TextSetting;
+import cc.recte.theme.Theme;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -27,8 +29,13 @@ public final class Wings extends Module {
     private static final int FORGET_AFTER_TICKS = 40;
 
     private final BooleanSetting self = add(new BooleanSetting("Self", "Show your wings in third person", true));
+    private final BooleanSetting friends = add(new BooleanSetting("Friends", "Show wings on your friends", true));
+    private final TextSetting friendNames = add(new TextSetting("Friend Names",
+            "Your friends' player names, separated by commas", "", 512));
     private final BooleanSetting others = add(new BooleanSetting("Others", "Show wings on other players", false));
     private final NumberSetting size = add(new NumberSetting("Size", "Wing size", 1.0, 0.75, 1.35, 0.05));
+    private final BooleanSetting customColors = add(new BooleanSetting("Custom Colors",
+            "Cycle between your two colors instead of the theme's", true));
     private final ColorSetting color1 = add(new ColorSetting("Color 1", "First wing color", 0xFFFF3296));
     private final ColorSetting color2 = add(new ColorSetting("Color 2", "Second wing color", 0xFF3296FF));
     private final ModeSetting style = add(new ModeSetting("Style", "Wing design", LUMINOUS, LUMINOUS, ENDER_DRAGON));
@@ -42,8 +49,10 @@ public final class Wings extends Module {
 
     public Wings() {
         super("Wings", "Wear glowing wings or Ender Dragon wings", Category.COSMETICS);
-        color1.visibleWhen(() -> style.is(LUMINOUS));
-        color2.visibleWhen(() -> style.is(LUMINOUS));
+        friendNames.visibleWhen(friends::isOn);
+        customColors.visibleWhen(() -> style.is(LUMINOUS));
+        color1.visibleWhen(() -> style.is(LUMINOUS) && customColors.isOn());
+        color2.visibleWhen(() -> style.is(LUMINOUS) && customColors.isOn());
         dragonColor.visibleWhen(() -> style.is(ENDER_DRAGON));
         // 1.8.9 has no elytra.
         replaceElytra.visibleWhen(() -> !"1.8.9".equals(Recte.platform().minecraftVersion()));
@@ -64,11 +73,13 @@ public final class Wings extends Module {
      * Whether a player gets wings, before the version's own checks (alive, visible, not spectating, sleeping,
      * swimming in water or crawling). A worn elytra gives way to the wings only with Replace Elytra on.
      */
-    public boolean shows(boolean isSelf, boolean wearsElytra, double distanceSquaredToYou) {
+    public boolean shows(boolean isSelf, String name, boolean wearsElytra, double distanceSquaredToYou) {
         if (!isEnabled()) {
             return false;
         }
-        boolean wearer = isSelf ? self.isOn() : others.isOn() && distanceSquaredToYou <= PREVIEW_RANGE_SQUARED;
+        boolean nearby = distanceSquaredToYou <= PREVIEW_RANGE_SQUARED;
+        boolean wearer = isSelf ? self.isOn()
+                : nearby && (isFriend(name) ? friends.isOn() : others.isOn());
         if (!wearer || wearsElytra && !replaceElytra.isOn()) {
             return false;
         }
@@ -86,6 +97,16 @@ public final class Wings extends Module {
         return motion;
     }
 
+    /** Friends come from Friend Names; the reference read them from its friends module, which Recte leaves out. */
+    boolean isFriend(String name) {
+        for (String friend : friendNames.get().split(",")) {
+            if (friend.trim().equalsIgnoreCase(name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public boolean isDragon() {
         return style.is(ENDER_DRAGON);
     }
@@ -97,7 +118,9 @@ public final class Wings extends Module {
     /** Crouching is this frame's pose; the motion keeps its smoothed version. */
     public LuminousWings.Frame luminous(WingMotion motion, float partialTicks, boolean crouching) {
         float seconds = (ticks + partialTicks) * 0.05f;
-        return LuminousWings.pose(motion, size.floatValue(), color1.argb(), color2.argb(), seconds, crouching);
+        int first = customColors.isOn() ? color1.argb() : Theme.accent();
+        int second = customColors.isOn() ? color2.argb() : Theme.ACCENT_SECONDARY;
+        return LuminousWings.pose(motion, size.floatValue(), first, second, seconds, crouching);
     }
 
     public DragonWings.Pose dragon(WingMotion motion, int entityId, boolean crouching) {

@@ -9,6 +9,7 @@ import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.platform.DepthTestFunction;
 import com.mojang.blaze3d.shaders.ShaderType;
 import com.mojang.blaze3d.shaders.UniformType;
 import com.mojang.blaze3d.systems.CommandEncoder;
@@ -63,7 +64,8 @@ public final class CrystalViewRenderer {
     private static final String SHADERS = "chams/crystal_";
     private static final List<String> HIDDEN_PARTICLES = Arrays.asList("explosion", "explosion_emitter", "poof",
             "smoke", "large_smoke");
-    private static final RenderPipeline[][] PIPELINES = new RenderPipeline[CrystalShader.values().length][4];
+    /** By shader kind, variant, and whether it draws over terrain. */
+    private static final RenderPipeline[][][] PIPELINES = new RenderPipeline[CrystalShader.values().length][4][2];
     private static final float[] PARAMETERS = new float[20];
     private static final CrystalBuffer QUADS = new CrystalBuffer();
     private static final ByteBufferBuilder BYTES = new ByteBufferBuilder(RenderType.SMALL_BUFFER_SIZE);
@@ -285,11 +287,14 @@ public final class CrystalViewRenderer {
 
     /** The pipeline of a shader kind and variant, or null if it did not build (the device logs why). */
     private static RenderPipeline pipeline(CrystalShader kind, int variant) {
-        RenderPipeline pipeline = PIPELINES[kind.ordinal()][variant];
+        CrystalView view = CrystalView.enabled();
+        int overTerrain = view != null && view.drawsThroughWalls() ? 1 : 0;
+        RenderPipeline pipeline = PIPELINES[kind.ordinal()][variant][overTerrain];
         if (pipeline == null) {
             String name = kind.name().toLowerCase(Locale.ROOT) + "_" + variant;
             RenderPipeline.Builder builder = RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
-                    .withLocation(Identifier.fromNamespaceAndPath(Recte.MOD_ID, "pipeline/crystal_" + name))
+                    .withLocation(Identifier.fromNamespaceAndPath(Recte.MOD_ID,
+                            "pipeline/crystal_" + name + (overTerrain == 1 ? "_through_walls" : "")))
                     .withVertexShader(Identifier.fromNamespaceAndPath(Recte.MOD_ID, SHADERS + "vertex"))
                     .withFragmentShader(Identifier.fromNamespaceAndPath(Recte.MOD_ID, SHADERS + name))
                     .withUniform("CrystalParameters", UniformType.UNIFORM_BUFFER)
@@ -300,8 +305,11 @@ public final class CrystalViewRenderer {
             if (kind == CrystalShader.SKIN) {
                 builder.withSampler("Sampler0");
             }
+            if (overTerrain == 1) {
+                builder.withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST);
+            }
             pipeline = builder.build();
-            PIPELINES[kind.ordinal()][variant] = pipeline;
+            PIPELINES[kind.ordinal()][variant][overTerrain] = pipeline;
         }
         return RenderSystem.getDevice().precompilePipeline(pipeline, CrystalViewRenderer::source).isValid()
                 ? pipeline : null;

@@ -76,7 +76,7 @@ public final class CosmeticWingsLayer implements LayerRenderer<AbstractClientPla
                 || player.isSpectator() || player.isPlayerSleeping() || player.isInWater()) {
             return false;
         }
-        return wings.shows(player == minecraft.thePlayer, false, player.getDistanceSqToEntity(minecraft.thePlayer));
+        return wings.shows(player == minecraft.thePlayer, player.getName(), false, player.getDistanceSqToEntity(minecraft.thePlayer));
     }
 
     private static void draw(LuminousWings.Frame frame, LuminousWings.Pass pass, float[] viewer) {

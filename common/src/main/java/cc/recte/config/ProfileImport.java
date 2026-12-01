@@ -2,6 +2,8 @@ package cc.recte.config;
 
 import cc.recte.module.Module;
 import cc.recte.module.ModuleManager;
+import cc.recte.module.impl.overlay.HudElement;
+import cc.recte.module.impl.overlay.HudLayout;
 import cc.recte.module.impl.sky.SkyStyle;
 import cc.recte.platform.Keys;
 import cc.recte.setting.ActionSetting;
@@ -44,10 +46,26 @@ public final class ProfileImport {
     private static final String CUSTOM_SKY = "CustomSky";
     private static final String SKY_SHADER = "Sky Shader";
 
+    /** The HUD switch that shows each element, by element id. */
+    private static final Map<String, String> HUD_TOGGLES = new HashMap<String, String>();
+
     static {
+        HUD_TOGGLES.put("watermark", "Watermark");
+        HUD_TOGGLES.put("info", "Info Panel");
+        HUD_TOGGLES.put("modules", "Module List");
+        HUD_TOGGLES.put("effects", "Potions");
+        HUD_TOGGLES.put("keybinds", "Keybinds");
+        HUD_TOGGLES.put("armor", "Armor");
+        HUD_TOGGLES.put("speed", "Speed");
+        HUD_TOGGLES.put("cooldowns", "Cooldowns");
+        HUD_TOGGLES.put("inventory", "Inventory");
+        HUD_TOGGLES.put("keystrokes", "Keystrokes");
+        HUD_TOGGLES.put("music", "Music Bar");
         RENAMED.put("Hats.Radius", "Cone Radius");
         RENAMED.put("Hats.Height", "Cone Height");
         RENAMED.put("Hats.Offset", "Cone Offset");
+        RENAMED.put("Particle Remover.redstone", "Redstone Dust");
+        RENAMED.put("Particle Remover.mobs", "Mob Moods");
     }
 
     private ProfileImport() {
@@ -180,6 +198,7 @@ public final class ProfileImport {
             }
         }
         skyStyle(in.getAsJsonObject(), out);
+        hudLayout(reference, out, modules);
         return converted;
     }
 
@@ -214,6 +233,70 @@ public final class ProfileImport {
             }
         }
         return null;
+    }
+
+    /**
+     * The reference keeps HUD positions in the profile's "ui": {@code hud} maps an element id to its [x, y] fractions
+     * and {@code hudStyles} to its scale and whether it is hidden. Recte's element ids and fractions are the same, so
+     * they become the HUD module's Layout and its panel switches.
+     */
+    private static void hudLayout(JsonObject reference, JsonObject out, ModuleManager modules) {
+        JsonElement ui = reference.get("ui");
+        Module hud = modules.byName("HUD");
+        if (ui == null || !ui.isJsonObject() || hud == null) {
+            return;
+        }
+        JsonObject positions = child(ui.getAsJsonObject(), "hud");
+        JsonObject styles = child(ui.getAsJsonObject(), "hudStyles");
+        StringBuilder layout = new StringBuilder();
+        JsonObject settings = new JsonObject();
+        for (HudElement element : HudElement.values()) {
+            JsonElement at = positions.get(element.id());
+            JsonObject style = child(styles, element.id());
+            if (at == null && style.entrySet().isEmpty()) {
+                continue;
+            }
+            double scale = number(style.get("scale"), element.defaultScale());
+            scale = Math.max(HudLayout.MIN_SCALE, Math.min(HudLayout.MAX_SCALE, scale));
+            String entry = format(scale);
+            if (at != null && at.isJsonArray() && at.getAsJsonArray().size() == 2) {
+                double x = Math.max(0, Math.min(1, at.getAsJsonArray().get(0).getAsDouble()));
+                double y = Math.max(0, Math.min(1, at.getAsJsonArray().get(1).getAsDouble()));
+                entry = format(x) + "," + format(y) + "," + entry;
+            }
+            layout.append(layout.length() == 0 ? "" : ";").append(element.id()).append('=').append(entry);
+            JsonElement hidden = style.get("hidden");
+            String toggle = HUD_TOGGLES.get(element.id());
+            if (toggle != null && hidden != null && hidden.isJsonPrimitive()) {
+                settings.addProperty(toggle, !hidden.getAsBoolean());
+            }
+        }
+        if (layout.length() == 0) {
+            return;
+        }
+        settings.addProperty("Layout", layout.toString());
+        JsonObject target = out.has(hud.name()) ? out.getAsJsonObject(hud.name()) : new JsonObject();
+        out.add(hud.name(), target);
+        JsonObject existing = target.has("settings") ? target.getAsJsonObject("settings") : new JsonObject();
+        target.add("settings", existing);
+        for (Map.Entry<String, JsonElement> entry : settings.entrySet()) {
+            existing.add(entry.getKey(), entry.getValue());
+        }
+    }
+
+    private static JsonObject child(JsonObject parent, String name) {
+        JsonElement member = parent.get(name);
+        return member != null && member.isJsonObject() ? member.getAsJsonObject() : new JsonObject();
+    }
+
+    private static double number(JsonElement value, double fallback) {
+        return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber()
+                ? value.getAsDouble() : fallback;
+    }
+
+    private static String format(double value) {
+        return java.math.BigDecimal.valueOf(Math.round(value * 10000) / 10000.0).stripTrailingZeros()
+                .toPlainString();
     }
 
     private static boolean isEnabled(JsonObject in, String module) {

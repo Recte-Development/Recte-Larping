@@ -127,7 +127,7 @@ public final class CosmeticWingsLayer extends RenderLayer<AvatarRenderState, Pla
             return null;
         }
         boolean self = player == minecraft.player;
-        return wings.shows(self, wearsElytra(player), player.distanceToSqr(minecraft.player)) ? player : null;
+        return wings.shows(self, player.getName().getString(), wearsElytra(player), player.distanceToSqr(minecraft.player)) ? player : null;
     }
 
     private static boolean wearsElytra(AbstractClientPlayer player) {

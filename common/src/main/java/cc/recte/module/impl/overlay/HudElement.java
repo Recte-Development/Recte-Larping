@@ -12,7 +12,8 @@ public enum HudElement {
     SPEED("speed", "Speed graph", 0.015, 0.55, 1),
     COOLDOWNS("cooldowns", "Cooldowns", 0.78, 0.08, 1),
     INVENTORY("inventory", "Inventory", 0.04, 0.48, 0.7),
-    KEYSTROKES("keystrokes", "Keystrokes", 0.985, 0.93, 1);
+    KEYSTROKES("keystrokes", "Keystrokes", 0.985, 0.93, 1),
+    MUSIC("music", "Music", 0.5, 0.8, 0.8);
 
     /** The crosshair element's size in units; the crosshair is drawn at its center. */
     public static final int CROSSHAIR_SIZE = 84;
@@ -49,7 +50,7 @@ public enum HudElement {
         return defaultY;
     }
 
-    double defaultScale() {
+    public double defaultScale() {
         return defaultScale;
     }
 
