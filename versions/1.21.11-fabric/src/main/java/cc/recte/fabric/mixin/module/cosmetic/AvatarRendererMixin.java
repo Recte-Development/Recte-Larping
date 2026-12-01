@@ -1,5 +1,6 @@
 package cc.recte.fabric.mixin.module.cosmetic;
 
+import cc.recte.fabric.cosmetic.BodyShapes;
 import cc.recte.fabric.cosmetic.CosmeticHatsLayer;
 import cc.recte.fabric.cosmetic.CosmeticKorbloxLayer;
 import cc.recte.fabric.cosmetic.CosmeticWingsLayer;
@@ -21,6 +22,7 @@ public abstract class AvatarRendererMixin {
     private void recte$cosmetics$addCosmeticLayers(EntityRendererProvider.Context context, boolean slim, CallbackInfo ci) {
         AvatarRenderer<?> renderer = (AvatarRenderer<?>) (Object) this;
         ((OwnedPlayerModel) renderer.getModel()).recte$cosmetics$markOwned();
+        BodyShapes.tag(renderer.getModel(), BodyShapes.Kind.SKIN);
         LivingEntityRendererAccessor layers = (LivingEntityRendererAccessor) renderer;
         layers.recte$cosmetics$addLayer(new CosmeticWingsLayer(renderer));
         layers.recte$cosmetics$addLayer(new CosmeticHatsLayer(renderer));
@@ -37,5 +39,11 @@ public abstract class AvatarRendererMixin {
             state.wornHeadType = null;
             state.wornHeadProfile = null;
         }
+    }
+
+    @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V",
+            at = @At("TAIL"))
+    private void recte$cosmetics$extractShapes(Avatar avatar, AvatarRenderState state, float partialTick, CallbackInfo ci) {
+        BodyShapes.extract(avatar, state, partialTick);
     }
 }

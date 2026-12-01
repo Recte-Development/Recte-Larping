@@ -21,6 +21,7 @@
     "module.cosmetic.LayerCustomHeadMixin",
     "module.cosmetic.LayerElytraMixin",
     "module.cosmetic.ModelDragonAccessor",
+    "module.cosmetic.RenderLivingBaseAccessor",
     "module.cosmetic.RenderPlayerMixin",
     "module.cosmetic.ThreadDownloadImageDataAccessor",
     "module.effects.AttackMixin",
