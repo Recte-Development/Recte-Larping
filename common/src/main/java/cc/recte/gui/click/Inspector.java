@@ -10,6 +10,7 @@ import cc.recte.gui.widget.SettingWidget;
 import cc.recte.gui.widget.Toggle;
 import cc.recte.gui.widget.Widget;
 import cc.recte.module.Module;
+import cc.recte.module.impl.Hats;
 import cc.recte.platform.FontRole;
 import cc.recte.platform.Fonts;
 import cc.recte.platform.Input;
@@ -43,6 +44,8 @@ final class Inspector {
     private float descriptionWidth = -1f;
     private String status = "";
     private List<String> statusLines = new ArrayList<String>();
+    /** The Hats page's catalogue, which stands in for the hats' own toggle rows; null on other pages. */
+    private HatCatalog catalog;
     /** Where this frame's section titles go, set while laying out the rows. */
     private final List<SectionTitle> sectionTitles = new ArrayList<SectionTitle>();
     // Bounds of the last frame, for input between frames.
@@ -66,8 +69,11 @@ final class Inspector {
         }
         module = shown;
         widgets.clear();
+        catalog = shown instanceof Hats ? new HatCatalog(((Hats) shown).hatToggles()) : null;
         for (Setting<?> setting : shown.settings()) {
-            widgets.add(SettingWidget.of(setting, input, fonts));
+            if (catalog == null || !catalog.owns(setting)) {
+                widgets.add(SettingWidget.of(setting, input, fonts));
+            }
         }
         keybind = new KeybindButton(shown.keybind());
         widgets.add(keybind);
@@ -148,6 +154,9 @@ final class Inspector {
 
         float offset = scroll.offset();
         float cursor = settingsTop;
+        if (catalog != null) {
+            cursor += catalog.layout(canvas, rowX + 4f, contentTop() + cursor - offset, rowWidth - 8f) + SECTION_GAP;
+        }
         float titleHeight = canvas.lineHeight(FontRole.UI_SECTION);
         sectionTitles.clear();
         String previousSection = "";
@@ -191,6 +200,9 @@ final class Inspector {
         boolean popupOpen = popupWidget() != null;
         float hoverX = popupOpen ? -1f : mouseX;
         float hoverY = popupOpen ? -1f : mouseY;
+        if (catalog != null) {
+            catalog.render(canvas, hoverX, hoverY);
+        }
         for (SettingWidget<?> widget : widgets) {
             if (shows(widget)) {
                 widget.render(canvas, hoverX, hoverY);
@@ -261,7 +273,7 @@ final class Inspector {
             return popup.mouseClicked(mouseX, mouseY, button);
         }
         boolean inList = scroll.contains(mouseX, mouseY);
-        boolean handled = false;
+        boolean handled = inList && catalog != null && catalog.mouseClicked(mouseX, mouseY, button);
         for (SettingWidget<?> widget : widgets) {
             if (!handled && inList && shows(widget) && widget.contains(mouseX, mouseY)) {
                 handled = widget.mouseClicked(mouseX, mouseY, button);

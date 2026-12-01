@@ -35,6 +35,11 @@ public final class GuiRenderer extends GlRenderer {
     private static final float ITEM_DEPTH = 150;
     private final VanillaTexture statusIcons = new VanillaTexture(Minecraft.getMinecraft().getTextureManager(),
             GuiContainer.INVENTORY_BACKGROUND, 256, 256);
+    /** A player with a hat on is about this tall in blocks, and its widest pose about this wide. */
+    private static final float PLAYER_HEIGHT = 2.4f;
+    private static final float PLAYER_WIDTH = 1.2f;
+    /** The depth vanilla draws a GUI entity at, which the preview scales depth around. */
+    private static final float PLAYER_DEPTH = 50;
     private final FloatBuffer matrix = BufferUtils.createFloatBuffer(16);
     private final FrameBlur blur = new FrameBlur();
     private ByteBuffer vertices = BufferUtils.createByteBuffer(1 << 20);
@@ -114,6 +119,29 @@ public final class GuiRenderer extends GlRenderer {
         renderItem.renderItemOverlays(minecraft.fontRenderer, stack, 0, 0);
         GlStateManager.popMatrix();
         RenderHelper.disableStandardItemLighting();
+        clearDepth(bounds);
+        if (!depthTest) {
+            GlStateManager.disableDepth();
+        }
+        restoreState();
+    }
+
+    @Override
+    public void player(float x, float y, float width, float height, float yaw) {
+        if (!PlayerPreview.isInWorld() || width <= 0 || height <= 0) {
+            return;
+        }
+        flush();
+        float scale = Math.min(height / PLAYER_HEIGHT, width / PLAYER_WIDTH);
+        int[] bounds = screenBounds(x, y, width, height);
+        boolean depthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        GlStateManager.enableDepth();
+        clearDepth(bounds);
+        GlStateManager.pushMatrix();
+        transformMatrix(matrix, x + width / 2, y + (height + PLAYER_HEIGHT * scale) / 2, scale, PLAYER_DEPTH);
+        GlStateManager.multMatrix(matrix);
+        PlayerPreview.draw((float) (40 * Math.tan(yaw / 20.0)));
+        GlStateManager.popMatrix();
         clearDepth(bounds);
         if (!depthTest) {
             GlStateManager.disableDepth();

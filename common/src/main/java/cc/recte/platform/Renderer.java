@@ -54,6 +54,14 @@ public interface Renderer {
         throw new UnsupportedOperationException(getClass().getName() + " cannot draw items yet");
     }
 
+    /**
+     * Draws the local player standing in the box, its feet near the bottom, turned yaw degrees from facing the viewer,
+     * as the inventory screen draws it, cosmetics included. Draws nothing while no world is loaded.
+     */
+    default void player(float x, float y, float width, float height, float yaw) {
+        throw new UnsupportedOperationException(getClass().getName() + " cannot draw the player yet");
+    }
+
     /** Draws a status effect's icon in a size square. */
     default void effectIcon(EffectView effect, float x, float y, float size) {
         throw new UnsupportedOperationException(getClass().getName() + " cannot draw effect icons yet");

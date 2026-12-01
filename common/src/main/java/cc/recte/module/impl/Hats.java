@@ -21,6 +21,7 @@ import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -284,6 +285,16 @@ public final class Hats extends Module {
     @Override
     protected void onDisable() {
         wearers.clear();
+    }
+
+    /** Every hat's on/off setting, in the order the click GUI's catalogue lists them. */
+    public List<BooleanSetting> hatToggles() {
+        List<BooleanSetting> toggles = new ArrayList<BooleanSetting>(Arrays.asList(cone, kippah, crown, halo));
+        toggles.addAll(horns.values());
+        toggles.add(dominus);
+        toggles.addAll(meshHats.values());
+        toggles.addAll(Arrays.asList(headband, ninjaHeadband, flameHeadband, rainbowHeadband));
+        return toggles;
     }
 
     @Override

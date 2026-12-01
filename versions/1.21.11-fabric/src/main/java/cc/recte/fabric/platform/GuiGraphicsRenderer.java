@@ -14,6 +14,8 @@ import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.resources.Identifier;
@@ -22,6 +24,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix3x2fStack;
 import org.joml.Matrix3x2fc;
+import org.joml.Vector2f;
 
 /**
  * Draws common GUI into one frame's {@link GuiGraphics}. Like vanilla's drawing, calls are recorded and rendered at
@@ -31,6 +34,9 @@ import org.joml.Matrix3x2fc;
 public final class GuiGraphicsRenderer implements Renderer {
     /** Vanilla lays out an item and its decorations in a slot this many GUI pixels wide. */
     private static final float ITEM_SLOT_SIZE = 16;
+    /** A player with a hat on is about this tall in blocks, and its widest pose about this wide. */
+    private static final float PLAYER_HEIGHT = 2.4f;
+    private static final float PLAYER_WIDTH = 1.2f;
 
     private final GuiGraphics graphics;
     private final QuadBatch batch;
@@ -293,6 +299,28 @@ public final class GuiGraphicsRenderer implements Renderer {
         graphics.renderItem(stack, 0, 0);
         graphics.renderItemDecorations(Minecraft.getInstance().font, stack, 0, 0);
         pose.popMatrix();
+    }
+
+    @Override
+    public void player(float x, float y, float width, float height, float yaw) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || width <= 0 || height <= 0) {
+            return;
+        }
+        flushBeforeVanilla();
+        // The entity draw takes screen coordinates and ignores the pose, so the box goes through it here.
+        Vector2f corner = graphics.pose().transformPosition(x, y, new Vector2f());
+        Vector2f opposite = graphics.pose().transformPosition(x + width, y + height, new Vector2f());
+        int x1 = Math.round(Math.min(corner.x, opposite.x));
+        int y1 = Math.round(Math.min(corner.y, opposite.y));
+        int x2 = Math.round(Math.max(corner.x, opposite.x));
+        int y2 = Math.round(Math.max(corner.y, opposite.y));
+        int scale = Math.max(1, Math.round(Math.min((y2 - y1) / PLAYER_HEIGHT, (x2 - x1) / PLAYER_WIDTH)));
+        // Vanilla turns the body by atan((centerX - mouseX) / 40) * 20 degrees, as the inventory's player follows the
+        // pointer.
+        float lookX = (x1 + x2) / 2f - (float) (40 * Math.tan(yaw / 20.0));
+        InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, x1, y1, x2, y2, scale, 0.0625f, lookX,
+                (y1 + y2) / 2f, player);
     }
 
     @Override

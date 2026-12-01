@@ -157,6 +157,11 @@ public final class Canvas implements Renderer {
     }
 
     @Override
+    public void player(float x, float y, float width, float height, float yaw) {
+        target.player(x, y, width, height, yaw);
+    }
+
+    @Override
     public void blurBehind(float x, float y, float width, float height, float cornerRadius, float blurRadius) {
         target.blurBehind(x, y, width, height, cornerRadius, blurRadius);
     }
