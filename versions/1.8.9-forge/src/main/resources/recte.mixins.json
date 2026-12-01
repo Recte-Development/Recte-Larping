@@ -16,6 +16,8 @@
     "module.anim.ModelRendererMixin",
     "module.cosmetic.CapeLocationMixin",
     "module.cosmetic.EntityRendererMixin",
+    "module.cosmetic.KnifeHandMixin",
+    "module.cosmetic.KnifeSwingMixin",
     "module.cosmetic.LayerArmorBaseMixin",
     "module.cosmetic.LayerCustomHeadMixin",
     "module.cosmetic.ModelDragonAccessor",

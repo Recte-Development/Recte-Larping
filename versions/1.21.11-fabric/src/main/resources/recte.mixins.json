@@ -20,6 +20,8 @@
     "module.cosmetic.CapeSkinMixin",
     "module.cosmetic.CosmeticBootstrapMixin",
     "module.cosmetic.ElytraLayerMixin",
+    "module.cosmetic.KnifeHandMixin",
+    "module.cosmetic.KnifeSwingMixin",
     "module.cosmetic.LevelRendererMixin",
     "module.cosmetic.LivingEntityRendererAccessor",
     "module.cosmetic.PlayerModelMixin",
