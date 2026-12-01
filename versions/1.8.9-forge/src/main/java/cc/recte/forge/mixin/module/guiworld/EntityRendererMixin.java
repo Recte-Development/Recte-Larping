@@ -24,6 +24,7 @@ import net.minecraft.client.renderer.EntityRenderer;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraftforge.client.ForgeHooksClient;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Mixin;
@@ -32,12 +33,10 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
-import org.spongepowered.asm.mixin.injection.ModifyArgs;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
 import java.nio.FloatBuffer;
 
@@ -107,12 +106,12 @@ public abstract class EntityRendererMixin {
 
     /**
      * Container screens: GUI Animation grows them in around the center and 3D UI turns them aside, with its own
-     * backdrop behind. The mouse coordinates the screen draws with go through both backwards.
+     * backdrop behind. The mouse coordinates the screen draws with go through both backwards. A redirect rather
+     * than @ModifyArgs: Mixin 0.7's generated Args class names the deobfuscated GuiScreen and fails in a release game.
      */
-    @ModifyArgs(method = "updateCameraAndRender", at = @At(value = "INVOKE",
+    @Redirect(method = "updateCameraAndRender", at = @At(value = "INVOKE",
             target = "Lnet/minecraftforge/client/ForgeHooksClient;drawScreen(Lnet/minecraft/client/gui/GuiScreen;IIF)V"))
-    private void recte$guiworld$drawScreen(Args args) {
-        GuiScreen screen = args.get(0);
+    private void recte$guiworld$drawScreen(GuiScreen screen, int mouseX, int mouseY, float partialTicks) {
         boolean container = screen instanceof GuiContainer;
         Homography warp = null;
         Ui3d ui = Ui3d.active();
@@ -126,10 +125,11 @@ public abstract class EntityRendererMixin {
                 ? animation.containerScale(((WarpedScreen) screen).recte$guiworld$openedAt(), System.nanoTime()) : 1f;
         ((WarpedScreen) screen).recte$guiworld$drawnWith(warp, scale);
         if (warp == null && scale == 1f) {
+            ForgeHooksClient.drawScreen(screen, mouseX, mouseY, partialTicks);
             return;
         }
-        double x = args.<Integer>get(1);
-        double y = args.<Integer>get(2);
+        double x = mouseX;
+        double y = mouseY;
         if (warp != null) {
             float backdrop = ui.backdropOpacity(true);
             if (backdrop > 0.01f) {
@@ -154,8 +154,7 @@ public abstract class EntityRendererMixin {
             y = Math.round(GuiAnimation.towardCenter(y, screen.height / 2.0, scale));
             recte$guiworld$scaled = true;
         }
-        args.set(1, (int) x);
-        args.set(2, (int) y);
+        ForgeHooksClient.drawScreen(screen, (int) x, (int) y, partialTicks);
     }
 
     @Inject(method = "updateCameraAndRender", at = @At(value = "INVOKE", shift = At.Shift.AFTER,
