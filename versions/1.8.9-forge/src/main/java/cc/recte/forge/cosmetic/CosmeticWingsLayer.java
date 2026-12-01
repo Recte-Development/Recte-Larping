@@ -72,6 +72,7 @@ public final class CosmeticWingsLayer implements LayerRenderer<AbstractClientPla
     private static boolean shows(Wings wings, AbstractClientPlayer player) {
         Minecraft minecraft = Minecraft.getMinecraft();
         if (!wings.isEnabled() || minecraft.thePlayer == null || !player.isEntityAlive() || player.isInvisible()
+                || CharacterView.replaces(player)
                 || player.isSpectator() || player.isPlayerSleeping() || player.isInWater()) {
             return false;
         }
@@ -85,7 +86,7 @@ public final class CosmeticWingsLayer implements LayerRenderer<AbstractClientPla
     /** The dragon model has only its right wing; the left one is the same part mirrored. */
     private static void renderDragon(DragonWings.Pose pose, int color, float scale) {
         if (dragonWing == null) {
-            dragonWing = ((ModelDragonAccessor) new ModelDragon(0)).recte$wing();
+            dragonWing = ((ModelDragonAccessor) new ModelDragon(0)).recte$cosmetics$wing();
             dragonWing.setRotationPoint(0, 0, 0);
         }
         ModelRenderer tip = dragonWing.childModels.get(0);

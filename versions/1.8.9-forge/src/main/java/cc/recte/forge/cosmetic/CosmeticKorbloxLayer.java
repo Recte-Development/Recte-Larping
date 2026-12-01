@@ -45,7 +45,7 @@ public final class CosmeticKorbloxLayer implements LayerRenderer<AbstractClientP
                               float ageInTicks, float netHeadYaw, float headPitch, float scale) {
         boolean right = spikesRightLeg(player);
         boolean left = spikesLeftLeg(player);
-        if (player.isInvisible() || !right && !left) {
+        if (player.isInvisible() || CharacterView.replaces(player) || !right && !left) {
             return;
         }
         if (!textureLoaded) {

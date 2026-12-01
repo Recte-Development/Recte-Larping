@@ -57,6 +57,20 @@ class CapeTexturesTest {
     }
 
     @Test
+    void theStatusFollowsTheLoad() {
+        FakeTextures textures = new FakeTextures(cacheDir);
+        CapeCatalog.Cape followers = CapeCatalog.byName("Followers");
+
+        assertEquals("Loading Follower's...", textures.status(followers));
+        textures.loads.get(0).failure = new IOException("HTTP 503");
+        assertEquals("Could not load Follower's. Retrying in 30 seconds", textures.status(followers));
+        textures.now += CapeTextures.RETRY_DELAY_NANOS;
+        textures.status(followers);
+        textures.loads.get(1).texture = "followers";
+        assertEquals("Follower's", textures.status(followers));
+    }
+
+    @Test
     void capesLoadIndependently() {
         FakeTextures textures = new FakeTextures(cacheDir);
 

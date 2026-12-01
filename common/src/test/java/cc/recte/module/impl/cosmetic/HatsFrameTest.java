@@ -15,7 +15,7 @@ class HatsFrameTest {
     @Test
     void theCrownMatchesTheReferenceGenerator() {
         List<float[]> crown = new ArrayList<float[]>();
-        CrownHat.emit((x, y, z, u, v, argb) -> crown.add(new float[] {x, -0.5f - y, z}), 1, 1, 1, VIEWER);
+        CrownHat.emit((x, y, z, u, v, argb) -> crown.add(new float[] {x, -0.5f - y, z}), 1, 1, 1, VIEWER, true);
 
         assertEquals(3088, CrownHat.quadCount());
         assertEquals(3088 * 4, crown.size());
@@ -49,26 +49,73 @@ class HatsFrameTest {
 
     @Test
     void theConeAloneIsBlendedWithAnAdditiveOutline() {
-        HatsFrame cone = new HatsFrame(new HatsFrame.ConeSettings(0.6f, 0.3f, 0.04f, 0xA5CBA9FF, 0xA57855BC, true),
-                0, 0, 1, null, 1, 0, 1);
+        HatsFrame cone = new HatsFrame(0, 1)
+                .cone(new HatsFrame.ConeSettings(0.6f, 0.3f, 0.04f, 0xA5CBA9FF, 0xA57855BC, true));
 
         assertFalse(cone.has(CosmeticBlend.SOLID));
         assertTrue(cone.has(CosmeticBlend.TRANSLUCENT));
         assertTrue(cone.has(CosmeticBlend.ADDITIVE));
-        assertFalse(cone.hasTextured());
+        assertTrue(cone.textured().isEmpty());
         assertEquals(256 * 4, count(cone, CosmeticBlend.TRANSLUCENT));
         assertEquals(2 * 64 * 4, count(cone, CosmeticBlend.ADDITIVE));
     }
 
     @Test
     void anOpaqueCrownIsSolidAndATranslucentOneIsBlended() {
-        HatsFrame opaque = new HatsFrame(null, 1, 0, 1, null, 1, 0, 1);
-        HatsFrame faded = new HatsFrame(null, 1, 0, 0.5f, null, 1, 0, 1);
+        HatsFrame opaque = new HatsFrame(0, 1).crown(1, false);
+        HatsFrame faded = new HatsFrame(0, 1).crown(1, false).accessoryOpacity(0.5f);
 
         assertEquals(3088 * 4, count(opaque, CosmeticBlend.SOLID));
         assertFalse(opaque.has(CosmeticBlend.TRANSLUCENT));
         assertEquals(3088 * 4, count(faded, CosmeticBlend.TRANSLUCENT));
         assertFalse(faded.has(CosmeticBlend.SOLID));
+    }
+
+    @Test
+    void coinsTakeThePlaceOfTheFourCardinalGems() {
+        HatsFrame withCoins = new HatsFrame(0, 1).crown(1, true);
+
+        assertEquals((3088 - 4 * 36) * 4, count(withCoins, CosmeticBlend.SOLID));
+        assertEquals(4, withCoins.textured().size());
+        int[] vertices = new int[1];
+        withCoins.textured().get(0).emit((x, y, z, u, v, argb) -> vertices[0]++);
+        assertEquals(1536 / 3 * 4, vertices[0]);
+    }
+
+    @Test
+    void anOpaqueKippahIsSolidAndItsHemFollowsTheOutline() {
+        HatsFrame outlined = new HatsFrame(0, 1).kippah(0.22f, 0.08f, 0.005f, 0xFF172B50, 0xFFFFE2A3, true);
+        HatsFrame plain = new HatsFrame(0, 1).kippah(0.22f, 0.08f, 0.005f, 0xFF172B50, 0xFFFFE2A3, false);
+        HatsFrame sheer = new HatsFrame(0, 1).kippah(0.22f, 0.08f, 0.005f, 0x80172B50, 0x80FFE2A3, true);
+
+        assertEquals(780 * 4, count(outlined, CosmeticBlend.SOLID));
+        assertEquals((780 - 96) * 4, count(plain, CosmeticBlend.SOLID));
+        assertFalse(sheer.has(CosmeticBlend.SOLID));
+        assertEquals(780 * 4, count(sheer, CosmeticBlend.TRANSLUCENT));
+    }
+
+    @Test
+    void theKippahSitsOnTheBackOfTheHead() {
+        KippahHat.Geometry geometry = KippahHat.geometry(0.22f, 0.08f, 0.005f);
+
+        assertEquals(0, geometry.positions[0], 1e-6f);
+        assertEquals(0.1165f, geometry.positions[1], 1e-6f);
+        assertEquals(0.085f, geometry.positions[2], 1e-6f);
+        assertEquals(1.044f * 1.02f, geometry.lights[0], 1e-5f);
+    }
+
+    @Test
+    void aHeadbandDrawsItsClothSolidAndItsFlamesBlended() {
+        HeadbandTails tails = new HeadbandTails();
+        tails.update(1, new double[] {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0}, 0, 64, 0, 0, -1, 0, 0.42);
+        HatsFrame karate = new HatsFrame(0, 1).headband(HatsFrame.Headband.karate(0xFFF2EFE6, 0xFFD2232A, true,
+                tails));
+        HatsFrame flame = new HatsFrame(0, 1).headband(HatsFrame.Headband.flame(0xFF161616, 0xFFFF4A12, 0xFFFFD23C,
+                tails));
+
+        assertTrue(karate.has(CosmeticBlend.SOLID));
+        assertFalse(karate.has(CosmeticBlend.TRANSLUCENT));
+        assertTrue(count(flame, CosmeticBlend.TRANSLUCENT) > 0);
     }
 
     private static int count(HatsFrame frame, CosmeticBlend blend) {

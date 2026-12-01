@@ -8,5 +8,5 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 @Mixin(LivingEntityRenderer.class)
 public interface LivingEntityRendererAccessor {
     @Invoker("addLayer")
-    boolean recte$addLayer(RenderLayer<?, ?> layer);
+    boolean recte$cosmetics$addLayer(RenderLayer<?, ?> layer);
 }

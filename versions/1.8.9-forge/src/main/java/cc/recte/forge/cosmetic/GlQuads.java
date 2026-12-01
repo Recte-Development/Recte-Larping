@@ -24,6 +24,7 @@ final class GlQuads {
     private static final FloatBuffer MATRIX = GLAllocation.createDirectFloatBuffer(16);
     /** State saved by begin for end; layers draw one batch at a time on the render thread. */
     private static boolean lighting;
+    private static boolean lightmap;
     private static int shadeModel;
 
     private GlQuads() {
@@ -53,6 +54,9 @@ final class GlQuads {
     static void drawTextured(ResourceLocation texture, Consumer<QuadSink> geometry) {
         Minecraft.getMinecraft().getTextureManager().bindTexture(texture);
         begin(false);
+        // Imported hats cut out their fully transparent texels.
+        GlStateManager.enableAlpha();
+        GlStateManager.alphaFunc(GL11.GL_GREATER, 0.002F);
         GlStateManager.enableCull();
         WorldRenderer buffer = Tessellator.getInstance().getWorldRenderer();
         buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
@@ -61,7 +65,110 @@ final class GlQuads {
         Tessellator.getInstance().draw();
         // Living entities render their layers with culling off.
         GlStateManager.disableCull();
+        GlStateManager.alphaFunc(GL11.GL_GREATER, 0.1F);
         end();
+    }
+
+    /** Blended sprites cut from a texture atlas, both faces, writing no depth. */
+    static void drawSprites(ResourceLocation atlas, CosmeticBlend blend, Consumer<QuadSink> geometry) {
+        Minecraft.getMinecraft().getTextureManager().bindTexture(atlas);
+        begin(true);
+        GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA,
+                blend == CosmeticBlend.ADDITIVE ? GL11.GL_ONE : GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE,
+                GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GlStateManager.depthMask(false);
+        WorldRenderer buffer = Tessellator.getInstance().getWorldRenderer();
+        buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
+        geometry.accept((x, y, z, u, v, argb) -> buffer.pos(x, y, z).tex(u, v)
+                .color(argb >> 16 & 0xFF, argb >> 8 & 0xFF, argb & 0xFF, argb >>> 24).endVertex());
+        Tessellator.getInstance().draw();
+        end();
+    }
+
+    /** The camera's right and up axes in world space, read from a world pass whose model-view only turns. */
+    static void cameraAxes(float[] right, float[] up) {
+        float[] modelView = read(GL11.GL_MODELVIEW_MATRIX);
+        right[0] = modelView[0];
+        right[1] = modelView[4];
+        right[2] = modelView[8];
+        up[0] = modelView[1];
+        up[1] = modelView[5];
+        up[2] = modelView[9];
+    }
+
+    /**
+     * Projects a camera-relative point with the current matrices into normalized device coordinates (-1..1, +y up);
+     * false when it lies outside the view.
+     */
+    static boolean project(float x, float y, float z, float[] ndc) {
+        float[] m = read(GL11.GL_MODELVIEW_MATRIX);
+        float[] p = read(GL11.GL_PROJECTION_MATRIX);
+        float ex = m[0] * x + m[4] * y + m[8] * z + m[12];
+        float ey = m[1] * x + m[5] * y + m[9] * z + m[13];
+        float ez = m[2] * x + m[6] * y + m[10] * z + m[14];
+        float ew = m[3] * x + m[7] * y + m[11] * z + m[15];
+        float cx = p[0] * ex + p[4] * ey + p[8] * ez + p[12] * ew;
+        float cy = p[1] * ex + p[5] * ey + p[9] * ez + p[13] * ew;
+        float cz = p[2] * ex + p[6] * ey + p[10] * ez + p[14] * ew;
+        float cw = p[3] * ex + p[7] * ey + p[11] * ez + p[15] * ew;
+        if (cw <= 1e-4f || Math.abs(cx) > cw || Math.abs(cy) > cw || Math.abs(cz) > cw) {
+            return false;
+        }
+        ndc[0] = cx / cw;
+        ndc[1] = cy / cw;
+        return true;
+    }
+
+    static float[] modelView() {
+        return read(GL11.GL_MODELVIEW_MATRIX);
+    }
+
+    static boolean isOrthographic() {
+        return read(GL11.GL_PROJECTION_MATRIX)[11] == 0;
+    }
+
+    /** Replaces the model-view matrix, to draw camera-relative world geometry from inside a render layer. */
+    static void loadModelView(float[] matrix) {
+        MATRIX.clear();
+        MATRIX.put(matrix);
+        MATRIX.flip();
+        GL11.glLoadMatrix(MATRIX);
+    }
+
+    /**
+     * The transform from the current frame to camera-relative world space, view^-1 * modelView, as a row-major 3x4
+     * matrix. Both are column-major OpenGL matrices; the view is the world pass's camera transform.
+     */
+    static double[] toWorld(float[] view, float[] modelView) {
+        double a = view[0];
+        double b = view[4];
+        double c = view[8];
+        double d = view[1];
+        double e = view[5];
+        double f = view[9];
+        double g = view[2];
+        double h = view[6];
+        double i = view[10];
+        double det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+        double[] inverse = {(e * i - f * h) / det, (c * h - b * i) / det, (b * f - c * e) / det,
+                (f * g - d * i) / det, (a * i - c * g) / det, (c * d - a * f) / det,
+                (d * h - e * g) / det, (b * g - a * h) / det, (a * e - b * d) / det};
+        double tx = view[12];
+        double ty = view[13];
+        double tz = view[14];
+        double[] result = new double[12];
+        for (int row = 0; row < 3; row++) {
+            double r0 = inverse[row * 3];
+            double r1 = inverse[row * 3 + 1];
+            double r2 = inverse[row * 3 + 2];
+            for (int column = 0; column < 4; column++) {
+                double x = modelView[column * 4] - (column == 3 ? tx : 0);
+                double y = modelView[column * 4 + 1] - (column == 3 ? ty : 0);
+                double z = modelView[column * 4 + 2] - (column == 3 ? tz : 0);
+                result[row * 4 + column] = r0 * x + r1 * y + r2 * z;
+            }
+        }
+        return result;
     }
 
     private static void begin(boolean blended) {
@@ -76,14 +183,18 @@ final class GlQuads {
         }
         GlStateManager.shadeModel(GL11.GL_SMOOTH);
         GlStateManager.setActiveTexture(OpenGlHelper.lightmapTexUnit);
+        // The world pass draws with the lightmap off and layers with it on; leave it as it was found.
+        lightmap = GL11.glIsEnabled(GL11.GL_TEXTURE_2D);
         GlStateManager.disableTexture2D();
         GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
     }
 
     private static void end() {
-        GlStateManager.setActiveTexture(OpenGlHelper.lightmapTexUnit);
-        GlStateManager.enableTexture2D();
-        GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
+        if (lightmap) {
+            GlStateManager.setActiveTexture(OpenGlHelper.lightmapTexUnit);
+            GlStateManager.enableTexture2D();
+            GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
+        }
         GlStateManager.shadeModel(shadeModel);
         GlStateManager.depthMask(true);
         GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);

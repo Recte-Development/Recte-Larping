@@ -1,0 +1,39 @@
+Sword Skins: asset credits
+
+Luxury watch (dress_watch.bin, dress_watch_slim.bin, dress_watch.png)
+
+Original geometry and textures by the developer of the reference client whose
+cosmetics Recte ports, used with that developer's permission. The watch was
+inspired by a Rolex watch; DejaVu lettering was rendered into its texture, and
+no font file is included. No endorsement or trademark rights are implied.
+
+
+Purple silicone case (purple_silicone.bin, purple_silicone.png)
+
+Original geometry and texture by the developer of the reference client, used
+with that developer's permission.
+
+
+Ledger Nano S (ledger_nano_s.bin, ledger_nano_s.png)
+
+Ledger Nano S by rtql8d (https://sketchfab.com/rtql8d)
+Source: https://sketchfab.com/3d-models/ledger-nano-s-48460b4b82724e9b8d03c0c3574793a5
+License: Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+Changes, made by the developer of the reference client: scene and axis
+conversion, uniform scale and grip translation, an opaque material atlas,
+charcoal adaptation of the black PBR materials for vanilla lighting, and
+explicit back faces for the source's double-sided materials, converted to the
+KNM1 mesh format these files use. The original device shape, smooth normals and
+steel diffuse imagery are retained; metallic and roughness reflections are not
+drawn. Recte ships the converted files unchanged.
+
+Recte's own license does not replace this model's CC BY 4.0 license.
+
+
+Knives
+
+The Bayonet, Stiletto, Butterfly and Karambit models and textures, and the
+Galaxy finish textures, are not part of Recte. The user imports them into
+config/recte/imported/knives/.

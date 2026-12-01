@@ -9,5 +9,5 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface ModelDragonAccessor {
     /** The right wing, with the wing tip as its only child. */
     @Accessor("wing")
-    ModelRenderer recte$wing();
+    ModelRenderer recte$cosmetics$wing();
 }

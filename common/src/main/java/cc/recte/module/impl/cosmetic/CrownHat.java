@@ -1,5 +1,7 @@
 package cc.recte.module.impl.cosmetic;
 
+import java.util.Arrays;
+
 /**
  * A jeweled crown, generated once: a profiled gold band that follows the square head, a velvet cap with a gold
  * finial, twelve points topped with pearls, and eight bezel-set gems. Shading is computed per frame from the view,
@@ -58,9 +60,9 @@ final class CrownHat {
 
     /**
      * Emits the crown in head-part space. The viewer is in that space too; light (0..1) dims it with the world
-     * light at the wearer's eyes.
+     * light at the wearer's eyes. Without its four cardinal gems, coins sit in their bezels instead.
      */
-    static void emit(QuadSink sink, float size, float opacity, float light, float[] viewer) {
+    static void emit(QuadSink sink, float size, float opacity, float light, float[] viewer, boolean cardinalGems) {
         float ex = viewer[0];
         float ey = -viewer[1] - 0.5f - 0.08f * size;
         float ez = viewer[2];
@@ -78,6 +80,9 @@ final class CrownHat {
         float lit = Math.max(0f, Math.min(1f, light));
         Geometry g = GEOMETRY;
         for (int i = 0; i < g.count; i++) {
+            if (!cardinalGems && g.cardinal[i]) {
+                continue;
+            }
             float nx = g.normals[i * 3];
             float ny = g.normals[i * 3 + 1];
             float nz = g.normals[i * 3 + 2];
@@ -132,6 +137,7 @@ final class CrownHat {
         final float[] normals = new float[3088 * 4 * 3];
         final float[] shades = new float[3088 * 4];
         final byte[] materials = new byte[3088 * 4];
+        final boolean[] cardinal = new boolean[3088 * 4];
         int count;
         float rise;
 
@@ -279,7 +285,9 @@ final class CrownHat {
                 double cx = edge[0] * GEM_RADIUS;
                 double cz = edge[1] * GEM_RADIUS;
                 bezel(cx, cz, edge[2], edge[3], 0.0705, 0.0085, 22, 4);
+                int first = count;
                 gem(cx + edge[2] * 0.002, cz + edge[3] * 0.002, edge[2], edge[3], 0.05, k % 2 == 0 ? RUBY : SAPPHIRE);
+                Arrays.fill(cardinal, first, count, true);
                 double[] between = superellipse(angle + Math.PI / 4);
                 double bx = between[0] * GEM_RADIUS;
                 double bz = between[1] * GEM_RADIUS;

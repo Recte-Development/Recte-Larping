@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ElytraLayerMixin {
     @Inject(method = "submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/HumanoidRenderState;FF)V",
             at = @At("HEAD"), cancellable = true)
-    private void recte$skipReplacedElytra(PoseStack poseStack, SubmitNodeCollector collector, int light,
+    private void recte$cosmetics$skipReplacedElytra(PoseStack poseStack, SubmitNodeCollector collector, int light,
                                           HumanoidRenderState state, float yRot, float xRot, CallbackInfo ci) {
         if (state instanceof AvatarRenderState avatar && CosmeticWingsLayer.replacesElytra(avatar)) {
             ci.cancel();
