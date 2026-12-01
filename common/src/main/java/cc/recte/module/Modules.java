@@ -38,11 +38,15 @@ import cc.recte.module.impl.Sky;
 import cc.recte.module.impl.SelfVisuals;
 import cc.recte.module.impl.SmoothCamera;
 import cc.recte.module.impl.StretchedRes;
+import cc.recte.module.impl.RealisticWater;
+import cc.recte.module.impl.SnowGround;
 import cc.recte.module.impl.SwingAnimation;
 import cc.recte.module.impl.TimeChanger;
 import cc.recte.module.impl.ViewModel;
 import cc.recte.module.impl.WalkStyle;
 import cc.recte.module.impl.Waypoints;
+import cc.recte.module.impl.WavingFoliage;
+import cc.recte.module.impl.WetGround;
 import cc.recte.module.impl.Wings;
 import cc.recte.module.impl.WorldLyrics;
 import cc.recte.module.impl.Yart;
@@ -105,5 +109,9 @@ public final class Modules {
         manager.register(new TimeChanger());
         manager.register(new WorldColor());
         manager.register(new MotionBlur());
+        manager.register(new RealisticWater());
+        manager.register(new WavingFoliage());
+        manager.register(new WetGround());
+        manager.register(new SnowGround());
     }
 }

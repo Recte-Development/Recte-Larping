@@ -1,0 +1,16 @@
+#version 120
+// One camera-facing square per droplet, a little larger than the sphere: the square's corner arrives as the
+// vertex, the droplet's camera-relative center and radius on texture unit 1.
+#moj_import "material.glsl"
+
+uniform vec3 CameraRight;
+uniform vec3 CameraUp;
+
+varying vec4 droplet;
+
+void main() {
+    droplet = gl_MultiTexCoord1;
+    vec2 corner = gl_Vertex.xy;
+    vec3 p = droplet.xyz + (CameraRight * corner.x + CameraUp * corner.y) * droplet.w * 1.6;
+    gl_Position = ViewProjection * vec4(p, 1.0);
+}
